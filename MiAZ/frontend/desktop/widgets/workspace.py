@@ -22,6 +22,7 @@ from MiAZ.env import ENV
 from MiAZ.backend.log import MiAZLog
 from MiAZ.backend.models import Group, Country, Purpose, SentBy, SentTo, Date
 from MiAZ.backend.gate import UpdateGate
+from MiAZ.backend.importer import free_target
 from MiAZ.backend.query import (
     ANY, DATE_ALL, DATE_NONE, DATE_RANGE, DocumentQuery,
     DATE_PRESET_THIS_MONTH, DATE_PRESET_PAST_MONTH, DATE_PRESET_LAST_3_MONTHS,
@@ -1580,8 +1581,18 @@ class MiAZWorkspace(Gtk.Box):
         renamed = 0
         for filename in invalid:
             source = os.path.join(repository.docs, filename)
-            btarget = util.filename_normalize(filename)
-            target = os.path.join(repository.docs, btarget)
+            btarget = util.filename_upper(util.filename_normalize(filename))
+            # A name already in the seven-field shape but with empty fields
+            # ('-----BANK_STATEMENT-.pdf') is listed here on every scan and
+            # normalizes to itself. It has nowhere to go.
+            if os.path.join(repository.docs, btarget) == source:
+                continue
+            # The normalized name can already be taken: a file dropped into
+            # the folder by hand normalizes to the same name as one filed
+            # earlier. free_target numbers the concept instead, as an import
+            # does; otherwise the rename is skipped on every scan and the file
+            # stays in the view with a name the rename dialog cannot read.
+            target = free_target(repository.docs, btarget)
             rename = util.filename_rename(source, target)
             if rename:
                 renamed += 1

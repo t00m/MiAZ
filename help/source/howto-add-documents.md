@@ -32,6 +32,17 @@ moved or changed.
 Drag files or folders from your file manager onto the document list. Dropping a
 folder asks the same question about subfolders.
 
+## Files saved straight into the repository folder {#outside}
+
+A file saved into the repository folder by another program (a browser, a
+scanner, a file manager) shows up on its own. MiAZ renames it to the filename
+convention, with the original name as the concept, and puts it in **Review**.
+`Druckansicht.pdf` becomes `-----DRUCKANSICHT-.pdf`.
+
+If that name is already taken, MiAZ adds a number to the concept instead of
+leaving the file as it is: `-----DRUCKANSICHT_2-.pdf`. Adding documents through
+the menu or by dropping them does the same.
+
 !!! note
     Adding many documents at once runs in the background. The list refreshes
     once at the end instead of after every file.

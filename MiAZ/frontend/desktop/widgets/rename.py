@@ -135,6 +135,15 @@ class MiAZRenameDialog(Gtk.Box):
         name, self.extension = self.util.filename_details(doc)
         filepath = os.path.join(self.repository.docs, doc)
         self.suggested = self.util.get_fields(self.doc)
+        # A name that is not normalized yet has fewer than seven fields (one,
+        # for 'Druckansicht.pdf'). Pad it so every field reads as empty, and
+        # keep the whole name as the concept, which is where it belongs.
+        if len(self.suggested) < 7:
+            concept = self.util.valid_key(name) if len(self.suggested) == 1 else ''
+            self.suggested = (self.suggested + [''] * 7)[:7]
+            if concept:
+                self.suggested[0] = ''
+                self.suggested[5] = concept
         if len(self.suggested[0]) == 0:
             adate = self.guess_date_if_empty(self.suggested[5], filepath)
             self.entry_date.set_text(adate)

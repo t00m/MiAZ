@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Opening the rename dialog on a document with a foreign name crashed.** A second `Druckansicht.pdf` saved into the repository folder normalizes to `-----DRUCKANSICHT-.pdf`, which an earlier file already had. The workspace scan skipped the rename, so the file stayed in the view under its original name, and the rename dialog failed on it with `IndexError` because the name has one field instead of seven. The scan now numbers the concept when the normalized name is taken (`-----DRUCKANSICHT_2-.pdf`), the way an import already did, and the rename dialog opens on any name with fewer than seven fields, with the name as the concept.
+
 ## [0.5.0] - 2026-10-04
 
 ### Added

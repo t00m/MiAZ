@@ -133,6 +133,44 @@ def test_a_copied_in_document_with_a_foreign_name_reaches_review(
                               message='the document to go again')
 
 
+def test_a_foreign_name_whose_normalized_name_is_taken_gets_a_number(
+        clean_view, sandbox, tmp_path):
+    """A second Druckansicht.pdf arrives while -----DRUCKANSICHT-.pdf, filed
+    earlier from the first one, is still there.
+
+    The rename used to be skipped on every scan, so the file stayed in the view
+    as 'Druckansicht.pdf', and opening the rename dialog on it crashed. The
+    scan now numbers the concept, as an import does.
+    """
+    docs = sandbox['Alpha']
+    taken = os.path.join(docs, '-----DRUCKANSICHT-.pdf')
+    numbered = '-----DRUCKANSICHT_2-.pdf'
+    with open(taken, 'w', encoding='utf-8') as handler:
+        handler.write('first')
+    source = tmp_path / 'Druckansicht.pdf'
+    source.write_text('second')
+    shutil.copy2(str(source), os.path.join(docs, 'Druckansicht.pdf'))
+    toggle = clean_view.widget('workspace-togglebutton-pending-docs')
+    try:
+        clean_view.wait_until(
+            lambda: os.path.exists(os.path.join(docs, numbered)),
+            message='the second document to get a free name')
+        assert not os.path.exists(os.path.join(docs, 'Druckansicht.pdf'))
+        with open(taken, encoding='utf-8') as handler:
+            assert handler.read() == 'first'
+        toggle.set_active(True)
+        clean_view.wait_until(lambda: numbered in clean_view.displayed(),
+                              message='the numbered document to reach Review')
+    finally:
+        toggle.set_active(False)
+        for name in ('Druckansicht.pdf', '-----DRUCKANSICHT-.pdf', numbered):
+            path = os.path.join(docs, name)
+            if os.path.exists(path):
+                os.unlink(path)
+        clean_view.wait_until(lambda: numbered not in clean_view.displayed(),
+                              message='the documents to go again')
+
+
 def test_a_file_deleted_outside_the_app_disappears(clean_view, sandbox):
     """2.11: and the count drops by exactly one."""
     name = '20260702-ES-FIN-BANKX-INV-temporary-JOHNDOE.pdf'

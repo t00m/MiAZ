@@ -61,6 +61,25 @@ def test_rename_is_insensitive_while_values_are_unknown(clean_view):
         clean_view.pump(0.3)
 
 
+def test_the_dialog_opens_on_a_name_that_is_not_normalized(clean_view):
+    """A name with one field ('Druckansicht.pdf') used to raise IndexError in
+    set_data. It opens with the name as the concept and the rest empty."""
+    actions = clean_view.service('actions')
+    actions._document_rename_single('Druckansicht.pdf')
+    clean_view.wait_until(
+        lambda: clean_view.widget('dialog-rename') is not None,
+        message='the rename dialog')
+    dialog = clean_view.widget('dialog-rename')
+    widget = clean_view.widget('rename-widget')
+    clean_view.pump(0.3)
+    try:
+        assert widget.entry_concept.get_text().upper() == 'DRUCKANSICHT'
+        assert widget.is_valid() is False
+    finally:
+        dialog.emit('response', 'cancel')
+        clean_view.pump(0.3)
+
+
 def test_rename_becomes_sensitive_once_the_fields_are_valid(rename_dialog):
     """4.3."""
     driver, dialog, widget = rename_dialog
