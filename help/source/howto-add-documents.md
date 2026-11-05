@@ -41,7 +41,8 @@ convention, with the original name as the concept, and puts it in **Review**.
 
 If that name is already taken, MiAZ adds a number to the concept instead of
 leaving the file as it is: `-----DRUCKANSICHT_2-.pdf`. Adding documents through
-the menu or by dropping them does the same.
+the menu, by dropping them, from a ZIP file or from the scanner does the same,
+so a new document never replaces one already in the repository.
 
 !!! note
     Adding many documents at once runs in the background. The list refreshes

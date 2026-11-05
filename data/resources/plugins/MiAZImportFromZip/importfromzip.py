@@ -12,6 +12,7 @@ from gi.repository import Gio
 from gi.repository import GLib
 from gi.repository import Gtk
 
+from MiAZ.backend.importer import free_target
 from MiAZ.backend.tasks import run_in_background
 from MiAZ.frontend.desktop.services.pluginsystem import MiAZExtension, MiAZPlugin
 
@@ -30,6 +31,31 @@ plugin_info = {
         ('import', _('Import documents from ZIP')),
     ]
 }
+
+
+def copy_into_repository(util, docs_dir, filepaths, log):
+    """Copy the extracted files into the repository. Returns (targets, failed).
+
+    Each file gets its normalized, uppercase name, numbered on the concept when
+    that name is taken. A ZIP often holds two scan.pdf in different folders,
+    and a document can already be in the repository under the same name: the
+    copy used to overwrite in both cases, without a word.
+
+    Only the copy happens here. 'filename-added' is emitted later, from the
+    main loop, which is why this does not go through importer.import_paths.
+    """
+    targets = []
+    failed = []
+    total = len(filepaths)
+    for position, filepath in enumerate(filepaths, start=1):
+        log.info(f"Copying document {position}/{total}")
+        basename = util.filename_upper(util.filename_normalize(filepath))
+        target = free_target(docs_dir, basename)
+        if util.filename_copy(filepath, target):
+            targets.append(target)
+        else:
+            failed.append(os.path.basename(filepath))
+    return targets, failed
 
 
 class MiAZImportFromZipPlugin(MiAZExtension):
@@ -117,13 +143,11 @@ class MiAZImportFromZipPlugin(MiAZExtension):
                     if not name.startswith('.'):
                         filepaths.append(os.path.join(root, name))
 
-            total = len(filepaths)
-            for i, filepath in enumerate(filepaths):
-                self.log.info(f"Copying document {i + 1}/{total}")
-                btarget = self.util.filename_normalize(filepath)
-                target = os.path.join(self.repository.docs, btarget)
-                self.util.filename_copy(filepath, target)
-                copied_targets.append(target)
+            copied_targets, failed = copy_into_repository(
+                self.util, self.repository.docs, filepaths, self.log)
+            if failed:
+                error_msg = _('These documents could not be imported:\n{names}').format(
+                    names='\n'.join(failed))
         except Exception as error:
             self.log.error(f"Error importing ZIP '{zip_path}': {error}")
             error_msg = str(error)

@@ -22,6 +22,7 @@ from gi.repository import Gio
 from gi.repository import GLib
 from gi.repository import Gtk
 
+from MiAZ.backend.importer import import_paths
 from MiAZ.backend.tasks import run_in_background
 from MiAZ.backend.tasks import run_on_main
 from MiAZ.frontend.desktop.services.pluginsystem import MiAZExtension, MiAZPlugin
@@ -76,6 +77,36 @@ def _is_transient_open_error(stderr):
     if 'open of device' not in text:
         return False
     return 'invalid argument' in text or 'busy' in text
+
+
+def batch_page_stem(basename):
+    """The scanimage --batch stem for a document name: %d on the concept.
+
+    scanimage replaces %d with the page number. Appended to the end of the
+    name, it landed on SentTo, the last field, and turned the recipient JOHNDOE
+    into JOHNDOE_1, a recipient nobody defined, so every page went to Review.
+    The concept is the field that can carry a number, the same choice
+    importer.free_target makes.
+    """
+    fields = basename.split('-')
+    if len(fields) == 7:
+        fields[5] = f'{fields[5]}_%d'
+        return '-'.join(fields)
+    return f'{basename}_%d'
+
+
+def batch_page_index(stem, path):
+    """The page number scanimage put in a file named after a batch stem.
+
+    Sort key for the pages found on disk; 0 for a name that does not fit.
+    """
+    prefix, suffix = stem.split('%d', 1)
+    name = os.path.splitext(os.path.basename(path))[0]
+    if name.startswith(prefix) and name.endswith(suffix):
+        number = name[len(prefix):len(name) - len(suffix)]
+        if number.isdigit():
+            return int(number)
+    return 0
 
 
 class MiAZAutoScanPlugin(MiAZExtension):
@@ -380,8 +411,9 @@ class MiAZAutoScanPlugin(MiAZExtension):
     def _scan_batch(self, tmp_dir, basename, device,
                     resolution, mode, source, fmt):
         fmt = self._sane_format(fmt)
-        pattern = os.path.join(tmp_dir, f"{basename}_%d.{fmt}")
-        glob_pattern = os.path.join(tmp_dir, f"{basename}_*.{fmt}")
+        stem = batch_page_stem(basename)
+        pattern = os.path.join(tmp_dir, f"{stem}.{fmt}")
+        glob_pattern = os.path.join(tmp_dir, f"{stem.replace('%d', '*')}.{fmt}")
 
         # Drop any stale pages left from a previous run with the same basename
         # so the post-scan glob only picks up what this run produced.
@@ -412,7 +444,8 @@ class MiAZAutoScanPlugin(MiAZExtension):
             # So discover the produced pages straight from disk by globbing the
             # batch pattern, ordered by page number.
             created = sorted(
-                glob.glob(glob_pattern), key=self._batch_page_index)
+                glob.glob(glob_pattern),
+                key=lambda path: batch_page_index(stem, path))
             self.log.debug(f"[batch] pages found on disk: {created}")
             if not created:
                 msg = result.stderr.strip() or result.stdout.strip() or _(
@@ -463,10 +496,6 @@ class MiAZAutoScanPlugin(MiAZExtension):
         else:
             self.log.debug(f"[{mode}] stderr:\n{stderr if stderr else '(empty)'}")
 
-    def _batch_page_index(self, path):
-        """Sort key: the trailing _<n> page number scanimage appends in batch."""
-        match = re.search(r'_(\d+)\.[^.]+$', os.path.basename(path))
-        return int(match.group(1)) if match else 0
 
     def _sane_format(self, fmt):
         lookup = {
@@ -483,16 +512,11 @@ class MiAZAutoScanPlugin(MiAZExtension):
         imported = []
         failed = []
         try:
-            for filepath in filepaths:
-                try:
-                    btarget = self.util.filename_normalize(filepath)
-                    target = os.path.join(self.repository.docs, btarget)
-                    self.util.filename_import(filepath, target)
-                    imported.append(btarget)
-                except Exception as error:
-                    failed.append(os.path.basename(filepath))
-                    self.log.error(
-                        f"Could not import '{filepath}': {error}")
+            # The core import: uppercase name, numbered on the concept when it
+            # is taken, and a failed copy reported as failed. The plugin used
+            # to copy over whatever document already had the name.
+            imported, failed = import_paths(
+                self.util, self.repository.docs, filepaths)
         finally:
             GLib.idle_add(watcher.set_active, True)
             # Ask while still suspended, then let go: the gate collapses every

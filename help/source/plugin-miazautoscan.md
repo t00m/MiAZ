@@ -32,3 +32,9 @@ tools (`sane-backends`); without it the plugin says so and how to install it.
 
 Each page is imported as a document dated today. Names with empty fields wait
 in [Review](howto-review-documents.md) until you complete them.
+
+The concept is your default concept plus the time of the scan, as in
+`AUTOSCAN_101500`. Pages from the feeder add their page number to it
+(`AUTOSCAN_101500_1`, `AUTOSCAN_101500_2`), so the other fields keep your
+defaults. If a name is already taken, the scan gets a number on its concept
+instead of replacing the document.

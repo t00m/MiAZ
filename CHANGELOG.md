@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - **Opening the rename dialog on a document with a foreign name crashed.** A second `Druckansicht.pdf` saved into the repository folder normalizes to `-----DRUCKANSICHT-.pdf`, which an earlier file already had. The workspace scan skipped the rename, so the file stayed in the view under its original name, and the rename dialog failed on it with `IndexError` because the name has one field instead of seven. The scan now numbers the concept when the normalized name is taken (`-----DRUCKANSICHT_2-.pdf`), the way an import already did, and the rename dialog opens on any name with fewer than seven fields, with the name as the concept.
+- **Importing from a ZIP file or the scanner could replace a document in the repository.** MiAZImportFromZip and MiAZAutoScan copied each file to its normalized name without checking whether that name was taken, and the copy overwrites. A ZIP holding two `scan.pdf` kept only the last one, and a ZIP file or a scan named like an existing document replaced it. Both now number the concept when the name is taken, the way the core import does, and report a copy that failed instead of counting it as imported. ImportFromZip also stores the name uppercase, so the workspace no longer renames it right after the import.
+- **MiAZAutoScan put the feeder page number on the recipient.** Batch pages were named `<name>_1`, `<name>_2`, which made the last field `JOHNDOE_1`, a recipient that does not exist, and sent every page to Review. The number now goes on the concept: `AUTOSCAN_101500_1`.
 
 ## [0.5.0] - 2026-10-04
 
