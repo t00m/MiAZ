@@ -27,6 +27,10 @@ document and fills in what it can find:
 - **Every field**: all of the above in one pass. A date already in the field is
   kept; choose **Date** on its own to replace it.
 
+For a scan, MiAZ reads the text with OCR. If [MiAZOCR](plugin-miazocr.md)
+has already read the document, its note is used instead, and the OCR language
+chosen there is used for scans it has not read.
+
 When nothing is found, MiAZ says why: either the text could not be read (for a
 scan, run [OCR](plugin-miazocr.md) first), or the text names no country, sender
 or recipient you have enabled.

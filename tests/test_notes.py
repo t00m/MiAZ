@@ -659,3 +659,14 @@ def test_the_same_note_in_both_old_homes_survives_twice(tmp_path):
     survivors = [name for name in os.listdir(notes_dir(repo))
                  if name.startswith('DOC-1.pdf_')]
     assert len(survivors) == 2, f'a note was lost: {survivors}'
+
+
+def test_the_newest_note_of_a_category_is_found(store):
+    import time
+    store.create('DOC-1.pdf', {'Category': 'OCR'}, 'first reading')
+    time.sleep(1.1)
+    store.create('DOC-1.pdf', {'Category': 'General'}, 'a remark')
+    time.sleep(1.1)
+    store.create('DOC-1.pdf', {'Category': 'OCR'}, 'second reading')
+    assert store.latest_body('DOC-1.pdf', 'OCR').strip() == 'second reading'
+    assert store.latest_body('DOC-2.pdf', 'OCR') == ''

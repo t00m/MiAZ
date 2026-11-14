@@ -372,14 +372,14 @@ def test_nothing_detected_says_why(rename_dialog, monkeypatch):
     monkeypatch.setattr(extract_module, 'missing_tools', lambda: [])
 
     monkeypatch.setattr(extract_module, 'extract',
-                        lambda path: extract_module.ExtractResult('', 'none'))
+                        lambda path, **kwargs: extract_module.ExtractResult('', 'none'))
     widget.detect_country()
     driver.wait_until(lambda: toasts, message='a toast')
     assert 'OCR' in toasts[-1]
 
     text = 'A long letter from nobody this repository knows. ' * 10
     monkeypatch.setattr(extract_module, 'extract',
-                        lambda path: extract_module.ExtractResult(text, 'pdftotext'))
+                        lambda path, **kwargs: extract_module.ExtractResult(text, 'pdftotext'))
     widget.detect_country()
     driver.wait_until(lambda: len(toasts) > 1, message='a second toast')
     assert 'No known' in toasts[-1]

@@ -144,3 +144,43 @@ def test_match_vocab_handles_empty_input():
     assert match_vocab('', {'DE': 'Germany'}) == ''
     assert match_vocab('Germany', {}) == ''
     assert match_vocab('', {}) == ''
+
+
+def test_text_already_read_is_used_instead_of_ocr(tmp_path, monkeypatch):
+    """A scan MiAZOCR has read is not read again."""
+    path = tmp_path / 'scan.pdf'
+    path.write_bytes(b'%PDF-1.4\n%%EOF\n')
+    monkeypatch.setattr('shutil.which', lambda name: f'/usr/bin/{name}')
+    calls = []
+
+    def fake_run(cmd, **kwargs):
+        calls.append(cmd[0])
+        return subprocess.CompletedProcess(cmd, 0, stdout='', stderr='')
+
+    monkeypatch.setattr('subprocess.run', fake_run)
+    known = 'Invoice from Bank X to John Doe. ' * 10
+    result = extract(path, known_text=known)
+    assert result.method == 'note'
+    assert result.text == known
+    assert calls == ['pdftotext'], 'no OCR ran'
+
+
+def test_ocr_reads_in_the_language_asked_and_rasterises_ten_pages(tmp_path, monkeypatch):
+    path = tmp_path / 'scan.pdf'
+    path.write_bytes(b'%PDF-1.4\n%%EOF\n')
+    monkeypatch.setattr('shutil.which', lambda name: f'/usr/bin/{name}')
+    commands = []
+
+    def fake_run(cmd, **kwargs):
+        commands.append(cmd)
+        if cmd[0] == 'pdftoppm':
+            prefix = cmd[-1]
+            open(f'{prefix}-1.ppm', 'wb').close()
+        return subprocess.CompletedProcess(cmd, 0, stdout='', stderr='')
+
+    monkeypatch.setattr('subprocess.run', fake_run)
+    extract(path, lang='spa')
+    pdftoppm = next(cmd for cmd in commands if cmd[0] == 'pdftoppm')
+    assert '-l' in pdftoppm and pdftoppm[pdftoppm.index('-l') + 1] == '10'
+    tesseract = next(cmd for cmd in commands if cmd[0] == 'tesseract')
+    assert tesseract[-1] == 'spa'

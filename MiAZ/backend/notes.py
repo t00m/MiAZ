@@ -267,6 +267,18 @@ class NotesStore:
         pattern = os.path.join(self.data_dir, f"{document_id}_*{NOTE_EXTENSION}")
         return sorted(glob.glob(pattern))
 
+    def latest_body(self, document_id: str, category: str) -> str:
+        """The body of the newest note of one category on a document, or ''.
+
+        Note names carry their creation time, so the last one listed is the
+        newest. Detect uses it to read the text MiAZOCR already extracted.
+        """
+        for note_path in reversed(self.list_for_document(document_id)):
+            header, body = self.read(note_path)
+            if header.get('Category') == category:
+                return body
+        return ''
+
     def count_for_document(self, document_id: str) -> int:
         return len(self.list_for_document(document_id))
 

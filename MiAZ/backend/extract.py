@@ -17,7 +17,7 @@ import tempfile
 from dataclasses import dataclass
 from typing import Literal
 
-ExtractMethod = Literal['pdftotext', 'tesseract', 'plain', 'none']
+ExtractMethod = Literal['pdftotext', 'tesseract', 'plain', 'note', 'none']
 
 # Below this many characters, extracted text is not worth matching against
 # the repository vocabulary: a title page or a mostly-blank scan produces a
@@ -29,6 +29,10 @@ MIN_USEFUL_TEXT_CHARS = 200
 # still checked at call time: a manual/dev install, or an AppImage (which has
 # no dependency resolution of its own), can still be missing them.
 REQUIRED_TOOLS = ('pdftotext', 'pdftoppm', 'tesseract')
+
+# OCR reads at most this many pages: the sender and the recipient are on the
+# first ones, and a long scan would otherwise take minutes.
+OCR_MAX_PAGES = 10
 
 
 @dataclass
@@ -50,20 +54,31 @@ def missing_tools():
     return [tool for tool in REQUIRED_TOOLS if shutil.which(tool) is None]
 
 
-def extract(path) -> ExtractResult:
+def extract(path, lang='eng', known_text='') -> ExtractResult:
     """Try local text extraction: pdftotext, falling back to OCR for a PDF
     with no text layer; tesseract directly for an image; the file itself for
-    plain text. Caller checks is_useful before trusting the result."""
+    plain text. Caller checks is_useful before trusting the result.
+
+    `lang` is the tesseract language, for example 'spa' or 'deu+eng'.
+    `known_text` is text already read from this document, such as the note
+    MiAZOCR wrote: when it is useful, it is returned instead of running OCR
+    again, which takes seconds per page.
+    """
     path = pathlib.Path(path)
     suffix = path.suffix.lower()
+    known = ExtractResult(known_text or '', 'note')
     if suffix == '.pdf':
         text = _pdftotext(path)
         if text and len(text) >= MIN_USEFUL_TEXT_CHARS:
             return ExtractResult(text, 'pdftotext')
-        text = _ocr_pdf(path)
+        if known.is_useful:
+            return known
+        text = _ocr_pdf(path, lang)
         return ExtractResult(text, 'tesseract' if text else 'none')
     if suffix in {'.png', '.jpg', '.jpeg', '.tif', '.tiff', '.webp'}:
-        return ExtractResult(_ocr_image(path), 'tesseract')
+        if known.is_useful:
+            return known
+        return ExtractResult(_ocr_image(path, lang), 'tesseract')
     if suffix in {'.txt', '.md', '.markdown'}:
         try:
             return ExtractResult(path.read_text(errors='replace'), 'plain')
@@ -105,12 +120,12 @@ def _pdftotext(path: pathlib.Path) -> str:
         return ''
 
 
-def _ocr_image(path: pathlib.Path) -> str:
+def _ocr_image(path: pathlib.Path, lang: str = 'eng') -> str:
     if not shutil.which('tesseract'):
         return ''
     try:
         result = subprocess.run(
-            ['tesseract', str(path), '-', '-l', 'eng'],
+            ['tesseract', str(path), '-', '-l', lang or 'eng'],
             capture_output=True, text=True, timeout=60, check=False,
         )
         return result.stdout
@@ -118,18 +133,21 @@ def _ocr_image(path: pathlib.Path) -> str:
         return ''
 
 
-def _ocr_pdf(path: pathlib.Path) -> str:
+def _ocr_pdf(path: pathlib.Path, lang: str = 'eng') -> str:
     if not (shutil.which('pdftoppm') and shutil.which('tesseract')):
         return ''
     with tempfile.TemporaryDirectory() as td:
         out_prefix = pathlib.Path(td) / 'page'
         try:
+            # Only the pages that will be read: rasterising a 60 page scan to
+            # read ten of them took most of the time.
             subprocess.run(
-                ['pdftoppm', '-r', '200', str(path), str(out_prefix)],
+                ['pdftoppm', '-r', '200', '-l', str(OCR_MAX_PAGES),
+                 str(path), str(out_prefix)],
                 timeout=60, check=False,
             )
         except Exception:
             return ''
         pages = sorted(pathlib.Path(td).glob('page-*.ppm'))
-        chunks = [_ocr_image(img) for img in pages[:10]]
+        chunks = [_ocr_image(img, lang) for img in pages[:OCR_MAX_PAGES]]
         return '\n'.join(chunks)

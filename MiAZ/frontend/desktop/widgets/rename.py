@@ -487,10 +487,11 @@ class MiAZRenameDialog(Gtk.Box):
             self._notify_missing_tools(missing)
             return
         filepath = os.path.join(self.repository.docs, os.path.basename(self.doc))
+        known_text, lang = self._ocr_context(os.path.basename(self.doc))
 
         def _run():
             from MiAZ.backend.extract import extract, match_vocab
-            result = extract(filepath)
+            result = extract(filepath, lang=lang, known_text=known_text)
             text = result.text if result.is_useful else ''
             found = {}
             for field_name in fields:
@@ -533,6 +534,33 @@ class MiAZRenameDialog(Gtk.Box):
             self.srvdlg.show_toast(_('Field detection failed'))
 
         run_in_background(_run, on_done=_done, on_error=_failed, name='rename-detect')
+
+    # The note category MiAZOCR files its text under.
+    OCR_NOTE_CATEGORY = 'OCR'
+
+    def _ocr_context(self, document_id):
+        """(text MiAZOCR already read, its language) for this document.
+
+        Detect used to OCR again in English whatever MiAZOCR had done: a note
+        holding the text made it read the scan twice, and a Spanish letter was
+        read as English.
+        """
+        text = ''
+        notes = self.app.get_service('notes')
+        store = getattr(notes, 'store', None)
+        if store is not None:
+            try:
+                text = store.latest_body(document_id, self.OCR_NOTE_CATEGORY)
+            except Exception as error:
+                self.log.debug(f"No OCR note read for '{document_id}': {error}")
+        lang = 'eng'
+        plugin_system = self.app.get_service('plugin-system')
+        if plugin_system is not None:
+            extension = plugin_system.get_extension('ocr')
+            plugin = getattr(extension, 'plugin', None)
+            if plugin is not None:
+                lang = plugin.get_config_key('lang') or lang
+        return text, lang
 
     def _notify_missing_tools(self, missing):
         title = _('OCR tools not installed')
