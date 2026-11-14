@@ -121,6 +121,7 @@ def test_the_sandbox_can_see_every_bundled_plugin(miaz, plugin_names):
 
 @pytest.mark.parametrize('plugin_name', [
     'MiAZAIAssistant', 'MiAZAutoScan', 'MiAZColumnVisibility',
+    'MiAZContacts', 'MiAZDoctor', 'MiAZRelated',
     'MiAZExport2CSV', 'MiAZExport2Dir', 'MiAZExport2Text',
     'MiAZExport2Zip', 'MiAZFullscreen', 'MiAZImportFromScan',
     'MiAZImportFromZip', 'MiAZInsights', 'MiAZOCR', 'MiAZOikos',

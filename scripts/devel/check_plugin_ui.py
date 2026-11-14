@@ -27,7 +27,6 @@ import sys
 
 # Plugins that contribute to shared UI, and the workspace page each adds.
 DEFAULT_PLUGINS = {
-    'MiAZNotes': 'notes-all',
     'MiAZProjectMgt': None,
     'MiAZPeriodicity': None,
     'MiAZFullscreen': None,

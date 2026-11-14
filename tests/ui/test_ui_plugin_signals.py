@@ -22,6 +22,7 @@ import pytest
 
 PLUGINS = [
     'MiAZAIAssistant', 'MiAZAutoScan', 'MiAZColumnVisibility',
+    'MiAZContacts', 'MiAZDoctor', 'MiAZRelated',
     'MiAZExport2CSV', 'MiAZExport2Dir', 'MiAZExport2Text',
     'MiAZExport2Zip', 'MiAZFullscreen', 'MiAZImportFromScan',
     'MiAZImportFromZip', 'MiAZInsights', 'MiAZOCR', 'MiAZOikos',

@@ -124,7 +124,7 @@ MiAZ/
 │                 (no searchbar.py: search is a registered 'searchentry' widget)
 ├── data/
 │   └── resources/
-│       ├── plugins/              ← Built-in Peas plugins (20 with .plugin metadata)
+│       ├── plugins/              ← Built-in Peas plugins (21 with .plugin metadata)
 │       ├── icons/                ← App icons (scalable + flag SVGs)
 │       ├── conf/                 ← 6 default config JSON files (countries, extensions,
 │       │                            groups, languages, people, purposes)
@@ -143,7 +143,7 @@ MiAZ/
 Two distinct WebKit widgets exist, do not confuse them:
 - `widgets/browserpage.py` (`MiAZBrowserPage`): the **Browser page inside the Workspace** (`'workspace-browser'`). Lists plugin-published WWW sites and opens repo documents from `miazdoc:` links. This is the one plugins target.
 - `widgets/webbrowser.py` (`MiAZWebBrowser`): a separate generic `WebKit.WebView` placed in the main window's outer `Gtk.Stack` as `'page-webbrowser'` (back/forward/URL bar). General-purpose, not the plugin surface.
-- `widgets/markdownview.py` (`MiAZMarkdownView`): a reusable, read-only Markdown viewer. It converts Markdown to themed HTML (via `python-markdown`, with a `<pre>` fallback when that is missing) and renders it in a `WebKit.WebView` with a transparent background, a Copy/Select-All-only context menu, and external link handling. `set_markdown(text)` updates the content. Links open in the system browser, except `miazcmd:` links, which call the optional `on_command` callback so a host can map a Markdown link to an in-app action. Used by the notes views to render the note body in view mode (edit mode keeps the raw Markdown `TextView`) and by the `MiAZAIChat` plugin to render the chat transcript with per-answer `miazcmd:save:<n>` links.
+- `widgets/markdownview.py` (`MiAZMarkdownView`): a reusable, read-only Markdown viewer. It converts Markdown to themed HTML (via `python-markdown`, with a `<pre>` fallback when that is missing) and renders it in a `WebKit.WebView` with a transparent background, a Copy/Select-All-only context menu, and external link handling. `set_markdown(text)` updates the content. Links open in the system browser, except `miazcmd:` links, which call the optional `on_command` callback so a host can map a Markdown link to an in-app action. Used by the notes views to render the note body in view mode (edit mode keeps the raw Markdown `TextView`).
 
 ## Filename convention (core domain)
 
@@ -616,7 +616,7 @@ Every entry point goes through `import_paths`, so a document added by dropping i
 ## Plugin system
 
 ### Location
-- **System** (bundled): `~/.local/share/MiAZ/resources/plugins/` (17 plugins with `.plugin` metadata)
+- **System** (bundled): `~/.local/share/MiAZ/resources/plugins/` (21 plugins with `.plugin` metadata)
 - **User** (imported): `~/.MiAZ/opt/plugins/`
 
 ### Discovery
@@ -650,10 +650,10 @@ MenuEntry-doc=Create a new note|<Ctrl>N
 ```
 
 Valid categories (with subcategories), defined once in `plugin_categories`
-(`frontend/desktop/services/pluginsystem.py`):
+(`backend/plugins.py`, imported by `services/pluginsystem.py`):
 
 - `Documents`: Import, Export, Annotation, Contacts, Periodicity, Projects, Search, Assistants
-- `Repository`: Health, Stats
+- `Repository`: Health, History, Stats
 - `Interface`: Behavior, Display, Accessibility
 - `Help`: Examples
 
@@ -1035,27 +1035,32 @@ PYTHONPATH=. python -m MiAZ.miaz
 - Hooks in `AppDir/bin/*.hook` run before MiAZ starts. `ca-certs.hook` points the bundled OpenSSL at the host's CA bundle (without it Python trusts no certificate on non-Debian hosts). `webkit-sandbox.hook` ships by default (`MIAZ_WEBKIT_SANDBOX_FALLBACK=0` at build time leaves it out): where unprivileged user namespaces are blocked (Ubuntu 24.04+ AppArmor), WebKit's bubblewrap sandbox cannot start and WebKit aborts the process when the first web view loads (SIGABRT, exit 134); the hook probes the bundled `bwrap` once and, only if it is refused, runs WebKit without its sandbox instead. Where namespaces work (Fedora, Arch, openSUSE, Debian, Ubuntu up to 23.10) the sandbox stays on. Pointing WebKit at the host `/usr/bin/bwrap` is not an alternative: Ubuntu grants `userns` per application binary path and ships no `bwrap` profile, and the bwrap path is compile-time, already rewritten by quick-sharun.
 - `test_appimage.sh` smoke-tests an image on a clean `ubuntu:22.04`: `--help`, then a window on Xvfb.
 
-## Existing plugins (17 with `.plugin` metadata)
+## Existing plugins (21 with `.plugin` metadata)
+
+Categories are those of each plugin's `.plugin` file.
 
 | Plugin | Category / Subcategory | Purpose |
 |---|---|---|
 | HelloWorld | Help / Examples | Hello World example plugin |
+| MiAZAIAssistant | Documents / Assistants | Suggest filename fields from document content with an AI provider (merged MiAZAIChat) |
 | MiAZAutoScan | Documents / Import | Scan documents in background (SANE `scanimage`, source submenu) and import them |
-| MiAZColumnVisibility | Interface / View | Toggle workspace column visibility |
-| MiAZExport2CSV | Documents / Export | Export to CSV |
-| MiAZExport2Dir | Documents / Export | Export to directory |
-| MiAZExport2Text | Documents / Export | Export to text editor |
-| MiAZExport2Zip | Documents / Export | Compress documents into a ZIP file |
-| MiAZFullscreen | Interface / View | Toggle fullscreen |
-| MiAZImportFromScan | Documents / Import | Import document from scanner |
+| MiAZColumnVisibility | Interface / Behavior | Toggle workspace column visibility (to be retired once core does the job) |
+| MiAZContacts | Documents / Contacts | Keep vCard details of senders and recipients; a Contacts view of cards |
+| MiAZDoctor | Repository / Health | Every repository health check in one pass, with vocabulary repair and duplicate removal |
+| MiAZExport2CSV | Documents / Export | Export the selection to a CSV file the user saves |
+| MiAZExport2Dir | Documents / Export | Copy the selection to a folder, optionally in folders by date or field, with readable names |
+| MiAZExport2Text | Documents / Export | Export the selected names to a text file the user saves |
+| MiAZExport2Zip | Documents / Export | Compress the selection into a ZIP file in a chosen folder |
+| MiAZFullscreen | Interface / Display | Toggle fullscreen (to be retired once core does the job) |
+| MiAZHistory | Repository / History | Undo and redo changes, kept in a git repository inside the document folder |
+| MiAZImportFromScan | Documents / Import | Launch the user's scanning application or command |
 | MiAZImportFromZip | Documents / Import | Import documents from a ZIP file |
-| MiAZInsights | Repository / Statistics | Insights into the repository (totals, activity heatmap, rank movers, country map) published to the Browser page |
+| MiAZInsights | Repository / Stats | Insights into the repository (totals, activity heatmap, rank movers, country map) published to the Browser page |
 | MiAZOCR | Documents / Annotation | Extract text from PDFs with OCR and save it as a note, from the menu or as `miaz ocr`; vetoes activation if `ocrmypdf` is missing |
 | MiAZOikos | Documents / Annotation | Record documents as income or expense (amount + ISO currency, per document in `data/MiAZOikos.json`) and chart the totals of the selection per currency in a workspace view (`add_workspace_view`, Cairo chart); `oikos/money.py`, `ledger.py`, `aggregate.py` have no GTK |
-| MiAZPeriodicity | Organise / Tags | Set document periodicity |
-| MiAZProjectMgt | Organise / Projects | Project management |
-| MiAZWSFont | Interface / Fonts | Modify workspace font name and size |
-
-WIP plugin directories without a `.plugin` file yet (not loaded): `MiAZDeleteDoc`, `MiAZRenameDoc`, `MiAZViewDoc`, `MiAZWorkspaceToggleView`.
+| MiAZPeriodicity | Documents / Periodicity | Set document periodicity |
+| MiAZProjectMgt | Documents / Projects | Group documents into projects; a document can belong to several |
+| MiAZRelated | Documents / Search | Show the documents belonging to the same case |
+| MiAZWSFont | Interface / Accessibility | Modify workspace font name and size |
 
 `MiAZInsights` is the reference example for the WWW-publish + Browser-page pattern; `MiAZAutoScan` and `MiAZOCR` show background-thread work and vetoable activation.
