@@ -9,6 +9,7 @@
 
 import os
 from gettext import gettext as _
+from gettext import ngettext
 
 from gi.repository import Gtk
 
@@ -378,6 +379,10 @@ class MiAZPeriodicityPlugin(MiAZExtension):
             for item in self.workspace.get_selected_items():
                 selected_documents.append(item.id)
             config_item = dropdown.get_selected_item()
+            # 'None' is the "No data" placeholder of an empty dropdown, never
+            # a periodicity: writing it would file the documents under it.
+            if config_item is None or config_item.id in ('None', 'Any', ''):
+                return
 
             # Unset documents property first
             self._unset_property_real(selected_documents)
@@ -387,11 +392,15 @@ class MiAZPeriodicityPlugin(MiAZExtension):
             if change:
                 self.workspace.update()
                 self.log.debug(f"{i_title} {config_item.title} set to {len(selected_documents)} documents")
-                body = _('{i_title} {title} set to {count} documents').format(
+                body = ngettext('{i_title} {title} set to {count} document',
+                                '{i_title} {title} set to {count} documents',
+                                len(selected_documents)).format(
                     i_title=i_title, title=config_item.title, count=len(selected_documents))
                 self.srvdlg.show_toast(body)
 
     def _set_property_real(self, selected_documents, pid):
+        if pid in ('None', 'Any', ''):
+            return False
         change = False
         data = self._get_data()
         documents = data['documents']
