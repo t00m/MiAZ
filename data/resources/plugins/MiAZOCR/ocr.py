@@ -26,12 +26,6 @@ from MiAZ.backend.log import MiAZLog
 from MiAZ.backend.notes import NotesStore, notes_dir
 from MiAZ.backend.plugins import MiAZExtension
 
-def is_ocr_candidate(item):
-    """True for a PDF document, whatever the state of its name."""
-    extension = (getattr(item, 'extension', '') or '').lower()
-    return extension == 'pdf' or item.id.lower().endswith('.pdf')
-
-
 plugin_info = {
         'Module':        'ocr',
         'Name':          'MiAZOCR',
@@ -233,7 +227,7 @@ class MiAZOCRPlugin(MiAZExtension):
         OCR reads the file and writes a note; it never touches the name. A
         fresh scan with a raw name is exactly when the text helps most.
         """
-        return is_ocr_candidate(item)
+        return ocrcore.is_ocr_candidate(item)
 
     def _available_languages(self):
         """List installed tesseract languages, falling back to English."""

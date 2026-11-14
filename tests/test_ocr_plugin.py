@@ -265,16 +265,12 @@ def test_the_plugin_no_longer_depends_on_another_plugin():
 def test_a_document_waiting_in_review_can_be_read():
     """OCR writes a note and never touches the name, so a fresh scan with a
     raw name is accepted; only PDFs are."""
-    import importlib.util
-    spec = importlib.util.spec_from_file_location(
-        'miaz_ocr_plugin', os.path.join(PLUGINS, 'MiAZOCR', 'ocr.py'))
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
+    from MiAZ.backend.ocr import is_ocr_candidate
 
     class Item:
         def __init__(self, id, extension, active):
             self.id, self.extension, self.active = id, extension, active
 
-    assert module.is_ocr_candidate(Item('scan0001.pdf', 'pdf', False))
-    assert module.is_ocr_candidate(Item('20260101-ES-FIN-B-INV-x-J.PDF', '', True))
-    assert not module.is_ocr_candidate(Item('photo.jpg', 'jpg', False))
+    assert is_ocr_candidate(Item('scan0001.pdf', 'pdf', False))
+    assert is_ocr_candidate(Item('20260101-ES-FIN-B-INV-x-J.PDF', '', True))
+    assert not is_ocr_candidate(Item('photo.jpg', 'jpg', False))

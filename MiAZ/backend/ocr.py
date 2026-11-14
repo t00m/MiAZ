@@ -162,3 +162,13 @@ def note_body(text, lang):
     """
     return _('# OCR extraction\n\nLanguage: {lang}\n\n{text}').format(
         lang=lang, text=(text or '').strip())
+
+
+def is_ocr_candidate(item):
+    """True for a PDF document, whatever the state of its name.
+
+    OCR writes a note and never changes the name, so a document still waiting
+    in Review qualifies.
+    """
+    extension = (getattr(item, 'extension', '') or '').lower()
+    return extension == 'pdf' or item.id.lower().endswith('.pdf')
