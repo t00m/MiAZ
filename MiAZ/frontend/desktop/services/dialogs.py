@@ -221,6 +221,7 @@ class MiAZDialog:
         dialog.set_default_response('close')
         dialog.set_close_response('close')
         dialog.present(parent)
+        return dialog
 
     def show_action(self,
                     title: str = '',

@@ -25,6 +25,7 @@ import zlib
 from datetime import datetime
 
 from gi.repository import Gio
+from gi.repository import GLib
 from gi.repository import GObject
 
 from MiAZ.backend.log import MiAZLog
@@ -289,6 +290,37 @@ def clean_temp_dir(dirpath: str) -> int:
         except OSError as error:
             log.warning(f"Could not delete temporary entry {entry.path}: {error}")
     return removed
+
+
+class TrashUnsupported(OSError):
+    """The file system holding the file has no Trash."""
+
+
+def trash_file(filepath: str) -> None:
+    """Move one file to the user Trash.
+
+    Raises TrashUnsupported when its file system has no Trash (some network
+    mounts), and OSError for any other failure. Module level so the tests can
+    swap it for a stand-in that never touches the real Trash.
+    """
+    try:
+        Gio.File.new_for_path(filepath).trash(None)
+    except GLib.Error as error:
+        if error.matches(Gio.io_error_quark(), Gio.IOErrorEnum.NOT_SUPPORTED):
+            raise TrashUnsupported(error.message) from None
+        raise OSError(error.message) from None
+
+
+class DeleteOutcome:
+    """What filename_delete really did, path by path."""
+
+    def __init__(self):
+        self.removed = set()
+        self.no_trash = set()
+        self.failed = {}
+
+    def __bool__(self):
+        return not self.no_trash and not self.failed
 
 
 class SafeDictExtractor(ast.NodeVisitor):
@@ -779,15 +811,32 @@ class MiAZUtil(GObject.GObject):
                     f"because '{target}' already exists")
         return rename
 
-    def filename_delete(self, filepaths: set):
-        self.log.debug(f"Deleting {len(filepaths)} documents")
+    def filename_delete(self, filepaths: set, permanent: bool = False) -> DeleteOutcome:
+        """Move documents to the Trash, or delete them for good when asked.
+
+        A file whose file system has no Trash is left alone and listed in
+        no_trash, so the caller can ask before deleting it permanently. Only
+        the files really removed are announced with filename-deleted.
+        """
+        outcome = DeleteOutcome()
+        self.log.debug(f"Deleting {len(filepaths)} documents (permanent={permanent})")
         for filepath in filepaths:
             try:
-                os.unlink(filepath)
+                if permanent:
+                    os.unlink(filepath)
+                else:
+                    trash_file(filepath)
+                outcome.removed.add(filepath)
                 self.log.debug(f"Deleted: {filepath}")
+            except TrashUnsupported:
+                outcome.no_trash.add(filepath)
+                self.log.warning(f"No Trash for {filepath}; left in place")
             except OSError as error:
+                outcome.failed[filepath] = str(error)
                 self.log.error(f"Could not delete {filepath}: {error}")
-        self.emit('filename-deleted', filepaths)
+        if outcome.removed:
+            self.emit('filename-deleted', set(outcome.removed))
+        return outcome
 
     def filename_import(self, source: str, target: str) -> bool:
         """Import a file into the repository: copy it under the normalized

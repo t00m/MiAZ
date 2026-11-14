@@ -6,12 +6,14 @@
 import os
 import sys
 from gettext import gettext as _
+from gettext import ngettext
 
 from gi.repository import GObject
 from gi.repository import Adw
 from gi.repository import Gio
 from gi.repository import Gtk
 from gi.repository import Gdk
+from gi.repository import GLib
 
 from MiAZ.backend.log import MiAZLog
 from MiAZ.backend.util import humanize_value
@@ -139,8 +141,11 @@ class MiAZActions(GObject.GObject):
         citems = [File(id=item.id, title=os.path.basename(item.id)) for item in items]
         view.update(citems)
         window = self.app.get_widget('window')
-        title = _('Delete {count} documents?').format(count=len(items))
-        body = _('The following documents will be permanently deleted:')
+        title = ngettext('Delete {count} document?', 'Delete {count} documents?',
+                         len(items)).format(count=len(items))
+        body = ngettext('This document will be moved to the Trash:',
+                        'These documents will be moved to the Trash:',
+                        len(items))
         dialog = self.srvdlg.show_confirmation(
             title=title, body=body, widget=box, confirm_label=_('Delete'),
             width=600, height=480)
@@ -151,9 +156,79 @@ class MiAZActions(GObject.GObject):
         if response == 'apply':
             repository = self.app.get_service('repo')
             filepaths = {os.path.join(repository.docs, item.id) for item in items}
-            self.util.filename_delete(filepaths)
-            body = _('{num_docs} documents deleted from repository').format(num_docs=len(items))
-            self.srvdlg.show_toast(body)
+            self.delete_documents(filepaths)
+
+    def delete_documents(self, filepaths, on_done=None):
+        """Move documents to the Trash and say what really happened.
+
+        Files on a file system with no Trash are not touched until the user
+        agrees to delete them for good. Failures are shown by name. on_done,
+        when given, is called with the set of paths removed in the end.
+        """
+        outcome = self.util.filename_delete(set(filepaths))
+        removed = set(outcome.removed)
+
+        def finish(extra=None):
+            erased = set()
+            if extra is not None:
+                erased = set(extra.removed)
+                removed.update(erased)
+                outcome.failed.update(extra.failed)
+            self._report_delete(outcome.removed, erased, outcome.failed)
+            if on_done is not None:
+                on_done(removed)
+
+        if not outcome.no_trash:
+            finish()
+            return outcome
+
+        names = sorted(os.path.basename(path) for path in outcome.no_trash)
+        listing = '\n'.join(GLib.markup_escape_text(name) for name in names)
+        count = len(names)
+        dialog = self.srvdlg.show_confirmation(
+            title=ngettext('Delete {count} document for good?',
+                           'Delete {count} documents for good?',
+                           count).format(count=count),
+            body=ngettext(
+                'This document is on a drive without a Trash. Deleting it '
+                'cannot be undone:\n\n{names}',
+                'These documents are on a drive without a Trash. Deleting '
+                'them cannot be undone:\n\n{names}',
+                count).format(names=listing),
+            confirm_label=_('Delete for Good'))
+        self.app.add_widget('dialog-delete-permanent', dialog)
+
+        def on_response(_dialog, response):
+            if response == 'apply':
+                finish(self.util.filename_delete(set(outcome.no_trash), permanent=True))
+            else:
+                finish()
+
+        dialog.connect('response', on_response)
+        dialog.present(self.app.get_widget('window'))
+        return outcome
+
+    def _report_delete(self, trashed, erased, failed):
+        if trashed:
+            self.srvdlg.show_toast(ngettext(
+                '{count} document moved to the Trash',
+                '{count} documents moved to the Trash',
+                len(trashed)).format(count=len(trashed)))
+        if erased:
+            self.srvdlg.show_toast(ngettext(
+                '{count} document deleted for good',
+                '{count} documents deleted for good',
+                len(erased)).format(count=len(erased)))
+        if failed:
+            lines = '\n'.join(
+                GLib.markup_escape_text(f'{os.path.basename(path)}: {reason}')
+                for path, reason in sorted(failed.items()))
+            dialog = self.srvdlg.show_error(
+                title=ngettext('{count} document could not be deleted',
+                               '{count} documents could not be deleted',
+                               len(failed)).format(count=len(failed)),
+                body=lines)
+            self.app.add_widget('dialog-delete-failed', dialog)
 
     def document_rename(self, *args):
         if self.stop_if_no_items():

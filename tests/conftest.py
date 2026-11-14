@@ -40,6 +40,29 @@ def console_level_restored():
     set_console_level(DEFAULT_CONSOLE_LEVEL)
 
 
+@pytest.fixture(autouse=True)
+def fake_trash(tmp_path_factory, monkeypatch):
+    """Send deleted documents to a throwaway folder, never the real Trash.
+
+    util.filename_delete moves files to the user Trash. Without this, every
+    test that deletes a document would leave it in the developer's Trash.
+    Returns the folder, so a test can check what arrived there.
+    """
+    from MiAZ.backend import util as util_module
+    trash = tmp_path_factory.mktemp('trash')
+
+    def move(filepath):
+        target = trash / os.path.basename(filepath)
+        number = 1
+        while target.exists():
+            number += 1
+            target = trash / f'{number}-{os.path.basename(filepath)}'
+        os.replace(filepath, target)
+
+    monkeypatch.setattr(util_module, 'trash_file', move)
+    return trash
+
+
 @pytest.fixture
 def miaz_env(tmp_path):
     """The ENV keys the config layer reads, pointed at a temp directory."""

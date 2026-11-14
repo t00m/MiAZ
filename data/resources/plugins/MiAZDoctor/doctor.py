@@ -504,9 +504,9 @@ class Doctor(MiAZExtension):
             return
         listing = '\n'.join(GLib.markup_escape_text(name) for name in others)
         body = ngettext(
-            'This copy will be deleted for good:\n\n{names}\n\n'
+            'This copy will be moved to the Trash:\n\n{names}\n\n'
             '<b>{keep}</b> stays in the repository.',
-            'These copies will be deleted for good:\n\n{names}\n\n'
+            'These copies will be moved to the Trash:\n\n{names}\n\n'
             '<b>{keep}</b> stays in the repository.',
             len(others)).format(names=listing,
                                 keep=GLib.markup_escape_text(keep))
@@ -523,17 +523,26 @@ class Doctor(MiAZExtension):
         if response != 'apply':
             return
         docs = self.repository.docs
-        self.util.filename_delete({os.path.join(docs, name) for name in others})
+        paths = {os.path.join(docs, name) for name in others}
+        actions = self.app.get_service('actions')
+        actions.delete_documents(
+            paths, on_done=lambda removed: self._show_deleted(heading, state, removed))
+
+    def _show_deleted(self, heading, state, removed):
+        """Mark the copies that are really gone; leave the others as they were."""
+        gone = {os.path.basename(path) for path in removed}
         for name, (row, choice, _suggested, _notes) in state['rows'].items():
-            choice.set_sensitive(False)
-            if name != state['keep']:
-                row.set_subtitle(_('Deleted'))
+            if name in gone:
+                row.set_subtitle(_('Moved to the Trash'))
                 row.set_sensitive(False)
+        left = [name for name in state['rows']
+                if name not in gone and name != state['keep']]
+        if left:
+            return
+        for _row, choice, _suggested, _notes in state['rows'].values():
+            choice.set_sensitive(False)
         state['delete'].set_sensitive(False)
         heading.set_subtitle(_('Done: one copy left'))
-        self.srvdlg.show_toast(ngettext(
-            '{count} copy deleted', '{count} copies deleted',
-            len(others)).format(count=len(others)))
 
     def _description_of(self, field, code):
         config = self.app.get_config(field)

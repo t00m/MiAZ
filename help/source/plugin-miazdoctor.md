@@ -53,7 +53,9 @@ every line in the group is one copy of it.
 4. Not sure the copies are the same? The folder button at the end of a line
    opens that copy.
 5. Press **Delete the other copy** (or **Delete the other N copies**) and
-   confirm. The copies are deleted for good; the kept one stays.
+   confirm. The copies go to the Trash, so you can still get one back from
+   there; the kept one stays. A copy that could not be deleted keeps its line
+   and is named in an error message.
 
 The suggestion prefers, in this order: a name MiAZ can file (seven fields,
 every value in the vocabulary), a copy with notes attached, and the original

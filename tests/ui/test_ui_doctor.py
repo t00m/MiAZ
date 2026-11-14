@@ -359,7 +359,15 @@ def test_a_duplicate_group_deletes_every_copy_but_the_chosen_one(miaz, doctor):
              '20260101-ES-FIN-BANKX-INV-rent_3-JOHNDOE.pdf']
     deleted = []
     original = doctor.util.filename_delete
-    doctor.util.filename_delete = lambda paths: deleted.extend(paths)
+
+    def fake_delete(paths, permanent=False):
+        from MiAZ.backend.util import DeleteOutcome
+        deleted.extend(paths)
+        outcome = DeleteOutcome()
+        outcome.removed = set(paths)
+        return outcome
+
+    doctor.util.filename_delete = fake_delete
     try:
         lines = doctor._build_duplicate_group(1, 1, group, group[0])
         heading, copies = lines[0], lines[1:]
@@ -388,6 +396,39 @@ def test_a_duplicate_group_deletes_every_copy_but_the_chosen_one(miaz, doctor):
     names = sorted(path.rsplit('/', 1)[-1] for path in deleted)
     assert names == sorted([group[0], group[2]])
     assert not delete.get_sensitive(), 'a group is cleaned once'
+    assert copies[0].get_subtitle() == 'Moved to the Trash'
+
+
+def test_a_copy_that_could_not_be_deleted_stays_on_the_list(miaz, doctor):
+    """A failed delete is not shown as done: the copy keeps its line and the
+    button stays available to try again."""
+    group = ['20260101-ES-FIN-BANKX-INV-gas-JOHNDOE.pdf',
+             '20260101-ES-FIN-BANKX-INV-gas_2-JOHNDOE.pdf']
+    original = doctor.util.filename_delete
+
+    def failing_delete(paths, permanent=False):
+        from MiAZ.backend.util import DeleteOutcome
+        outcome = DeleteOutcome()
+        outcome.failed = {path: 'Permission denied' for path in paths}
+        return outcome
+
+    doctor.util.filename_delete = failing_delete
+    try:
+        lines = doctor._build_duplicate_group(1, 1, group, group[0])
+        heading, copies = lines[0], lines[1:]
+        delete = [b for b in buttons(heading)
+                  if (b.get_label() or '').startswith('Delete')][0]
+        delete.emit('clicked')
+        miaz.pump(0.3)
+        miaz.widget('doctor-delete-dialog').emit('response', 'apply')
+        miaz.pump(0.3)
+    finally:
+        doctor.util.filename_delete = original
+    failed = miaz.widget('dialog-delete-failed')
+    assert failed is not None, 'a failed delete is reported'
+    failed.force_close()
+    assert copies[1].get_subtitle() == 'Will be deleted'
+    assert delete.get_sensitive()
 
 
 def test_the_suggested_copy_says_why_it_was_chosen(doctor):

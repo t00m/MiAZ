@@ -22,6 +22,7 @@ import zlib
 
 from MiAZ.backend.util import (MiAZUtil, clean_temp_dir, date_is_valid,
                                UNKNOWN_DATE)
+from MiAZ.backend.util import trash_file as REAL_TRASH_FILE
 
 
 class MockApp:
@@ -994,3 +995,83 @@ def test_a_document_with_no_date_is_not_read_again_either(util, tmp_path):
     finally:
         builtins.open = real_open
     assert opens == [], 'the document was read again to find nothing again'
+
+
+# filename_delete
+
+def _deleted_signals(util):
+    seen = []
+    handler = util.connect('filename-deleted', lambda _u, paths: seen.append(set(paths)))
+    return seen, handler
+
+
+def test_filename_delete_moves_to_the_trash(util, tmp_path, fake_trash):
+    doc = tmp_path / '20240101-ES-HOU-A-INV-x-B.pdf'
+    doc.write_text('x')
+    seen, handler = _deleted_signals(util)
+    try:
+        outcome = util.filename_delete({str(doc)})
+    finally:
+        util.disconnect(handler)
+    assert not doc.exists()
+    assert (fake_trash / doc.name).exists()
+    assert outcome.removed == {str(doc)}
+    assert outcome
+    assert seen == [{str(doc)}]
+
+
+def test_filename_delete_reports_a_failure_and_announces_only_what_went(util, tmp_path):
+    there = tmp_path / 'there.pdf'
+    there.write_text('x')
+    missing = tmp_path / 'missing.pdf'
+    seen, handler = _deleted_signals(util)
+    try:
+        outcome = util.filename_delete({str(there), str(missing)})
+    finally:
+        util.disconnect(handler)
+    assert outcome.removed == {str(there)}
+    assert set(outcome.failed) == {str(missing)}
+    assert not outcome
+    assert seen == [{str(there)}]
+
+
+def test_filename_delete_leaves_a_file_with_no_trash_alone(util, tmp_path, monkeypatch):
+    from MiAZ.backend import util as util_module
+
+    def refuse(_path):
+        raise util_module.TrashUnsupported('no trash here')
+
+    monkeypatch.setattr(util_module, 'trash_file', refuse)
+    doc = tmp_path / 'doc.pdf'
+    doc.write_text('x')
+    seen, handler = _deleted_signals(util)
+    try:
+        outcome = util.filename_delete({str(doc)})
+    finally:
+        util.disconnect(handler)
+    assert doc.exists()
+    assert outcome.no_trash == {str(doc)}
+    assert seen == []
+
+
+def test_filename_delete_permanent_skips_the_trash(util, tmp_path, fake_trash):
+    doc = tmp_path / 'doc.pdf'
+    doc.write_text('x')
+    outcome = util.filename_delete({str(doc)}, permanent=True)
+    assert outcome.removed == {str(doc)}
+    assert not doc.exists()
+    assert list(fake_trash.iterdir()) == []
+
+
+def test_trash_file_turns_not_supported_into_trash_unsupported(monkeypatch):
+    from gi.repository import Gio, GLib
+    from MiAZ.backend import util as util_module
+
+    class Refusing:
+        def trash(self, _cancellable):
+            raise GLib.Error.new_literal(Gio.io_error_quark(), 'nope',
+                                         Gio.IOErrorEnum.NOT_SUPPORTED)
+
+    monkeypatch.setattr(util_module.Gio.File, 'new_for_path', staticmethod(lambda _p: Refusing()))
+    with pytest.raises(util_module.TrashUnsupported):
+        REAL_TRASH_FILE('/whatever')

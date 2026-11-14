@@ -354,8 +354,10 @@ def ask_to_confirm(question, stream):
 def cmd_delete(app, args, stdout, stderr):
     """Delete documents from the repository.
 
-    0 when they were deleted, 1 when the user said no, 2 when a name is not
-    one the repository holds or there is nobody to ask and no --yes. Nothing
+    Documents go to the Trash unless --permanent is given. 0 when they were
+    all deleted, 1 when the user said no, 2 when a name is not one the
+    repository holds or there is nobody to ask and no --yes, 3 when some
+    could not be deleted. Nothing
     is deleted unless every name given is a document: a typo in a list must
     not take the documents that were spelled right.
     """
@@ -396,10 +398,18 @@ def cmd_delete(app, args, stdout, stderr):
             stderr.write(_('nothing was deleted\n'))
             return 1
 
-    util.filename_delete(set(paths))
+    outcome = util.filename_delete(set(paths), permanent=args.permanent)
     for path in paths:
-        stdout.write(f'{os.path.basename(path)}\n')
-    return 0
+        if path in outcome.removed:
+            stdout.write(f'{os.path.basename(path)}\n')
+    for path in sorted(outcome.no_trash):
+        stderr.write(_("'{name}' was not deleted: its drive has no Trash. "
+                       "Use --permanent to delete it for good\n")
+                     .format(name=os.path.basename(path)))
+    for path, reason in sorted(outcome.failed.items()):
+        stderr.write(_("'{name}' could not be deleted: {reason}\n")
+                     .format(name=os.path.basename(path), reason=reason))
+    return 0 if outcome else 3
 
 
 # The models the index counts documents by, one per field with a vocabulary.
@@ -852,9 +862,12 @@ def build_parser(search_paths=None, env=None, repo=None):
                      help=_('Which repository to add to'))
 
     delete = commands.add_parser('delete',
-                                 help=_('Delete documents from the repository'))
+                                 help=_('Move documents to the Trash'))
     delete.add_argument('documents', nargs='*', metavar='DOCUMENT',
                         help=_('Document names, as `miaz search` prints them'))
+    delete.add_argument('--permanent', action='store_true',
+                        help=_('Delete for good instead of moving to the '
+                               'Trash'))
     delete.add_argument('--yes', '-y', action='store_true',
                         help=_('Do not ask first. Needed when there is no '
                                'terminal to ask on'))

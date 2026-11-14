@@ -915,6 +915,39 @@ def test_delete_removes_the_document(miaz_env, make_repo, register_repo):
     assert os.path.exists(os.path.join(repo, DOCS[1]))
 
 
+def test_delete_moves_the_document_to_the_trash(miaz_env, make_repo,
+                                                register_repo, fake_trash):
+    code, _out, _err, _repo = run_cli(miaz_env, make_repo, register_repo,
+                                      ['delete', DOCS[0], '--yes'])
+    assert code == 0
+    assert (fake_trash / DOCS[0]).exists()
+
+
+def test_delete_permanent_skips_the_trash(miaz_env, make_repo, register_repo,
+                                          fake_trash):
+    code, _out, _err, repo = run_cli(miaz_env, make_repo, register_repo,
+                                     ['delete', DOCS[0], '--yes', '--permanent'])
+    assert code == 0
+    assert not os.path.exists(os.path.join(repo, DOCS[0]))
+    assert list(fake_trash.iterdir()) == []
+
+
+def test_delete_on_a_drive_without_trash_says_so(miaz_env, make_repo,
+                                                 register_repo, monkeypatch):
+    from MiAZ.backend import util as util_module
+
+    def refuse(_path):
+        raise util_module.TrashUnsupported('no trash')
+
+    monkeypatch.setattr(util_module, 'trash_file', refuse)
+    code, out, err, repo = run_cli(miaz_env, make_repo, register_repo,
+                                   ['delete', DOCS[0], '--yes'])
+    assert code == 3
+    assert out == ''
+    assert '--permanent' in err
+    assert os.path.exists(os.path.join(repo, DOCS[0]))
+
+
 def test_delete_takes_several_documents(miaz_env, make_repo, register_repo):
     code, out, _err, repo = run_cli(miaz_env, make_repo, register_repo,
                                     ['delete', DOCS[0], DOCS[1], '--yes'])

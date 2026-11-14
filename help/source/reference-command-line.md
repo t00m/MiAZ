@@ -19,7 +19,7 @@ never changed.
 | `miaz search [TEXT]` | find documents |
 | `miaz repos` | list repositories |
 | `miaz add PATH…` | add files or folders to the repository |
-| `miaz delete DOCUMENT…` | delete documents |
+| `miaz delete DOCUMENT…` | move documents to the Trash |
 | `miaz rename DOCUMENT` | change fields of a document name |
 | `miaz fields FIELD` | list or change the values of a field |
 | `miaz notes [TEXT]` | read the notes on documents |
@@ -57,6 +57,12 @@ The search means the same as the sidebar filters in the window.
 |---|---|
 | `DOCUMENT…` | names as `miaz search` prints them |
 | `--yes`, `-y` | do not ask; needed when there is no terminal to ask on |
+| `--permanent` | delete for good instead of moving to the Trash |
+
+A document on a drive without a Trash, for example some network drives, is
+left alone and named on the error output. Run the command again with
+`--permanent` to delete it for good. The exit code is 3 when a document could
+not be deleted.
 
 ## rename {#rename}
 
