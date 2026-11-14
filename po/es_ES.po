@@ -5926,12 +5926,12 @@ msgid "Project management"
 msgstr "Gestión de proyectos"
 
 #: data/resources/plugins/MiAZProjectMgt/projmgt.py:37
-msgid "Assign document(s) to projects"
-msgstr "Asignar documento(s) a proyectos"
+msgid "Add to project…"
+msgstr "Añadir a un proyecto…"
 
 #: data/resources/plugins/MiAZProjectMgt/projmgt.py:38
-msgid "Unassign document(s) from any projects"
-msgstr "Desasignar documento(s) de cualquier proyecto"
+msgid "Remove from all projects…"
+msgstr "Quitar de todos los proyectos…"
 
 #: data/resources/plugins/MiAZProjectMgt/projmgt.py:39
 msgid "Manage projects"

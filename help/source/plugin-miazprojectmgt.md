@@ -22,13 +22,17 @@ Metadata**, to create, rename or delete projects.
 
 ## Assign documents {#assign}
 
-- For many: select them and choose **Assign document(s) to projects**
-  (<kbd>Ctrl</kbd>+<kbd>P</kbd>). A document can belong to several projects.
-- For one: press <kbd>F2</kbd> and use the **Projects** tab.
+- For many: select them and choose **Add to project…**
+  (<kbd>Ctrl</kbd>+<kbd>P</kbd>), then pick the project. The documents keep
+  the projects they were already in: a document can belong to several.
+- For one: press <kbd>F2</kbd> and use the **Projects** tab, where you can
+  tick and untick every project.
 
-**Unassign document(s) from any projects**
-(<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd>) takes them out of every
-project.
+With no project yet, **Add to project…** offers **Create a Project**.
+
+**Remove from all projects…** (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd>)
+takes the selection out of every project it is in. It asks first and names
+those projects.
 
 ## Show a project {#show}
 

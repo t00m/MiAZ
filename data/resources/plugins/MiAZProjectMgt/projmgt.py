@@ -9,7 +9,10 @@
 
 import os
 from gettext import gettext as _
+from gettext import ngettext
 
+from gi.repository import Adw
+from gi.repository import GLib
 from gi.repository import GObject
 from gi.repository import Gtk
 
@@ -34,8 +37,8 @@ plugin_info = {
         'Category':      'Documents',
         'Subcategory':   'Projects',
         'MenuEntries':   [
-            ('assign', _('Assign document(s) to projects'), ['<Control>p']),
-            ('unassign', _('Unassign document(s) from any projects'), ['<Control><Shift>p']),
+            ('assign', _('Add to project…'), ['<Control>p']),
+            ('unassign', _('Remove from all projects…'), ['<Control><Shift>p']),
             ('manage', _('Manage projects'), ['<Control><Alt>p']),
         ]
     }
@@ -766,34 +769,58 @@ class MiAZProjectMgt(MiAZExtension):
 
     def _set_property(self, *args):
         selected_items = self.workspace.get_selected_items()
-        if len(selected_items) > 0:
-            dropdown = self.factory.create_dropdown_generic(item_type=item_type, ellipsize=True, enable_search=True)
-            self.actions.dropdown_populate(self.config, dropdown, item_type, False, False)
-            dialog = self.srvdlg.show_action(
-                title=_('Manage {i_confname}').format(i_confname=i_confname),
-                widget=dropdown)
-            dialog.connect('response', self._on_set_property_response, dropdown)
-            dialog.present(self.workspace.get_root())
-        else:
+        if not selected_items:
             parent = self.app.get_widget('window')
             title = _('Project management')
             body1 = _('Action ignored')
             body2 = _('You must select at least one document')
             body = body1 + '\n' + body2
             self.srvdlg.show_error(title=title, body=body, parent=parent)
+            return
+        if not self.config.load_used():
+            # A dropdown of "No data" would file the documents under 'None'.
+            dialog = self.srvdlg.show_info(
+                title=_('There are no projects yet'),
+                body=_('Create a project first, then add documents to it.'))
+            dialog.add_response('create', _('Create a Project'))
+            dialog.set_response_appearance('create', Adw.ResponseAppearance.SUGGESTED)
+            dialog.connect('response', self._on_no_projects_response)
+            self.plugin.register_widget('projects-empty-dialog', dialog)
+            return
+        dropdown = self.factory.create_dropdown_generic(item_type=item_type, ellipsize=True, enable_search=True)
+        self.actions.dropdown_populate(self.config, dropdown, item_type, False, False)
+        count = len(selected_items)
+        dialog = self.srvdlg.show_action(
+            title=ngettext('Add {count} document to a project',
+                           'Add {count} documents to a project',
+                           count).format(count=count),
+            body=_('Other projects of these documents are kept.'),
+            widget=dropdown)
+        dialog.connect('response', self._on_set_property_response, dropdown)
+        self.plugin.register_widget('projects-assign-dialog', dialog)
+        self.plugin.register_widget('projects-assign-dropdown', dropdown)
+        dialog.present(self.workspace.get_root())
+
+    def _on_no_projects_response(self, _dialog, response):
+        if response == 'create':
+            self.show_manager()
 
     def _on_set_property_response(self, dialog, response, dropdown):
-        if response == 'apply':
-            selected_documents = [item.id for item in self.workspace.get_selected_items()]
-            config_item = dropdown.get_selected_item()
-            self._unset_property_real(selected_documents)
-            change = self._set_property_real(selected_documents, config_item.id)
-            if change:
-                self.workspace.update()
+        if response != 'apply':
+            return
+        selected_documents = [item.id for item in self.workspace.get_selected_items()]
+        config_item = dropdown.get_selected_item()
+        if config_item is None or config_item.id in (DEFAULT_PROJECT, 'Any', ''):
+            return
+        if self._set_property_real(selected_documents, config_item.id):
+            self.workspace.update()
 
     def _set_property_real(self, selected_documents, pid):
-        if not selected_documents:
+        """Add the documents to one project, keeping the others they are in."""
+        if not selected_documents or pid in (DEFAULT_PROJECT, 'Any', ''):
             return False
+        # Out of the "no project" bucket, and only out of that one.
+        self.srvprj.remove_batch(DEFAULT_PROJECT, selected_documents, notify=False)
         self.srvprj.add_batch(pid, selected_documents)
         return True
 
@@ -807,23 +834,53 @@ class MiAZProjectMgt(MiAZExtension):
             self.config.remove_available(DEFAULT_PROJECT)
 
     def _unset_property(self, *args):
-        # FIXME: somehow the user should decide from which projects
+        """Ask, then take the selection out of every project it is in."""
         selected_documents = [item.id for item in self.workspace.get_selected_items()]
+        if not selected_documents:
+            return
+        projects = []
+        for doc in selected_documents:
+            for project in self.srvprj.assigned_to(doc):
+                if project != DEFAULT_PROJECT and project not in projects:
+                    projects.append(project)
+        count = len(selected_documents)
+        if not projects:
+            self.srvdlg.show_toast(ngettext(
+                'The document belongs to no project',
+                'These {count} documents belong to no project',
+                count).format(count=count))
+            return
+        names = '\n'.join(GLib.markup_escape_text(self._project_label(p))
+                          for p in sorted(projects))
+        dialog = self.srvdlg.show_confirmation(
+            title=ngettext('Remove {count} document from all its projects?',
+                           'Remove {count} documents from all their projects?',
+                           count).format(count=count),
+            body=ngettext('Project affected:\n\n{names}',
+                          'Projects affected:\n\n{names}',
+                          len(projects)).format(names=names),
+            confirm_label=_('Remove'))
+        dialog.connect('response', self._on_unset_property_response,
+                       selected_documents)
+        self.plugin.register_widget('projects-unassign-dialog', dialog)
+        dialog.present(self.app.get_widget('window'))
+
+    def _on_unset_property_response(self, _dialog, response, selected_documents):
+        if response != 'apply':
+            return
         projects = self._unset_property_real(selected_documents)
         # Documents must always belong to a project: fall back to the default
-        if selected_documents:
-            self.srvprj.add_batch(DEFAULT_PROJECT, selected_documents, notify=False)
-            self.workspace.update()
-            # Name the projects. The shortcut removes the documents from every
-            # project they were in, and a toast reading "3 documents
-            # unassigned" left the user with no idea which ones those were.
-            if projects:
-                message = _("{count} documents removed from {projects}").format(
-                    count=len(selected_documents), projects=', '.join(projects))
-            else:
-                message = _("{count} documents belonged to no project").format(
-                    count=len(selected_documents))
-            self.srvdlg.show_toast(message)
+        self.srvprj.add_batch(DEFAULT_PROJECT, selected_documents, notify=False)
+        self.workspace.update()
+        self.srvdlg.show_toast(ngettext(
+            '{count} document removed from {projects}',
+            '{count} documents removed from {projects}',
+            len(selected_documents)).format(
+                count=len(selected_documents),
+                projects=', '.join(self._project_label(p) for p in projects)))
+
+    def _project_label(self, project):
+        return self.config.load_used().get(project) or project
 
     def _unset_property_real(self, selected_documents):
         """Remove the selection from every project. Returns the ones touched."""

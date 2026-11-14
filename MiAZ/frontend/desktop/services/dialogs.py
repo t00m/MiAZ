@@ -202,6 +202,7 @@ class MiAZDialog:
         dialog = self.create(title=title, body=body, dtype='info', widget=widget, callback=callback, data=data, width=width, height=height)
         dialog.add_css_class('success')
         dialog.present(parent)
+        return dialog
 
     def show_error( self,
                     title: str = '',

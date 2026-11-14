@@ -151,8 +151,8 @@ def test_projects_holds_its_actions_directly(plugin_menus):
     projects = entry(plugin_menus, 'Projects', 'MiAZProjectMgt')
     assert submenus(projects) == {}, 'Projects still nests a submenu'
     found = labels(projects)
-    assert any(text.startswith('Assign document(s)') for text in found), found
-    assert any(text.startswith('Unassign document(s)') for text in found), found
+    assert any(text.startswith('Add to project') for text in found), found
+    assert any(text.startswith('Remove from all projects') for text in found), found
     assert any(text.startswith('Manage') for text in found), found
 
 
