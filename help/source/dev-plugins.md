@@ -116,6 +116,15 @@ when the plugin is turned off, so `do_deactivate` has nothing to undo for them:
   `workspace.show_stack_page('workspace-browser')`, then
   `app.get_widget('workspace-browser').show_page('<PluginName>')`
 
+## Following renames {#renames}
+
+A plugin that stores something per document name follows renames through the
+`filename-renamed` signal of `util`. While it is off it hears nothing, so call
+`self.plugin.follow_renames(callback)` in `startup()`, before anything that
+drops data for documents that are gone. `callback(old_name, new_name)` runs
+for each rename made since the plugin last looked; the repository keeps them
+in `.conf/renames.json`. MiAZProjectMgt, MiAZPeriodicity and MiAZOikos use it.
+
 ## Cleaning up {#cleanup}
 
 Anything you connected yourself (a signal on `util`, a service you

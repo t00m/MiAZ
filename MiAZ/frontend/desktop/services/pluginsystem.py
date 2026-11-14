@@ -976,6 +976,40 @@ class MiAZPlugin(GObject.GObject):
         if registry is not None:
             registry.add(self.get_name(), lambda: self.app.remove_widget(widget_key))
 
+    def follow_renames(self, callback) -> int:
+        """Replay the renames made while this plugin was off, and keep up.
+
+        callback(old_name, new_name) is called for each rename recorded in the
+        repository's journal since this plugin last looked, oldest first, by
+        document name. Call it in startup, before anything that drops data for
+        documents that no longer exist. The position is saved now and again
+        when the plugin unloads, so renames it heard live are not replayed.
+        The first call ever replays nothing: there is no position to start
+        from. Returns how many renames were replayed.
+        """
+        repository = self.app.get_service('repo')
+        journal = repository.rename_journal() if repository is not None else None
+        if journal is None:
+            return 0
+        seen = self.get_config_key('rename-journal-seen')
+        replayed = 0
+        if isinstance(seen, int):
+            for old, new in journal.since(seen):
+                try:
+                    callback(old, new)
+                    replayed += 1
+                except Exception as error:
+                    self.log.error(f"Could not replay the rename of {old}: {error}")
+        self.set_config_key('rename-journal-seen', journal.position())
+        if replayed:
+            self.log.info(f"{replayed} renames made while {self.get_name()} "
+                          f"was off were applied")
+        registry = self._widget_registry()
+        if registry is not None:
+            registry.add(self.get_name(), lambda: self.set_config_key(
+                'rename-journal-seen', journal.position()))
+        return replayed
+
     def register_widget(self, widget_key: str, widget):
         """Register a widget under a key, and drop the key when this plugin
         unloads.

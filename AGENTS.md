@@ -445,6 +445,8 @@ It did not always. The rebuild used to clear every loaded plugin's `started` fla
 
 **Contributions are refused once the plugin is unloaded.** `MiAZPlugin.is_active()` goes false before `do_deactivate` runs, and every contribution helper (menu entry, submenu, workspace page, sidebar widget, header bar widget, sidebar dropdown, document tab) returns early when it is false. Background work that finishes late cannot add UI for a plugin that is gone: `MiAZAutoScan` builds its source menu when the scanner answers, which can easily be after the user disabled it.
 
+**A plugin that stores data per document follows renames it did not hear.** `MiAZRepository` writes every rename into `<repo>/.conf/renames.json` (`backend/renames.py`, `RenameJournal`, the newest 5000), whichever frontend made it. `self.plugin.follow_renames(callback)` replays the ones made since the plugin last looked, as `callback(old_name, new_name)`, and saves the position now and on unload; the first call ever replays nothing. Call it in `startup()` before anything that drops data for missing documents (MiAZProjectMgt calls it before `check()`, MiAZPeriodicity before assigning defaults). Handlers must be idempotent: after a crash the renames heard live are replayed once more.
+
 **A plugin may say which plugins it needs.** `Dependencies` is a comma separated list of
 plugin `Name` values, written in both `plugin_info` and the `.plugin` file like every
 other key:

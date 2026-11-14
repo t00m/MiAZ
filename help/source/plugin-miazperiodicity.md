@@ -32,3 +32,6 @@ The plugin adds a periodicity filter to the sidebar, below the separator.
 
 **Manage periodicity**, or **Repository settings > Metadata**, lets you enable
 or disable values.
+
+A document renamed while the plugin was turned off keeps its value: the
+plugin catches up with the renames when it is turned on again.

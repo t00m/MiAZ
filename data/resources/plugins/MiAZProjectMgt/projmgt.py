@@ -102,7 +102,7 @@ class MiAZProject(GObject.GObject):
     owns its full data lifecycle."""
     __gtype_name__ = 'MiAZProject'
 
-    def __init__(self, app):
+    def __init__(self, app, plugin=None):
         super().__init__()
         self.log = MiAZLog('MiAZ.Projects')
         self.app = app
@@ -120,6 +120,11 @@ class MiAZProject(GObject.GObject):
             self.save()
             self.log.debug("Created new config file for projects")
         self.projects = self.load()
+        # Renames made while the plugin was off first, so check() does not
+        # drop assignments whose document only changed its name.
+        if plugin is not None:
+            plugin.follow_renames(
+                lambda old, new: self._on_filename_renamed(None, old, new))
         self.check()
         self.apply_defaults(DEFAULT_PROJECT)
         # Kept so dispose() can give them back. This service outlives a single
@@ -700,7 +705,7 @@ class MiAZProjectMgt(MiAZExtension):
                 # Initialise project service and register it for other components to use
                 existing = self.app.get_service('Projects')
                 if existing is None:
-                    self.srvprj = MiAZProject(self.app)
+                    self.srvprj = MiAZProject(self.app, self.plugin)
                     self.app.set_service('Projects', self.srvprj)
                 else:
                     self.srvprj = existing

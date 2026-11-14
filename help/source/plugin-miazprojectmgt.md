@@ -41,3 +41,6 @@ shown whatever their date, and whether or not their names are complete, so
 nothing in the project is hidden by the other checks.
 
 A project still used by documents cannot be disabled.
+
+A document renamed while the plugin was turned off keeps its value: the
+plugin catches up with the renames when it is turned on again.

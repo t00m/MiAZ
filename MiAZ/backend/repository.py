@@ -12,6 +12,7 @@ import json
 from gi.repository import GObject
 
 from MiAZ.backend.log import MiAZLog
+from MiAZ.backend.renames import RenameJournal
 from MiAZ.backend.notes import migrate_notes
 from MiAZ.backend.models import MiAZItem
 from MiAZ.backend.util import atomic_json_save
@@ -42,6 +43,12 @@ class MiAZRepository(GObject.GObject):
         # _active_id being None, which is also what a bare path leaves behind.
         self._active_pinned = False
         self._store = None
+        # Every rename goes into the repository's journal, whichever frontend
+        # made it, so a plugin turned off meanwhile can catch up (renames.py).
+        get_service = getattr(self.app, 'get_service', None)
+        util = get_service('util') if get_service is not None else None
+        if util is not None:
+            util.connect('filename-renamed', self._on_filename_renamed)
         # Startup narration, not news: it is a debug line so that `miaz
         # --help`, which resolves the repository to list its commands, prints
         # its help and nothing else.
@@ -292,6 +299,16 @@ class MiAZRepository(GObject.GObject):
         migrate_notes(self.docs, self.log)
         self.log.debug(f"Repository configuration loaded correctly from: {repo_dir_conf}")
         self.emit('repository-switched')
+
+    def _on_filename_renamed(self, _util, source, target):
+        conf = self.conf
+        if conf and os.path.isdir(conf):
+            RenameJournal(conf).append(source, target)
+
+    def rename_journal(self):
+        """The rename journal of the active repository, or None."""
+        conf = self.conf
+        return RenameJournal(conf) if conf else None
 
     def get_config_store(self):
         """The MiAZConfigStore of the active repository, or None."""

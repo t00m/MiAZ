@@ -128,6 +128,9 @@ class MiAZOikos(MiAZExtension):
         self.ledger = Ledger(self.plugin.get_data_file(),
                              load=self.util.json_load, save=self.util.json_save)
         self._report_unreadable_ledger()
+        # Amounts of documents renamed while the plugin was off.
+        self.plugin.follow_renames(
+            lambda old, new: self._on_filename_renamed(None, old, new))
 
         self._handlers = [
             self.util.connect('filename-renamed', self._on_filename_renamed),

@@ -113,3 +113,37 @@ def test_with_no_projects_assign_offers_to_create_one(clean_view, projects):
     finally:
         for key, value in used.items():
             extension.config.add_used(key, value)
+
+
+def test_a_rename_made_while_the_plugin_was_off_keeps_the_project(clean_view, projects):
+    import os
+    extension, create = projects
+    create('HOUSE')
+    extension.srvprj.remove_batch('None', [DOC], notify=False)
+    extension.srvprj.add_batch('HOUSE', [DOC], notify=False)
+
+    system = clean_view.service('plugin-system')
+    info = system.get_plugin_info('projmgt')
+    repository = clean_view.service('repo')
+    util = clean_view.service('util')
+    renamed = DOC.replace('-mortgage-', '-MORTGAGEOFF-')
+    source = os.path.join(repository.docs, DOC)
+    target = os.path.join(repository.docs, renamed)
+
+    system.unload_plugin(info)
+    clean_view.pump(0.5)
+    try:
+        assert util.filename_rename(source, target, upper=False)
+        clean_view.pump(0.5)
+        assert system.load_plugin(info)
+        clean_view.pump(1.0)
+        reloaded = system.get_extension('projmgt')
+        assert 'HOUSE' in reloaded.srvprj.assigned_to(renamed)
+        assert reloaded.srvprj.assigned_to(DOC) == []
+    finally:
+        if not system.is_plugin_loaded(info):
+            system.load_plugin(info)
+            clean_view.pump(0.5)
+        if os.path.exists(target):
+            util.filename_rename(target, source, upper=False)
+            clean_view.pump(0.5)

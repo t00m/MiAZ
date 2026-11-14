@@ -83,7 +83,7 @@ Right-click > **Documents > Annotation**:
 ## Storage {#storage}
 
 `<repository>/.conf/plugins/MiAZOikos/data/MiAZOikos.json`. Records follow a
-document when it is renamed, are removed when it is deleted, and are included
+document when it is renamed, also while the plugin is turned off, are removed when it is deleted, and are included
 in **Backup & Restore**.
 
 If the file cannot be read, MiAZOikos keeps it beside the original as

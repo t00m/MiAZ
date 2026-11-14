@@ -292,6 +292,12 @@ class MiAZPeriodicityPlugin(MiAZExtension):
                 # Get config
                 self.config = MiAZConfigPeriodicity(self.app, self.plugin)
 
+                # Renames made while the plugin was off, before the defaults:
+                # a renamed document would otherwise get the default instead
+                # of the periodicity it had.
+                self.plugin.follow_renames(
+                    lambda old, new: self._on_filename_renamed(None, old, new))
+
                 # Ensure the default value exists and assign it to every
                 # document that has no periodicity yet (transparent to the user)
                 self._ensure_default_value()
