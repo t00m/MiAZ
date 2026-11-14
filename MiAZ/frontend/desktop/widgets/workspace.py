@@ -28,7 +28,8 @@ from MiAZ.backend.query import (
     DATE_PRESET_THIS_MONTH, DATE_PRESET_PAST_MONTH, DATE_PRESET_LAST_3_MONTHS,
     DATE_PRESET_LAST_6_MONTHS, DATE_PRESET_LAST_12_MONTHS, DATE_PRESET_2_YEARS,
     DATE_PRESET_3_YEARS, DATE_PRESET_5_YEARS, DATE_PRESET_10_YEARS,
-    DATE_PRESET_FUTURE, DATE_PRESET_ALL, resolve_preset)
+    DATE_PRESET_FUTURE, DATE_PRESET_ALL, resolve_preset, year_preset,
+    preset_year, years_present)
 from MiAZ.backend.tasks import run_in_background
 from MiAZ.frontend.desktop.widgets.browserpage import MiAZBrowserPage
 from MiAZ.frontend.desktop.widgets.chip import MiAZChip
@@ -59,7 +60,8 @@ def pick_date_preset(current_index, item_dates, presets):
     """Choose the date preset to select so the workspace is not shown empty.
 
     `presets` is the dropdown list, in order, of `(kind, start, end)` where kind
-    is 'bounded', 'future' or 'all'; `start`/`end` are inclusive `datetime.date`
+    is 'bounded', 'future', 'all' or 'year' (a calendar year, never picked
+    automatically); `start`/`end` are inclusive `datetime.date`
     bounds for 'bounded' and `None` otherwise. `item_dates` is a list of
     `datetime.date`, one per document. `current_index` is the selected preset.
 
@@ -73,6 +75,8 @@ def pick_date_preset(current_index, item_dates, presets):
     """
     def contains(preset):
         kind, start, end = preset
+        if kind == 'year':
+            return False
         if kind == 'all':
             return bool(item_dates)
         if kind == 'future':
@@ -86,7 +90,7 @@ def pick_date_preset(current_index, item_dates, presets):
     all_index = None
     for i in range(current_index, len(presets)):
         kind = presets[i][0]
-        if kind == 'future':
+        if kind in ('future', 'year'):
             continue
         if kind == 'all':
             all_index = i
@@ -149,6 +153,8 @@ class MiAZWorkspace(Gtk.Box):
         # rebuild them on rollover) and _sid_date_selected lets the rebuild block
         # re-entry via the selection signal.
         self._date_presets_day = None
+        # The calendar years listed after "All documents", newest first.
+        self._date_years = []
         self._sid_date_selected = None
         # Armed at load / repo switch / rollover so _apply_parse_results picks the
         # nearest non-empty date preset once (never overriding a manual choice).
@@ -610,6 +616,14 @@ class MiAZWorkspace(Gtk.Box):
         ## All documents
         model.append(Date(id="All-All", title=_('All documents'),
                           preset=DATE_PRESET_ALL))
+
+        # One entry per calendar year the repository holds: "everything from
+        # 2025" for the tax advisor, which the relative presets cannot say.
+        for year in self._date_years:
+            token = year_preset(year)
+            ll, ul = resolve_preset(token, now, util)
+            model.append(Date(id=f"{dt2str(ll)}-{dt2str(ul)}", title=str(year),
+                              preset=token))
 
         self._date_presets_day = now
 
@@ -1314,6 +1328,8 @@ class MiAZWorkspace(Gtk.Box):
         return chip
 
     def _on_filter_tag_clicked(self, button, dropdown_key):
+        if dropdown_key is None:
+            return
         dropdowns = self.app.get_widget('ws-dropdowns') or {}
         dropdown = dropdowns.get(dropdown_key)
         if dropdown is not None:
@@ -1378,6 +1394,22 @@ class MiAZWorkspace(Gtk.Box):
                 continue
             field_title = _(item_type.__title__)
             flowbox.append(self._create_filter_tag(i_type, field_title, item.title))
+            count += 1
+        # A plugin's filter hides documents as surely as a built-in one, so it
+        # gets a chip too; a forgotten project filter used to hide them silently.
+        for dropdown in list(self.app.get_widget('plugin-dropdowns') or []):
+            if dropdown.get_selected() in (0, Gtk.INVALID_LIST_POSITION):
+                continue
+            item = dropdown.get_selected_item()
+            if item is None:
+                continue
+            value = getattr(item, 'title', None)
+            if value is None and hasattr(item, 'get_string'):
+                value = item.get_string()
+            title = getattr(dropdown, 'miaz_filter_title', '') or _('Plugin filter')
+            chip = self._create_filter_tag(None, title, str(value))
+            chip.connect('closed', lambda *_a, d=dropdown: d.set_selected(0))
+            flowbox.append(chip)
             count += 1
         self._filter_tags_revealer.set_reveal_child(count > 0)
 
@@ -1756,9 +1788,26 @@ class MiAZWorkspace(Gtk.Box):
         self.log.error(f"Workspace scan failed: {error}")
         self._scan_in_flight = False
 
+    def _refresh_date_years(self):
+        """List the years the repository holds now; rebuild the Date filter
+        when that changed (a document from a new year arrived, or the last one
+        of a year went)."""
+        index = self.app.get_service('index')
+        if index is None:
+            return
+        years = years_present(item.date for item in index.documents())
+        if years != self._date_years:
+            self._date_years = years
+            # A new year in the list is not a reason to move the user off the
+            # date filter they chose: keep the auto-pick as it was.
+            pending = self._auto_date_pending
+            self._update_dropdown_date()
+            self._auto_date_pending = pending
+
     def _idle_view_update(self, items, ds):
         """Apply the store splice and emit the updated signal with correct post-filter counts."""
         self.view.update(items)
+        self._refresh_date_years()
         model = self.view.cv.get_model()
         self._num_selected_items = len(self.selected_items)
         self._num_displayed_items = len(model)
@@ -1782,9 +1831,13 @@ class MiAZWorkspace(Gtk.Box):
 
         presets = []
         for i in range(model.get_n_items()):
-            pid = model.get_item(i).id
+            entry = model.get_item(i)
+            pid = entry.id
             if pid == 'All-All':
                 presets.append(('all', None, None))
+                continue
+            if preset_year(getattr(entry, 'preset', None)) is not None:
+                presets.append(('year', None, None))
                 continue
             parts = pid.split('-')
             start = util.string_to_datetime(parts[0]) if len(parts) == 2 else None

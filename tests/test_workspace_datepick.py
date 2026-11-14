@@ -71,3 +71,11 @@ def test_current_wide_but_empty_escalates_wider_only():
 def test_out_of_range_current_index_is_returned_unchanged():
     assert pick_date_preset(99, [date(2026, 8, 2)], _presets()) == 99
     assert pick_date_preset(0, [date(2026, 8, 2)], []) == 0
+
+
+def test_a_calendar_year_is_never_picked_automatically():
+    """The years come after 'All documents'; the walk must not stop on one."""
+    presets = [('bounded', date(2026, 11, 1), date(2026, 11, 14)),
+               ('all', None, None),
+               ('year', None, None)]
+    assert pick_date_preset(0, [date(2020, 5, 1)], presets) == 1

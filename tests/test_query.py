@@ -621,3 +621,20 @@ def test_both_bounds_are_inclusive():
     assert query._matches_date(item(date='20240630')) is True
     assert query._matches_date(item(date='20240531')) is False
     assert query._matches_date(item(date='20240701')) is False
+
+
+def test_a_year_preset_covers_the_calendar_year():
+    from datetime import date, datetime
+    from MiAZ.backend.query import resolve_preset, year_preset, preset_year
+    token = year_preset(2025)
+    assert preset_year(token) == 2025
+    assert preset_year('this-month') is None
+    assert resolve_preset(token, datetime(2026, 11, 14), None) == (
+        date(2025, 1, 1), date(2025, 12, 31))
+
+
+def test_years_present_leave_out_the_unknown_date_and_the_future():
+    from datetime import date
+    from MiAZ.backend.query import years_present
+    dates = ['20250101', '20240505', '20251231', '99991231', '20300101', 'bad', '']
+    assert years_present(dates, today=date(2026, 11, 14)) == [2025, 2024]

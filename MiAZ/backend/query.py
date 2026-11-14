@@ -54,6 +54,35 @@ DATE_PRESETS = (
 )
 
 
+# A calendar year: 'year:2025'. Not in DATE_PRESETS, since which years exist
+# depends on the repository.
+DATE_PRESET_YEAR_PREFIX = 'year:'
+
+
+def year_preset(year: int) -> str:
+    return f'{DATE_PRESET_YEAR_PREFIX}{year:04d}'
+
+
+def preset_year(token: str):
+    """The year a year preset names, or None for any other token."""
+    if not token or not token.startswith(DATE_PRESET_YEAR_PREFIX):
+        return None
+    value = token[len(DATE_PRESET_YEAR_PREFIX):]
+    return int(value) if value.isdigit() and len(value) == 4 else None
+
+
+def years_present(dates, today=None):
+    """The calendar years of these YYYYMMDD dates, newest first. The unknown
+    date and anything past this year are not years anyone files by."""
+    today = today or datetime.now().date()
+    years = set()
+    for value in dates:
+        parsed = parse_date(value) if value else None
+        if parsed is not None and parsed.year <= today.year:
+            years.add(parsed.year)
+    return sorted(years, reverse=True)
+
+
 @functools.lru_cache(maxsize=4096)
 def parse_date(value: str):
     """Parse a filename date field. None when it is not a date."""
@@ -108,6 +137,9 @@ def resolve_preset(token: str, now: datetime, util):
         since = util.since_date_past_n_years_ago(now, _PRESET_YEARS[token])
     elif token == DATE_PRESET_FUTURE:
         return _as_date(now + timedelta(days=1)), _as_date(datetime(9999, 12, 31))
+    elif preset_year(token) is not None:
+        year = preset_year(token)
+        return _as_date(datetime(year, 1, 1)), _as_date(datetime(year, 12, 31))
     else:
         return None, None
     return _as_date(since), _as_date(now)

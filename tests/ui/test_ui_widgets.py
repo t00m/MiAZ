@@ -2,6 +2,8 @@
 
 """UI: the reusable widgets added in 0.3."""
 
+import pytest
+
 from gi.repository import GLib
 from gi.repository import Gtk
 
@@ -40,6 +42,41 @@ def test_filter_tag_is_a_chip_and_removes_its_filter(clean_view):
     clean_view.wait_until(lambda: _tag(clean_view, 'Group') is None,
                           message='the tag goes away')
     assert clean_view.dropdown('Group').get_selected() == 0
+
+
+def test_a_plugin_filter_shows_a_chip_that_removes_it(clean_view):
+    """A forgotten plugin filter used to hide documents with nothing on
+    screen to say so."""
+    dropdown = clean_view.widget('plugin-MiAZPeriodicity-dropdown')
+    if dropdown is None:
+        pytest.skip('MiAZPeriodicity is not loaded')
+
+    def chip():
+        for one in _tags(clean_view):
+            if (one.get_tooltip_text() or '').endswith('Periodicity'):
+                return one
+        return None
+
+    try:
+        dropdown.set_selected(1)
+        clean_view.wait_until(lambda: chip() is not None, message='a chip appears')
+        chip().emit('clicked')
+        clean_view.wait_until(lambda: chip() is None, message='the chip goes away')
+        assert dropdown.get_selected() == 0
+    finally:
+        dropdown.set_selected(0)
+        clean_view.pump(0.3)
+
+
+def test_the_date_filter_lists_the_years_of_the_repository(clean_view):
+    """Calendar years, after All documents, for "everything from 2025"."""
+    model = clean_view.dropdown('Date').get_model()
+    titles = [model.get_item(i).title for i in range(model.get_n_items())]
+    assert '2026' in titles and '2024' in titles, titles
+    assert titles.index('2026') > titles.index('All documents')
+    clean_view.select_dropdown_value('Date', 'year:2024')
+    shown = [item.id for item in clean_view.workspace.view.filter_model]
+    assert shown and all(name.startswith('2024') for name in shown), shown
 
 
 def test_rename_dialog_uses_the_date_entry_widget(clean_view):

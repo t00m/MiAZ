@@ -301,10 +301,10 @@ class MiAZPeriodicityPlugin(MiAZExtension):
                 dropdown = self.factory.create_dropdown_generic(item_type=item_type, ellipsize=True, enable_search=True)
                 self._used_updated_handler = self.config.connect('used-updated', self.actions.dropdown_repopulate, dropdown, item_type, True, False)
                 self.actions.dropdown_populate(self.config, dropdown, item_type, True, False)
-                self._selected_item_handler = dropdown.connect("notify::selected-item", self.workspace.update)
+                self._selected_item_handler = dropdown.connect("notify::selected-item", self.workspace.filters_changed)
                 # Sizing, the shared size group, the plugin-dropdowns list, the
                 # widget key and the icon row: all of it, and its teardown.
-                self.plugin.add_sidebar_dropdown(dropdown)
+                self.plugin.add_sidebar_dropdown(dropdown, title=_('Periodicity'))
                 self.workspace.register_filter_view(f'{i_title}', self._do_filter_view)
                 self.log.info(f"Plugin {plugin_name} fully initialized")
 

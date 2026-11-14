@@ -103,8 +103,9 @@ when the plugin is turned off, so `do_deactivate` has nothing to undo for them:
   also listed in the column chooser; call `workspace.refresh_rows()` when the
   data behind its cells changes
 - `add_sidebar_widget`, `add_headerbar_widget`, `add_sidebar_dropdown`
-- a filter: `add_sidebar_dropdown(dropdown)` (put "any" first, since Clear
-  filters selects the first entry), `workspace.register_filter_view(name,
+- a filter: `add_sidebar_dropdown(dropdown, title=_('Project'))` (put "any"
+  first, since Clear filters selects the first entry; `title` names the chip
+  shown above the documents while the filter is set), `workspace.register_filter_view(name,
   callback)` for the condition, and `workspace.filters_changed()` when the
   dropdown changes. Unregister the condition in `do_deactivate`; the plugin
   system only takes back the dropdown

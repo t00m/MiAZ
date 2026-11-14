@@ -302,7 +302,7 @@ class MiAZOikos(MiAZExtension):
     def _add_filter(self):
         from oikos.filter import FILTER_NAME, MiAZOikosFilter
         self._filter = MiAZOikosFilter(self)
-        self.plugin.add_sidebar_dropdown(self._filter.dropdown)
+        self.plugin.add_sidebar_dropdown(self._filter.dropdown, title=_('Income or expense'))
         self.workspace.register_filter_view(FILTER_NAME, self._filter.matches)
 
     def get_filter(self):

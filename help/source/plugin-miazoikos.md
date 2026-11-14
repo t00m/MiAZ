@@ -60,8 +60,8 @@ Type amounts without a thousands separator: `1500,50` or `1500.50`.
 
 ## See the totals {#totals}
 
-1. Narrow the documents with the sidebar filters, for example a year and
-   **Expense**.
+1. Narrow the documents with the sidebar filters, for example the year
+   **2025** in the date filter and **Expense**.
 2. Switch to the **Income and expenses** view, or right-click and open
    **Documents > Annotation > Show income and expenses**.
 3. To count only some of the documents shown, select them first.

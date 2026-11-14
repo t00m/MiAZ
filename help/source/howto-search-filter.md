@@ -28,6 +28,10 @@ The date filter shows recent periods first: **This month**, **Since past
 month**, **Since last 3 months** and so on up to **Since ten years ago**, then
 **Future** and **All documents**. Pick **All documents** to see everything.
 
+After them comes one entry per calendar year your documents cover, newest
+first, such as **2025**: every document dated from 1 January to 31 December of
+that year. Documents with the unknown date `99991231` are in no year.
+
 ## Filter by field {#fields}
 
 Pick a value in the Country, Group, Sent by, Purpose or Sent to filter. Each
@@ -40,8 +44,8 @@ plugins add their own filters after a separator, for example
 
 ## See and remove active filters {#tags}
 
-Each active filter shows as a tag above the documents. Click a tag to remove
-that filter. To remove them all, press **Clear all filters** in the header bar,
+Each active filter shows as a tag above the documents, plugin filters such as
+a project or a periodicity included. Click a tag to remove that filter. To remove them all, press **Clear all filters** in the header bar,
 or <kbd>Esc</kbd> while the document list has focus.
 
 The number under the sidebar is how many documents are shown.

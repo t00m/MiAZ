@@ -1032,7 +1032,8 @@ class MiAZPlugin(GObject.GObject):
         return True
 
     def add_sidebar_dropdown(self, dropdown, widget_key: str = None,
-                             width: int = 190, with_icon: bool = True):
+                             width: int = 190, with_icon: bool = True,
+                             title: str = None):
         """Put a filter dropdown in the sidebar, wired the way the others are.
 
         One call replaces four steps that each needed undoing: join the shared
@@ -1042,6 +1043,10 @@ class MiAZPlugin(GObject.GObject):
 
         `widget_key` defaults to 'plugin-<Name>-dropdown', which is where the
         rest of the app looks for a plugin's filter dropdown.
+
+        `title` names the filter on the chip the workspace shows above the
+        documents while it is not on its first entry; it defaults to the
+        plugin's description.
         """
         if not self.is_active():
             return False
@@ -1051,6 +1056,7 @@ class MiAZPlugin(GObject.GObject):
             widget_key = f'plugin-{owner}-dropdown'
 
         dropdown.set_size_request(width, -1)
+        dropdown.miaz_filter_title = title or self.get_plugin_info_key('Description') or owner
 
         size_group = self.app.get_widget('sidebar-dropdown-size-group')
         if size_group is not None:
