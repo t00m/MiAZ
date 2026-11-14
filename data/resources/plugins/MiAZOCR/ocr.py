@@ -26,6 +26,12 @@ from MiAZ.backend.log import MiAZLog
 from MiAZ.backend.notes import NotesStore, notes_dir
 from MiAZ.backend.plugins import MiAZExtension
 
+def is_ocr_candidate(item):
+    """True for a PDF document, whatever the state of its name."""
+    extension = (getattr(item, 'extension', '') or '').lower()
+    return extension == 'pdf' or item.id.lower().endswith('.pdf')
+
+
 plugin_info = {
         'Module':        'ocr',
         'Name':          'MiAZOCR',
@@ -222,10 +228,12 @@ class MiAZOCRPlugin(MiAZExtension):
         GLib.idle_add(_present)
 
     def _is_eligible(self, item):
-        """Eligible = a reviewed (not pending) PDF document."""
-        extension = (getattr(item, 'extension', '') or '').lower()
-        is_pdf = extension == 'pdf' or item.id.lower().endswith('.pdf')
-        return bool(item.active) and is_pdf
+        """Eligible = a PDF, named or still waiting in Review.
+
+        OCR reads the file and writes a note; it never touches the name. A
+        fresh scan with a raw name is exactly when the text helps most.
+        """
+        return is_ocr_candidate(item)
 
     def _available_languages(self):
         """List installed tesseract languages, falling back to English."""
@@ -249,8 +257,7 @@ class MiAZOCRPlugin(MiAZExtension):
         if not eligible:
             self.srvdlg.show_error(
                 title=_('No documents to process'),
-                body=_('OCR runs only on reviewed PDF documents. Documents still '
-                       'pending review and non-PDF files are skipped.'),
+                body=_('OCR runs only on PDF documents. Other files are skipped.'),
                 parent=self._active_parent())
             return
 
