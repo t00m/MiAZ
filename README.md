@@ -235,15 +235,15 @@ are enabled **per repository**, from the repository settings, so a work reposito
 can scan and export while a personal one stays plain. Switching repository unloads
 the plugins of the one you leave and loads the ones the new one enables.
 
-Seventeen ship with the app.
+Eighteen ship with the app, plus the `HelloWorld` example.
 
 **More ways in**
 
 | Plugin | What it does |
 |---|---|
-| MiAZImportFromZip | Add the documents inside a ZIP file |
-| MiAZImportFromScan | Scan a document and import it |
-| MiAZAutoScan | Scan in the background and import straight into the repository |
+| MiAZImportFromZip | Add the documents inside a ZIP file, skipping the ones already there |
+| MiAZImportFromScan | Open your scanning application, or a command you choose |
+| MiAZAutoScan | Scan in the background and import straight into the repository; a multi-page PDF scan is one document |
 
 **Ways out**
 
@@ -251,8 +251,8 @@ Seventeen ship with the app.
 |---|---|
 | MiAZExport2Dir | Copy the selected documents to a directory |
 | MiAZExport2Zip | Compress the selection into a ZIP file |
-| MiAZExport2CSV | Write the selection's fields as CSV, for a spreadsheet |
-| MiAZExport2Text | Open the selection in a text editor |
+| MiAZExport2CSV | Save the selection's fields as a CSV file, for a spreadsheet |
+| MiAZExport2Text | Save the selected names as a text file and open it |
 
 **More than a filename**
 
@@ -265,6 +265,8 @@ and a sidebar switch to show only those. They were a plugin until 0.3.
 | MiAZProjectMgt | Group related documents under a project, and filter the workspace by it. The assignment lives in `projects.json`, never in the filename |
 | MiAZPeriodicity | Record how often a document is expected: monthly, yearly, on demand |
 | MiAZOikos | Record a document as an income or an expense, with its amount and currency, and chart the totals of the selected documents per currency |
+| MiAZContacts | Keep the details of senders and recipients as vCard: addresses, phones, bank accounts |
+| MiAZRelated | Show the documents that belong to the same case |
 
 **Reading the document for you**
 
@@ -278,6 +280,8 @@ and a sidebar switch to show only those. They were a plugin until 0.3.
 | Plugin | What it does |
 |---|---|
 | MiAZInsights | Totals, a per-year trend, a month-by-year activity heatmap and a world map of where your paperwork comes from |
+| MiAZDoctor | Check the repository's health in one pass: bad names, unknown values, duplicate copies, and repair them from the report |
+| MiAZHistory | Undo and redo changes in the repository |
 
 **The window itself**
 
@@ -285,7 +289,7 @@ and a sidebar switch to show only those. They were a plugin until 0.3.
 |---|---|
 | MiAZWSFont | Change the workspace font and size |
 
-Fullscreen (<kbd>F11</kbd>) and the choice of columns are part of MiAZ itself.
+Fullscreen (<kbd>F11</kbd>) and the choice of columns are part of MiAZ itself. Deleted documents go to the desktop Trash.
 
 > [!NOTE]
 > Some plugins need Python packages MiAZ does not depend on, the AI providers in
