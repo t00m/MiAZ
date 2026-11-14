@@ -8,7 +8,8 @@ takes data already gathered.
 
 from MiAZ.backend.doctor import (
     NOTE, PROBLEM, WARNING, build_report, check_names, check_vocabulary,
-    is_healthy, suggest_keep, summarise)
+    is_healthy, suggest_keep, summarise, explain_keep, REASON_ALPHABETICAL,
+    REASON_BAD_NAME, REASON_NO_NOTES, REASON_NUMBERED_COPY, REASON_UNKNOWN_VALUE)
 
 
 def name(date='20260101', country='ES', group='FIN', sentby='BANKX',
@@ -207,3 +208,28 @@ def test_a_short_name_is_not_preferred_over_a_descriptive_one():
 def test_a_concept_ending_in_a_number_is_not_a_numbered_copy_by_itself():
     statement = name(concept='Annual_statement_2022')
     assert suggest_keep([name(concept='zzz'), statement]) == statement
+
+
+def test_the_reason_is_the_rule_that_decided():
+    original, copy = name(concept='rent'), name(concept='rent_2')
+    unknown, broken = name(sentby='NOBODY'), 'scan.pdf'
+    group = [original, copy, unknown, broken]
+    reasons = explain_keep(group, original, bad_names={broken},
+                           unknown={unknown})
+    assert reasons == {copy: REASON_NUMBERED_COPY,
+                       unknown: REASON_UNKNOWN_VALUE,
+                       broken: REASON_BAD_NAME}
+
+
+def test_notes_and_the_alphabet_are_named_as_reasons():
+    noted, plain, other = name(concept='b'), name(concept='a'), name(concept='c')
+    assert explain_keep([noted, plain], noted, preferred={noted}) == {
+        plain: REASON_NO_NOTES}
+    assert explain_keep([plain, other], plain) == {other: REASON_ALPHABETICAL}
+
+
+def test_every_duplicate_group_comes_with_its_reasons():
+    original, copy = name(concept='rent'), name(concept='rent_2')
+    report = build_report([original, copy], VOCABULARY, duplicates=[[copy, original]])
+    finding = [f for f in report if f.check == 'duplicates'][0]
+    assert finding.reasons == [{copy: REASON_NUMBERED_COPY}]

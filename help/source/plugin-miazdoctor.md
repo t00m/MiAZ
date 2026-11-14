@@ -57,6 +57,10 @@ every line in the group is one copy of it.
 
 The suggestion prefers, in this order: a name MiAZ can file (seven fields,
 every value in the vocabulary), a copy with notes attached, and the original
-over a numbered copy (`INVOICE` over `INVOICE_2`). A copy with notes says
+over a numbered copy (`INVOICE` over `INVOICE_2`). When nothing tells the
+names apart, it takes the first in alphabetical order, and any copy would do.
+
+The info button on the suggested line says why: it lists every other copy
+with the rule it lost on. A copy with notes says
 **Has notes**: notes belong to one name, so keep that copy or move the notes
 first.

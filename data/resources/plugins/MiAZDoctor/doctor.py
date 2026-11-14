@@ -13,9 +13,13 @@ from gettext import ngettext
 
 from gi.repository import Adw
 from gi.repository import GLib
+from gi.repository import Pango
 from gi.repository import Gtk
 
-from MiAZ.backend.doctor import NOTE, PROBLEM, WARNING, build_report, summarise
+from MiAZ.backend.doctor import (
+    NOTE, PROBLEM, WARNING, REASON_ALPHABETICAL, REASON_BAD_NAME,
+    REASON_NO_NOTES, REASON_NUMBERED_COPY, REASON_UNKNOWN_VALUE,
+    build_report, summarise)
 from MiAZ.backend.duplicates import find_duplicates
 from MiAZ.backend.tasks import run_in_background
 from MiAZ.backend.vocabhealth import FIELD_POSITION, is_unnamed
@@ -50,6 +54,15 @@ SEVERITY = {
 # How many offenders to list under a finding before saying "and N more".
 # Vocabulary findings are not capped: each value listed can be fixed in place.
 SHOWN = 12
+
+# Why another copy was not suggested, as the user reads it.
+REASONS = {
+    REASON_BAD_NAME: _('Its name is not in seven fields, so MiAZ cannot file it.'),
+    REASON_UNKNOWN_VALUE: _('It uses a value missing from the vocabulary, so it would stay in Review.'),
+    REASON_NO_NOTES: _('It has no notes, and the suggested copy has.'),
+    REASON_NUMBERED_COPY: _('It is a numbered copy, made when an import found the name already taken.'),
+    REASON_ALPHABETICAL: _('Nothing tells the names apart, so the first one in alphabetical order was chosen. Any copy would do.'),
+}
 
 # The checks whose items are vocabulary values, and so can be repaired here.
 VOCABULARY_CHECKS = ('unknown-codes', 'undescribed-codes', 'unused-codes')
@@ -329,7 +342,9 @@ class Doctor(MiAZExtension):
             total = len(finding.items)
             for number, group in enumerate(finding.items, start=1):
                 keep = finding.keep[number - 1] if finding.keep else group[0]
-                for line in self._build_duplicate_group(number, total, group, keep):
+                reasons = finding.reasons[number - 1] if finding.reasons else {}
+                for line in self._build_duplicate_group(number, total, group,
+                                                        keep, reasons):
                     row.add_row(line)
         else:
             for text in self._describe(finding):
@@ -368,7 +383,7 @@ class Doctor(MiAZExtension):
         row.add_suffix(button)
         return row
 
-    def _build_duplicate_group(self, number, total, group, suggested):
+    def _build_duplicate_group(self, number, total, group, suggested, reasons=None):
         """One group of identical copies, as rows: a heading with the delete
         button, then one row per copy with a choice of which one stays.
 
@@ -415,6 +430,9 @@ class Doctor(MiAZExtension):
             show.set_valign(Gtk.Align.CENTER)
             show.set_tooltip_text(_('Open this copy'))
             show.connect('clicked', self._on_open_copy, name)
+            # Info goes first so the open buttons stay in one column.
+            if name == suggested and reasons:
+                line.add_suffix(self._build_reason_button(reasons))
             line.add_suffix(show)
             state['rows'][name] = (line, choice, name == suggested, name in notes)
         self._describe_choice(state)
@@ -422,6 +440,38 @@ class Doctor(MiAZExtension):
         state['heading'] = heading
         state['delete'] = delete
         return [heading] + [row for row, *_rest in state['rows'].values()]
+
+    @staticmethod
+    def _build_reason_button(reasons):
+        """An info button that says why this copy was suggested over the others."""
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+        box.set_margin_top(12)
+        box.set_margin_bottom(12)
+        box.set_margin_start(12)
+        box.set_margin_end(12)
+        title = Gtk.Label(label=_('Why this copy?'), xalign=0)
+        title.add_css_class('heading')
+        box.append(title)
+        for name in sorted(reasons):
+            item = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+            label = Gtk.Label(label=name, xalign=0, wrap=True)
+            label.set_wrap_mode(Pango.WrapMode.WORD_CHAR)  # Long names have no spaces
+            label.set_max_width_chars(50)
+            label.add_css_class('caption-heading')
+            why = Gtk.Label(label=REASONS.get(reasons[name], ''), xalign=0, wrap=True)
+            why.set_max_width_chars(50)
+            item.append(label)
+            item.append(why)
+            box.append(item)
+        popover = Gtk.Popover()
+        popover.set_child(box)
+        button = Gtk.MenuButton()
+        button.set_icon_name('help-about-symbolic')
+        button.add_css_class('flat')
+        button.set_valign(Gtk.Align.CENTER)
+        button.set_tooltip_text(_('Why this copy was suggested'))
+        button.set_popover(popover)
+        return button
 
     @staticmethod
     def _describe_choice(state):

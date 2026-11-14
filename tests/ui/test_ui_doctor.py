@@ -388,3 +388,18 @@ def test_a_duplicate_group_deletes_every_copy_but_the_chosen_one(miaz, doctor):
     names = sorted(path.rsplit('/', 1)[-1] for path in deleted)
     assert names == sorted([group[0], group[2]])
     assert not delete.get_sensitive(), 'a group is cleaned once'
+
+
+def test_the_suggested_copy_says_why_it_was_chosen(doctor):
+    """Only the suggested line has the info button, and its popover names
+    every other copy with the rule it lost on."""
+    original = '20260101-ES-FIN-BANKX-INV-rent-JOHNDOE.pdf'
+    copy = '20260101-ES-FIN-BANKX-INV-rent_2-JOHNDOE.pdf'
+    lines = doctor._build_duplicate_group(
+        1, 1, [original, copy], original, {copy: 'numbered-copy'})
+    infos = [rows_of(row, Gtk.MenuButton) for row in lines[1:]]
+    assert len(infos[0]) == 1 and infos[1] == [], 'one info button, on the kept copy'
+    texts = [label.get_label() for label in
+             rows_of(infos[0][0].get_popover().get_child(), Gtk.Label)]
+    assert copy in texts
+    assert any('numbered copy' in text for text in texts)

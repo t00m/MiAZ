@@ -30,7 +30,7 @@ class Finding:
     """One check's answer: what it looked at and what it found."""
 
     def __init__(self, check, severity, summary, items=None, hint='',
-                 documents=None, keep=None):
+                 documents=None, keep=None, reasons=None):
         self.check = check
         self.severity = severity
         self.summary = summary
@@ -43,6 +43,8 @@ class Finding:
         # For the duplicates finding: the copy suggested to keep in each
         # group, in the same order as `items`. Empty for every other check.
         self.keep = list(keep or [])
+        # Why the other copies were not suggested: one {copy: reason} per group.
+        self.reasons = list(reasons or [])
 
     @property
     def count(self):
@@ -118,10 +120,48 @@ def suggest_keep(group, flagged=(), preferred=()):
     """
     flagged = set(flagged)
     preferred = set(preferred)
-    return min(group, key=lambda name: (name in flagged,
-                                        name not in preferred,
-                                        _is_numbered_copy(name, group),
-                                        name))
+    return min(group, key=lambda name: _keep_key(name, group, flagged, preferred))
+
+
+def _keep_key(name, group, flagged, preferred):
+    # The ranking suggest_keep sorts by; lower is better.
+    return (name in flagged, name not in preferred,
+            _is_numbered_copy(name, group), name)
+
+
+# Why a copy was not the one suggested, in the order the ranking checks.
+REASON_BAD_NAME = 'bad-name'
+REASON_UNKNOWN_VALUE = 'unknown-value'
+REASON_NO_NOTES = 'no-notes'
+REASON_NUMBERED_COPY = 'numbered-copy'
+REASON_ALPHABETICAL = 'alphabetical'
+
+
+def explain_keep(group, keep, bad_names=(), unknown=(), preferred=()):
+    """{copy: reason} for every copy of the group except `keep`.
+
+    The reason is the first rule of suggest_keep where that copy lost to the
+    kept one, so it says what actually decided, not every difference.
+    """
+    bad_names, unknown = set(bad_names), set(unknown)
+    flagged = bad_names | unknown
+    preferred = set(preferred)
+    kept = _keep_key(keep, group, flagged, preferred)
+    reasons = {}
+    for name in group:
+        if name == keep:
+            continue
+        theirs = _keep_key(name, group, flagged, preferred)
+        if theirs[0] != kept[0]:
+            reasons[name] = (REASON_BAD_NAME if name in bad_names
+                             else REASON_UNKNOWN_VALUE)
+        elif theirs[1] != kept[1]:
+            reasons[name] = REASON_NO_NOTES
+        elif theirs[2] != kept[2]:
+            reasons[name] = REASON_NUMBERED_COPY
+        else:
+            reasons[name] = REASON_ALPHABETICAL
+    return reasons
 
 
 def build_report(filenames, vocabularies, duplicates=None, unreadable=None,
@@ -151,6 +191,8 @@ def build_report(filenames, vocabularies, duplicates=None, unreadable=None,
     unknown_documents = documents_for(filenames, vocabulary['unknown'])
     flagged = set(bad_names) | unknown_documents
     keep = [suggest_keep(group, flagged, preferred) for group in duplicates]
+    reasons = [explain_keep(group, kept, bad_names, unknown_documents, preferred)
+               for group, kept in zip(duplicates, keep)]
     candidates = [
         Finding('unreadable', PROBLEM,
                 'Documents that cannot be read', unreadable,
@@ -174,7 +216,9 @@ def build_report(filenames, vocabularies, duplicates=None, unreadable=None,
                 duplicates if duplicates_checked else [],
                 'The same file saved more than once. In each group, choose '
                 'the copy to keep and delete the others.',
-                documents=in_groups, keep=keep if duplicates_checked else []),
+                documents=in_groups,
+                keep=keep if duplicates_checked else [],
+                reasons=reasons if duplicates_checked else []),
         Finding('duplicates-skipped', NOTE,
                 'Duplicate check not run on a remote repository',
                 [] if duplicates_checked else ['Not checked'],
