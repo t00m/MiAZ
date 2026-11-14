@@ -18,8 +18,13 @@ def date_presets(driver):
 
 
 def test_the_date_dropdown_lists_eleven_entries(clean_view):
-    """3.3: the entries the sidebar has always had, in the same order."""
-    assert date_presets(clean_view) == DATE_ENTRIES
+    """3.3: the entries the sidebar has always had, in the same order, then
+    one entry per calendar year the repository holds."""
+    presets = date_presets(clean_view)
+    assert presets[:len(DATE_ENTRIES)] == DATE_ENTRIES
+    years = presets[len(DATE_ENTRIES):]
+    assert years and all(token.startswith('year:') for token in years), years
+    assert years == sorted(years, reverse=True), 'newest year first'
 
 
 def test_a_field_filter_narrows_the_view(clean_view):
