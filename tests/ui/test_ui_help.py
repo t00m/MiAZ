@@ -86,3 +86,31 @@ def test_choosing_the_help_loads_the_landing_page(clean_view):
     assert page._loaded_key == HELP_KEY
     assert 'index.html?theme=' in uri, uri
     assert 'embed' not in uri
+
+
+def test_a_plugin_page_asked_for_early_is_shown_when_it_appears(clean_view):
+    """MiAZInsights asks for its page before the first build has written it;
+    the Browser remembers and selects it as soon as it is there."""
+    import os
+    import shutil
+    from MiAZ.frontend.desktop.widgets.browserpage import HELP_KEY
+    page = browser(clean_view)
+    root = page._www_root()
+    folder = os.path.join(root, 'MiAZUITestPage')
+    shutil.rmtree(folder, ignore_errors=True)
+    try:
+        page.show_page(HELP_KEY)
+        clean_view.pump(0.3)
+        assert page._current_key() == HELP_KEY
+
+        assert page.show_page('MiAZUITestPage') is False
+        os.makedirs(folder)
+        with open(os.path.join(folder, 'index.html'), 'w', encoding='utf-8') as handle:
+            handle.write('<html><body>test</body></html>')
+        page._refresh_pages()
+        clean_view.pump(0.3)
+        assert page._current_key() == 'MiAZUITestPage'
+    finally:
+        shutil.rmtree(folder, ignore_errors=True)
+        page._refresh_pages()
+        clean_view.pump(0.3)

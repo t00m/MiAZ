@@ -31,6 +31,23 @@ COUNTED = (
 
 TOP_N = 12
 
+# The date MiAZ writes when it could not read one (MiAZ.backend.util). Kept
+# here as a literal so this module stays free of MiAZ imports.
+UNKNOWN_DATE = '99991231'
+
+
+def split_undated(records, today):
+    """(dated, undated): the unknown date and dates after today are not
+    years to report on, they would become the "latest year" of every view."""
+    dated, undated = [], []
+    for fields in records:
+        if len(fields) >= 7 and (fields[FIELD_DATE] == UNKNOWN_DATE
+                                 or fields[FIELD_DATE] > today):
+            undated.append(fields)
+        else:
+            dated.append(fields)
+    return dated, undated
+
 
 def month_index(date):
     """Return the 0-based month of a YYYYMMDD string, or None if unusable."""

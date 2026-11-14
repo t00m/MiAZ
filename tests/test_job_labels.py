@@ -23,6 +23,7 @@ LABELLED = {
     'MiAZ/frontend/desktop/services/importdoc.py': ['importdoc-batch'],
     'data/resources/plugins/MiAZImportFromZip/importfromzip.py': ['importfromzip'],
     'data/resources/plugins/MiAZOCR/ocr.py': ['ocr-process'],
+    'data/resources/plugins/MiAZInsights/MiAZInsights.py': ['MiAZInsights-build'],
     'data/resources/plugins/MiAZAutoScan/autoscan.py': ['autoscan-scan',
                                                         'autoscan-detect'],
 }

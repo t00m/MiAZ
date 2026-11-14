@@ -7,6 +7,7 @@
 #              configuration and the CSS/JS it read from disk.
 
 import json
+from datetime import datetime
 from gettext import gettext as _
 
 from . import aggregate as agg
@@ -22,6 +23,8 @@ def labels():
     """Every string the page renders, resolved once on the Python side."""
     return {
         'all_years': _('All years'),
+        'undated': _('Undated'),
+        'undated_hint': _('Unknown or future date, not counted above'),
         'appeared_in': _('First seen in {year}'),
         'busiest_month': _('Busiest month'),
         'busiest_year': _('Busiest year'),
@@ -293,7 +296,7 @@ def _overview_payload(years, names):
     }
 
 
-def build_payload(records, names, meta, periods=()):
+def build_payload(records, names, meta, periods=(), today=None):
     """Everything the page needs, as a JSON-serialisable dict.
 
     records: seven-field sequences, one per normalized document
@@ -302,8 +305,11 @@ def build_payload(records, names, meta, periods=()):
     periods: [{'key', 'label', 'start', 'end'}] preset date windows, in the
              order they should appear in the period selector
     """
+    today = today or datetime.now().strftime('%Y%m%d')
+    records, undated = agg.split_undated(list(records), today)
     years = agg.build_stats(records)
     payload = {
+        'undated': len(undated),
         'meta': meta,
         'labels': labels(),
         'months': MONTH_NAMES,

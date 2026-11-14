@@ -110,6 +110,10 @@ when the plugin is turned off, so `do_deactivate` has nothing to undo for them:
   system only takes back the dropdown
 - `register_document_tab`: a tab in the rename dialog
 - `install_settings_group`, `install_metadata_view`: Repository Settings
+- a web page: write it to `~/.MiAZ/var/www/html/<PluginName>/index.html`; it
+  is listed in the **Browser** tab. To open it, call
+  `workspace.show_stack_page('workspace-browser')`, then
+  `app.get_widget('workspace-browser').show_page('<PluginName>')`
 
 ## Cleaning up {#cleanup}
 

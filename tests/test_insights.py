@@ -274,6 +274,17 @@ def test_payload_is_serialisable_and_ordered():
     assert payload['overview']['year_count'] == 2
 
 
+def test_undated_documents_are_counted_apart_not_as_a_year():
+    """99991231 used to become year 9999, the "latest year" every view was
+    measured against."""
+    from insights.render import build_payload
+    records = list(SAMPLE_RECORDS) + [record('99991231'), record('20991231')]
+    payload = build_payload(records, SAMPLE_NAMES, {'repo': 'Test'}, today='20261114')
+    assert [item['year'] for item in payload['years']] == ['2025', '2024']
+    assert payload['undated'] == 2
+    assert payload['overview']['total'] == 4
+
+
 def test_payload_resolves_display_names():
     payload = sample_payload()
     latest = payload['years'][0]

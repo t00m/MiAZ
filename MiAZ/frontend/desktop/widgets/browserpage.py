@@ -43,6 +43,7 @@ class MiAZBrowserPage(Gtk.Box):
         self._www_debounce_id = 0
         self._plugins_debounce_id = 0
         self._loaded_key = None
+        self._requested_key = None
         self._build_ui()
         self._refresh_pages()
         self._setup_www_monitor()
@@ -163,8 +164,13 @@ class MiAZBrowserPage(Gtk.Box):
             return
 
         self._dropdown.set_sensitive(True)
-        # Preserve current selection if possible, otherwise pick the first page.
+        # A page asked for by show_page wins, once it exists; otherwise keep
+        # the current selection, or pick the first page.
         current_key = self._current_key()
+        if self._requested_key is not None and any(
+                key == self._requested_key for key, _desc in pages):
+            current_key = self._requested_key
+            self._requested_key = None
         next_index = 0
         if current_key is not None:
             for i, (key, _desc) in enumerate(pages):
@@ -181,6 +187,23 @@ class MiAZBrowserPage(Gtk.Box):
         # a reload when the content on disk changed under the same page.
         if force_reload or pages[next_index][0] != self._loaded_key:
             self._load_page(next_index)
+
+    def show_page(self, key):
+        """Select the page published under `key` (a plugin's WWW folder name).
+
+        A page not published yet is remembered and selected when it appears,
+        so a plugin can ask before its first build has finished.
+        """
+        for index, (page_key, _desc) in enumerate(self._pages):
+            if page_key == key:
+                self._requested_key = None
+                if self._dropdown.get_selected() != index:
+                    self._dropdown.set_selected(index)
+                elif self._loaded_key != key:
+                    self._load_page(index)
+                return True
+        self._requested_key = key
+        return False
 
     def _current_key(self):
         idx = self._dropdown.get_selected()

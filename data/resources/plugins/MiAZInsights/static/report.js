@@ -237,7 +237,9 @@
       '<span class="span">' + esc(over.span) + '</span></div><div class="tiles">' +
       tile(t('senders'), num(d.sender)) + tile(t('purposes'), num(d.purpose)) +
       tile(t('concepts'), num(d.concept)) + tile(t('groups'), num(d.group)) +
-      tile(t('countries'), num(d.country)) + '</div></section>';
+      tile(t('countries'), num(d.country)) +
+      (D.undated ? tile(t('undated'), num(D.undated), t('undated_hint')) : '') +
+      '</div></section>';
 
     return hero + renderTrend(over.trend || []) + renderHeatmap(over.heatmap) +
       renderMap(over.countries) + renderMovers(over.movers, (over.milestones || {}).latest_year) +

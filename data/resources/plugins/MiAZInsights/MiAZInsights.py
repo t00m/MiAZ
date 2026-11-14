@@ -125,12 +125,16 @@ class MiAZInsightsPlugin(MiAZExtension):
         self._schedule_rebuild()
 
     def _on_menu_clicked(self, *_args):
-        # The page lives in the Browser tab; bring that tab forward.
+        # The page lives in the Browser tab: bring that tab forward on this
+        # plugin's page, not on whatever it was showing (often the help).
         if self.workspace is not None:
             try:
                 self.workspace.show_stack_page('workspace-browser')
             except Exception as error:
                 self.log.debug(f"MiAZInsights: could not show Browser page: {error}")
+        browser = self.app.get_widget('workspace-browser')
+        if browser is not None and hasattr(browser, 'show_page'):
+            browser.show_page(PLUGIN_DIR_NAME)
 
     def _on_repo_changed(self, *_args):
         self._schedule_rebuild()
@@ -160,7 +164,8 @@ class MiAZInsightsPlugin(MiAZExtension):
 
     def _kick_rebuild(self):
         self._rebuild_timeout_id = 0
-        run_in_background(self._rebuild_worker, name='MiAZInsights-build')
+        run_in_background(self._rebuild_worker, name='MiAZInsights-build',
+                          label=_('Updating insights'))
         return False
 
     def _rebuild_worker(self):
