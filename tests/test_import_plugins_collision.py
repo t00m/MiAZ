@@ -300,3 +300,39 @@ def test_a_scan_waits_for_the_rename_dialog_already_open(autoscan):
             callback()
     _pump()
     assert opened == ['scan.pdf']
+
+
+def test_system_files_in_a_zip_are_not_documents(importfromzip, tmp_path):
+    archive = tmp_path / 'docs.zip'
+    import zipfile
+    with zipfile.ZipFile(archive, 'w') as handle:
+        handle.writestr('letters/invoice.pdf', 'pdf')
+        handle.writestr('letters/Thumbs.db', 'junk')
+        handle.writestr('desktop.ini', 'junk')
+        handle.writestr('__MACOSX/letters/._invoice.pdf', 'junk')
+        handle.writestr('.hidden', 'junk')
+        handle.writestr('empty/', '')
+    documents, junk = importfromzip.documents_in_zip(str(archive))
+    assert documents == ['letters/invoice.pdf']
+    assert junk == 4
+
+
+def test_a_file_that_is_not_a_zip_is_refused(importfromzip, tmp_path):
+    import zipfile
+    fake = tmp_path / 'fake.zip'
+    fake.write_text('not a zip')
+    with pytest.raises(zipfile.BadZipFile):
+        importfromzip.documents_in_zip(str(fake))
+
+
+def test_a_file_already_in_the_repository_is_found_by_content(importfromzip, tmp_path):
+    docs = tmp_path / 'repo'
+    _write(str(docs / '20260101-ES-FIN-BANKX-INV-rent-JOHNDOE.pdf'), 'same bytes')
+    _write(str(docs / '20260101-ES-FIN-BANKX-INV-gas-JOHNDOE.pdf'), 'other')
+    incoming = tmp_path / 'in'
+    _write(str(incoming / 'scan.pdf'), 'same bytes')
+    _write(str(incoming / 'new.pdf'), 'new bytes!')
+    _write(str(incoming / 'samesize.pdf'), 'diff bytes')
+    present = importfromzip.already_present(
+        str(docs), [str(incoming / name) for name in ('scan.pdf', 'new.pdf', 'samesize.pdf')])
+    assert present == {str(incoming / 'scan.pdf')}
