@@ -402,8 +402,72 @@ def test_scanner_settings_keep_the_manual_entry_when_no_app_is_found(
         group = extension.build_settings()
         titles = row_titles(group)
         assert 'Scanner command' in titles, titles
-        assert 'No scanner application detected' in titles, titles
+        command = clean_view.widget('importfromscan-settings-command')
+        assert command.get_visible(), 'with no application, the command is the way in'
+        assert 'No scanner application was found' in group.get_description()
     finally:
+        if system.is_plugin_loaded(info) != started_loaded:
+            system.unload_plugin(info)
+            clean_view.pump(0.4)
+
+
+def _scan_extension(clean_view):
+    system = clean_view.service('plugin-system')
+    info = system.get_plugin_info('scan')
+    if info is None:
+        pytest.skip('MiAZImportFromScan is not in the plugin index')
+    started_loaded = system.is_plugin_loaded(info)
+    if not started_loaded:
+        if not system.load_plugin(info):
+            pytest.skip('MiAZImportFromScan cannot load here')
+        clean_view.pump(0.5)
+    return system, info, started_loaded, system.get_extension('scan')
+
+
+def test_the_scan_entry_explains_when_there_is_nothing_to_launch(
+        clean_view, monkeypatch):
+    """With no application found and no command set, the menu entry exists
+    and says what to do instead of doing nothing."""
+    system, info, started_loaded, extension = _scan_extension(clean_view)
+    saved = extension.plugin.get_config_key('scanner_app')
+    try:
+        monkeypatch.setattr(extension, '_search_scan_apps', lambda: [])
+        extension.plugin.set_config_key('scanner_app', '')
+        assert extension.plugin.started(), 'the plugin starts with no scanner app'
+        assert extension.exec_scanner() is False
+        clean_view.pump(0.3)
+        dialog = clean_view.widget('importfromscan-error')
+        assert dialog is not None
+        assert dialog.has_response('settings')
+        dialog.force_close()
+
+        extension.plugin.set_config_key('scanner_app', 'no-such-scanner-xyz --go')
+        assert extension.exec_scanner() is False
+        clean_view.pump(0.3)
+        dialog = clean_view.widget('importfromscan-error')
+        assert 'no-such-scanner-xyz' in dialog.get_body()
+        dialog.force_close()
+    finally:
+        extension.plugin.set_config_key('scanner_app', saved or '')
+        if system.is_plugin_loaded(info) != started_loaded:
+            system.unload_plugin(info)
+            clean_view.pump(0.4)
+
+
+def test_a_saved_command_shows_as_other_command(clean_view):
+    system, info, started_loaded, extension = _scan_extension(clean_view)
+    saved = extension.plugin.get_config_key('scanner_app')
+    try:
+        extension.plugin.set_config_key('scanner_app', 'myscan --gui')
+        extension.build_settings()
+        combo = clean_view.widget('importfromscan-settings-combo')
+        command = clean_view.widget('importfromscan-settings-command')
+        model = combo.get_model()
+        assert model.get_string(combo.get_selected()) == 'Other command'
+        assert command.get_visible()
+        assert command.get_text() == 'myscan --gui'
+    finally:
+        extension.plugin.set_config_key('scanner_app', saved or '')
         if system.is_plugin_loaded(info) != started_loaded:
             system.unload_plugin(info)
             clean_view.pump(0.4)

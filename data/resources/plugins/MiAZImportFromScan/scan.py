@@ -15,6 +15,7 @@ from gettext import gettext as _
 
 from gi.repository import Adw
 from gi.repository import Gio
+from gi.repository import GLib
 from gi.repository import Gtk
 
 from MiAZ.frontend.desktop.services.pluginsystem import MiAZExtension, MiAZPlugin
@@ -32,6 +33,17 @@ _DESKTOP_SEARCH_PATTERNS = [
     '/etc/xdg/autostart/*.desktop',
     '/opt/*/share/applications/*.desktop',
 ]
+
+def command_argv(command):
+    """Split a scanner command the way a shell would. ValueError when it cannot."""
+    try:
+        ok, argv = GLib.shell_parse_argv(command)
+    except GLib.Error as error:
+        raise ValueError(error.message) from None
+    if not ok or not argv:
+        raise ValueError(_('The command is empty'))
+    return argv
+
 
 plugin_info = {
         'Module':        'scan',
@@ -75,14 +87,12 @@ class MiAZImportFromScanPlugin(MiAZExtension):
         # Connect signals to startup
         self.workspace = self.app.get_widget('workspace')
 
-        # Activate if any scan app is available or a custom command is saved
-        scanapp = self._search_scan_app()
-        saved_app = self.plugin.get_config_key('scanner_app')
-        if scanapp is not None or saved_app:
-            if self.workspace.is_loaded():
-                self.startup()
-            else:
-                self._startup_handler = self.workspace.connect('workspace-loaded', self.startup)
+        # Always start, even with no scanner application found: the settings
+        # group is where the user types the command for one.
+        if self.workspace.is_loaded():
+            self.startup()
+        else:
+            self._startup_handler = self.workspace.connect('workspace-loaded', self.startup)
 
     def do_deactivate(self):
         if hasattr(self, '_startup_handler'):
@@ -176,79 +186,124 @@ class MiAZImportFromScanPlugin(MiAZExtension):
         return scanapps
 
     def exec_scanner(self, *args):
-        """Launch the configured scanner app, or fall back to auto-detection."""
+        """Launch the chosen scanner application or command, and say so when it fails."""
         saved_app = self.plugin.get_config_key('scanner_app')
-        if saved_app:
-            # Try to launch as a desktop app ID first
+        if not saved_app:
+            scanapp = self._search_scan_app()
+            if scanapp is None:
+                self._show_launch_error(
+                    _('No scanner application is set'),
+                    _('MiAZ found no scanning application. Type the command '
+                      'that starts yours in the plugin settings.'))
+                return False
+            saved_app = scanapp.get_id()
+
+        if saved_app.endswith('.desktop'):
             try:
                 appinfo = Gio.DesktopAppInfo.new(saved_app)
-                if appinfo is not None:
-                    appinfo.launch([], None)
-                    return
-            except Exception:
-                pass
-            # Fall back to treating it as a shell command
+            except TypeError:
+                appinfo = None
+            if appinfo is None:
+                self._show_launch_error(
+                    _('The scanner application is not installed'),
+                    _('<b>{name}</b> was not found. Choose another one in the '
+                      'plugin settings.').format(
+                          name=GLib.markup_escape_text(saved_app)))
+                return False
             try:
-                subprocess.Popen(saved_app.split())
-            except Exception as error:
-                self.log.error(f"Failed to launch scanner '{saved_app}': {error}")
-        else:
-            scanapp = self._search_scan_app()
-            if scanapp is not None:
-                scanapp.launch([], None)
+                appinfo.launch([], None)
+                return True
+            except GLib.Error as error:
+                self._show_launch_error(
+                    _('The scanner application did not start'),
+                    GLib.markup_escape_text(f'{saved_app}: {error.message}'))
+                return False
+
+        try:
+            argv = command_argv(saved_app)
+            subprocess.Popen(argv)
+            return True
+        except (ValueError, OSError) as error:
+            self.log.error(f"Failed to launch scanner '{saved_app}': {error}")
+            self._show_launch_error(
+                _('The scanner command did not start'),
+                GLib.markup_escape_text(f'{saved_app}: {error}'))
+            return False
+
+    def _show_launch_error(self, title, body):
+        srvdlg = self.app.get_service('dialogs')
+        dialog = srvdlg.show_error(title=title, body=body)
+        if dialog is None:
+            return
+        dialog.add_response('settings', _('Open Settings'))
+        dialog.connect('response', self._on_launch_error_response)
+        self.plugin.register_widget('importfromscan-error', dialog)
+
+    def _on_launch_error_response(self, _dialog, response):
+        if response == 'settings':
+            self.app.get_service('actions').show_repository_settings(page='settings')
 
     def build_settings(self):
         """Return the scanner settings as a group, for the Repository Settings tab."""
         group = Adw.PreferencesGroup(title=_('Scanner application'))
         scan_apps = self._search_scan_apps()
-        saved_app = self.plugin.get_config_key('scanner_app')
+        saved_app = self.plugin.get_config_key('scanner_app') or ''
+        app_ids = [app.get_id() for app, _origin in scan_apps]
+        app_names = [f"{app.get_display_name()} ({origin})"
+                     for app, origin in scan_apps]
+        other = len(app_ids)
 
-        if scan_apps:
-            app_ids = [app.get_id() for app, _origin in scan_apps]
-            app_names = [f"{app.get_display_name()} ({origin})"
-                         for app, origin in scan_apps]
+        string_list = Gtk.StringList()
+        for name in app_names:
+            string_list.append(name)
+        string_list.append(_('Other command'))
 
-            string_list = Gtk.StringList()
-            for name in app_names:
-                string_list.append(name)
+        combo = Adw.ComboRow(title=_('Application'))
+        combo.set_subtitle(_('Scanner application to launch'))
+        combo.set_model(string_list)
 
-            combo = Adw.ComboRow(title=_('Application'))
-            combo.set_subtitle(_('Scanner application to launch'))
-            combo.set_model(string_list)
-            if saved_app and saved_app in app_ids:
-                combo.set_selected(app_ids.index(saved_app))
-            else:
-                combo.set_selected(0)
-                self.plugin.set_config_key('scanner_app', app_ids[0])
+        entry_row = Adw.EntryRow(title=_('Scanner command'))
+        entry_row.set_show_apply_button(True)
+        if saved_app and saved_app not in app_ids:
+            entry_row.set_text(saved_app)
 
-            def _on_combo_changed(row, gparam):
-                pos = row.get_selected()
-                if 0 <= pos < len(app_ids):
-                    self.plugin.set_config_key('scanner_app', app_ids[pos])
-                    self.log.debug(f"Scanner app set to: {app_ids[pos]}")
-
-            combo.connect('notify::selected', _on_combo_changed)
-            group.add(combo)
+        if saved_app in app_ids:
+            combo.set_selected(app_ids.index(saved_app))
+        elif saved_app or not app_ids:
+            combo.set_selected(other)
         else:
-            # No scanner app detected. Let the user type a command
-            entry_row = Adw.EntryRow(title=_('Scanner command'))
-            entry_row.set_text(saved_app or '')
-            entry_row.set_show_apply_button(True)
+            combo.set_selected(0)
+        entry_row.set_visible(combo.get_selected() == other)
 
-            def _on_entry_apply(row):
-                cmd = row.get_text().strip()
-                if cmd:
-                    self.plugin.set_config_key('scanner_app', cmd)
-                    self.log.debug(f"Scanner command set to: {cmd}")
+        def _on_combo_changed(row, _gparam):
+            pos = row.get_selected()
+            entry_row.set_visible(pos == other)
+            if 0 <= pos < other:
+                self.plugin.set_config_key('scanner_app', app_ids[pos])
+                self.log.debug(f"Scanner app set to: {app_ids[pos]}")
 
-            entry_row.connect('apply', _on_entry_apply)
-            group.add(entry_row)
+        def _on_entry_apply(row):
+            cmd = row.get_text().strip()
+            if not cmd:
+                return
+            try:
+                command_argv(cmd)
+            except ValueError as error:
+                row.add_css_class('error')
+                row.set_tooltip_text(str(error))
+                return
+            row.remove_css_class('error')
+            row.set_tooltip_text(None)
+            self.plugin.set_config_key('scanner_app', cmd)
+            self.log.debug(f"Scanner command set to: {cmd}")
 
-            hint = Adw.ActionRow(
-                title=_('No scanner application detected'),
-                subtitle=_('Enter the command used to launch your scanner software')
-            )
-            hint.set_sensitive(False)
-            group.add(hint)
-
+        combo.connect('notify::selected', _on_combo_changed)
+        entry_row.connect('apply', _on_entry_apply)
+        group.add(combo)
+        group.add(entry_row)
+        if not app_ids:
+            group.set_description(_('No scanner application was found. Type '
+                                    'the command that starts yours.'))
+        self.plugin.register_widget('importfromscan-settings-combo', combo)
+        self.plugin.register_widget('importfromscan-settings-command', entry_row)
         return group

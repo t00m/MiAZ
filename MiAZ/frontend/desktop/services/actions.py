@@ -805,7 +805,11 @@ class MiAZActions(GObject.GObject):
         self.app.add_widget('window-settings', dialog_app_settings)
         self.emit('settings-loaded', dialog_app_settings)
 
-    def show_repository_settings(self, *args):
+    # Tabs of the Repository settings window, in the order they are built.
+    REPOSITORY_SETTINGS_TABS = ('metadata', 'plugins', 'settings')
+
+    def show_repository_settings(self, *args, page=None):
+        """Open the Repository settings window, on one tab when `page` names it."""
         try:
             # Continue if a default repository exists
             repo_id = self.app.get_service('repo').get_active_id().replace('_', ' ')
@@ -813,7 +817,12 @@ class MiAZActions(GObject.GObject):
             window_repoconfig = MiAZRepoSettings(self.app)
             window_repoconfig.set_transient_for(window_main)
             window_repoconfig.set_modal(True)
+            if page in self.REPOSITORY_SETTINGS_TABS:
+                notebook = self.app.get_widget('repository-settings-notebook')
+                if notebook is not None:
+                    notebook.set_current_page(self.REPOSITORY_SETTINGS_TABS.index(page))
             window_repoconfig.present()
+            return window_repoconfig
         except AttributeError:
             srvdlg = self.app.get_service('dialogs')
             parent = self.app.get_widget('window')

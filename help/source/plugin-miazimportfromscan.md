@@ -15,8 +15,13 @@ Document Scanner, so scanning is one click away from MiAZ.
 
 1. Enable the plugin in **Repository settings > Plugins**.
 2. In **Repository settings > Settings**, pick the **Scanner application**.
-   MiAZ lists the ones it finds; you can also type the **Scanner command**.
+   MiAZ lists the ones it finds. To use another program, choose **Other
+   command** and type the **Scanner command**, for example
+   `simple-scan --device 'My scanner'`, then press the apply button.
 3. Choose **Scan a document** from the **Add** menu or the right-click menu.
+
+If no application is set or the program does not start, MiAZ says so and
+**Open Settings** takes you to the place to fix it.
 
 Save the scan from that program, then add it to MiAZ as any other file, see
 [Add documents](howto-add-documents.md). To scan straight into the repository
