@@ -30,11 +30,17 @@ tools (`sane-backends`); without it the plugin says so and how to install it.
 2. Pick the source when the scanner offers more than one. A feeder scans every
    page in it.
 
-Each page is imported as a document dated today. Names with empty fields wait
+Each scan is imported as a document dated today. Names with empty fields wait
 in [Review](howto-review-documents.md) until you complete them.
 
-The concept is your default concept plus the time of the scan, as in
-`AUTOSCAN_101500`. Pages from the feeder add their page number to it
-(`AUTOSCAN_101500_1`, `AUTOSCAN_101500_2`), so the other fields keep your
-defaults. If a name is already taken, the scan gets a number on its concept
+With the PDF format, all the pages of one feeder run become one document, so a
+three page letter is one file. The concept is your default concept plus the
+time of the scan, as in `AUTOSCAN_101500`. With an image format each page is a
+document of its own, and the page number goes on the concept
+(`AUTOSCAN_101500_1`, `AUTOSCAN_101500_2`).
+
+The rename dialog opens on each new document so you can name it. If you are
+already renaming another document, it waits until you close that one.
+
+If a name is already taken, the scan gets a number on its concept
 instead of replacing the document.

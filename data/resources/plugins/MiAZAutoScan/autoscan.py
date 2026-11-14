@@ -102,6 +102,31 @@ def batch_page_stem(basename):
     return f'{basename}_%d'
 
 
+def merge_pdf_pages(pages, target, run=subprocess.run):
+    """Join the pages of one feeder run into a single PDF with pdfunite.
+
+    One letter is one document: a three page letter used to arrive as three
+    documents, each with its own rename dialog. True when the merged file was
+    written; the pages are then deleted. On any failure the pages are kept,
+    so the caller can import them one by one instead of losing the scan.
+    """
+    if len(pages) < 2:
+        return False
+    try:
+        result = run(['pdfunite', *pages, target], capture_output=True,
+                     text=True, timeout=120)
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    if result.returncode != 0 or not os.path.exists(target):
+        return False
+    for page in pages:
+        try:
+            os.unlink(page)
+        except OSError:
+            pass
+    return True
+
+
 def batch_page_index(stem, path):
     """The page number scanimage put in a file named after a batch stem.
 
@@ -470,6 +495,14 @@ class MiAZAutoScanPlugin(MiAZExtension):
                     'Scan completed but no output files were created')
                 GLib.idle_add(self._on_scan_error, msg)
                 return
+            if fmt == 'pdf' and len(created) > 1:
+                merged = os.path.join(tmp_dir, f"{basename}.pdf")
+                if merge_pdf_pages(created, merged):
+                    self.log.debug(f"[batch] {len(created)} pages merged into {merged}")
+                    created = [merged]
+                else:
+                    self.log.warning("[batch] could not merge the pages; "
+                                     "importing them one by one")
             self._import_and_finish(created)
         except subprocess.TimeoutExpired:
             GLib.idle_add(self._on_scan_error,
@@ -572,13 +605,30 @@ class MiAZAutoScanPlugin(MiAZExtension):
     def _open_next_rename_dialog(self, actions, pending):
         if not pending:
             return
+        # A scan that finishes while the user is renaming another document
+        # waits for that dialog: opening now would replace the widget under it.
+        current = self.app.get_widget('dialog-rename')
+        if current is not None and current.get_visible():
+            handler = {}
+
+            def on_closed(*_args):
+                current.disconnect(handler['id'])
+                GLib.idle_add(self._open_next_after_close, actions, pending)
+
+            handler['id'] = current.connect('closed', on_closed)
+            return
         basename = pending.pop(0)
         actions._document_rename_single(basename)
         dialog = self.app.get_widget('dialog-rename')
         if dialog is not None and pending:
             dialog.connect(
                 'closed',
-                lambda *_a: self._open_next_rename_dialog(actions, pending))
+                lambda *_a: GLib.idle_add(self._open_next_after_close, actions, pending))
+
+    def _open_next_after_close(self, actions, pending):
+        """Once the closed dialog is really gone, open the next one."""
+        self._open_next_rename_dialog(actions, pending)
+        return False
 
     def _on_scan_error(self, error_msg):
         self.log.error(f"Scan failed: {error_msg}")

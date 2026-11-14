@@ -217,3 +217,86 @@ def test_a_scan_that_fails_still_lets_the_workspace_refresh(autoscan, monkeypatc
         started[0]()
     _pump()
     assert scanner.workspace.held == 0
+
+
+def test_the_pages_of_one_feeder_run_become_one_pdf(autoscan, tmp_path):
+    pages = []
+    for number in (1, 2, 3):
+        page = tmp_path / f'page_{number}.pdf'
+        page.write_text(str(number))
+        pages.append(str(page))
+    target = str(tmp_path / 'letter.pdf')
+    calls = []
+
+    def fake_run(cmd, **kwargs):
+        calls.append(cmd)
+        with open(cmd[-1], 'w') as handle:
+            handle.write('merged')
+        return type('Result', (), {'returncode': 0})()
+
+    assert autoscan.merge_pdf_pages(pages, target, run=fake_run) is True
+    assert calls == [['pdfunite', *pages, target]]
+    assert os.path.exists(target)
+    assert not any(os.path.exists(page) for page in pages)
+
+
+def test_a_failed_merge_keeps_every_page(autoscan, tmp_path):
+    pages = []
+    for number in (1, 2):
+        page = tmp_path / f'page_{number}.pdf'
+        page.write_text(str(number))
+        pages.append(str(page))
+
+    def failing_run(cmd, **kwargs):
+        return type('Result', (), {'returncode': 1})()
+
+    assert autoscan.merge_pdf_pages(pages, str(tmp_path / 'x.pdf'), run=failing_run) is False
+    assert all(os.path.exists(page) for page in pages)
+
+
+def test_a_single_page_is_not_merged(autoscan, tmp_path):
+    assert autoscan.merge_pdf_pages([str(tmp_path / 'one.pdf')], 'x.pdf',
+                                    run=lambda *a, **k: None) is False
+
+
+def test_a_scan_waits_for_the_rename_dialog_already_open(autoscan):
+    """Opening now would replace the widget under the user's dialog."""
+    class Dialog:
+        def __init__(self):
+            self.visible = True
+            self.handlers = {}
+
+        def get_visible(self):
+            return self.visible
+
+        def connect(self, signal, callback, *args):
+            self.handlers[len(self.handlers) + 1] = (signal, callback)
+            return len(self.handlers)
+
+        def disconnect(self, handler_id):
+            self.handlers.pop(handler_id, None)
+
+    open_dialog = Dialog()
+
+    class App:
+        def get_widget(self, name):
+            return open_dialog if name == 'dialog-rename' else None
+
+    opened = []
+
+    class Actions:
+        def _document_rename_single(self, name):
+            opened.append(name)
+
+    scanner = autoscan.MiAZAutoScanPlugin.__new__(autoscan.MiAZAutoScanPlugin)
+    scanner.app = App()
+    pending = ['scan.pdf']
+    scanner._open_next_rename_dialog(Actions(), pending)
+    assert opened == [], 'nothing opens over the dialog in use'
+
+    open_dialog.visible = False
+    for signal, callback in list(open_dialog.handlers.values()):
+        if signal == 'closed':
+            callback()
+    _pump()
+    assert opened == ['scan.pdf']
