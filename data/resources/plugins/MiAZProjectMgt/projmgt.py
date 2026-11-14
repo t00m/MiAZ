@@ -183,7 +183,9 @@ class MiAZProject(GObject.GObject):
             self._remove_nosave(project, doc)
         if to_delete:
             self.save()
-            message = _("{count} documents removed from projects (no longer in the repository)").format(count=len(to_delete))
+            message = ngettext("{count} document removed from projects (no longer in the repository)",
+                               "{count} documents removed from projects (no longer in the repository)",
+                               len(to_delete)).format(count=len(to_delete))
             self.log.warning(message)
             self.srvdlg.show_toast(message)
         self.log.debug("Projects consistency successfully checked")
@@ -215,7 +217,9 @@ class MiAZProject(GObject.GObject):
                 added += 1
         self.save()
         if notify and added > 0:
-            message = _("{count} documents assigned to project '{project}'").format(count=added, project=project)
+            message = ngettext("{count} document assigned to project '{project}'",
+                               "{count} documents assigned to project '{project}'",
+                               added).format(count=added, project=project)
             self.log.debug(message)
             self.srvdlg.show_toast(message)
 
@@ -444,7 +448,9 @@ class MiAZProjectsView(MiAZConfigView):
             body = _('{i_title} {item_desc} disabled').format(i_title=i_title, item_desc=item_desc)
             self.srvdlg.show_warning(title=title, body=body, parent=self)
         else:
-            text = _('{i_title} {item_desc} is still being used by {count} documents').format(
+            text = ngettext('{i_title} {item_desc} is still being used by {count} document',
+                            '{i_title} {item_desc} is still being used by {count} documents',
+                            len(docs)).format(
                 i_title=i_title, item_desc=item_desc, count=len(docs))
             self.log.error(text)
             window = self.viewSl.get_root()
@@ -897,7 +903,8 @@ class MiAZProjectMgt(MiAZExtension):
             docs = srvprj.docs_in_project(pid)
             items = [File(id=doc, title=doc) for doc in docs]
             cv.update(items)
-            message = _("{count} documents in project {pid}").format(count=len(docs), pid=pid)
+            message = ngettext("{count} document in project {pid}", "{count} documents in project {pid}",
+                               len(docs)).format(count=len(docs), pid=pid)
             self.log.debug(message)
             self.srvdlg.show_toast(message)
 

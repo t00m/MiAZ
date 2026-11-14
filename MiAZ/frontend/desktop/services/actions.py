@@ -125,7 +125,8 @@ class MiAZActions(GObject.GObject):
         text = document_names_text(items)
         workspace.get_display().get_clipboard().set(text)
         self.srvdlg.show_toast(
-            _('{num_items} documents copied to clipboard').format(
+            ngettext('{num_items} document copied to clipboard',
+                     '{num_items} documents copied to clipboard', len(items)).format(
                 num_items=len(items)))
         # Returned so a caller (and a test) can see what was copied: reading it
         # back from the clipboard only works while the window has the focus.

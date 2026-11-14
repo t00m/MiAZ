@@ -20,6 +20,7 @@ below is never instantiated there, but the module still has to load.
 
 import os
 from gettext import gettext as _
+from gettext import ngettext
 
 from MiAZ.backend import ocr as ocrcore
 from MiAZ.backend.log import MiAZLog
@@ -370,7 +371,7 @@ class MiAZOCRPlugin(MiAZExtension):
         created, failed, skipped = counts
         if suspend is not None:
             suspend.release()
-        parts = [_('{n} note(s) created').format(n=created)]
+        parts = [ngettext('{n} note created', '{n} notes created', created).format(n=created)]
         if failed:
             parts.append(_('{n} failed').format(n=failed))
         if skipped:

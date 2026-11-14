@@ -7,6 +7,7 @@
 import os
 import shutil
 from gettext import gettext as _
+from gettext import ngettext
 
 from gi.repository import Gio
 from gi.repository import GLib
@@ -182,5 +183,7 @@ class MiAZImportFromZipPlugin(MiAZExtension):
         if suspend is not None:
             suspend.release()
         if targets:
-            msg = _('{count} documents imported from ZIP').format(count=len(targets))
+            msg = ngettext('{count} document imported from ZIP',
+                           '{count} documents imported from ZIP',
+                           len(targets)).format(count=len(targets))
             self.srvdlg.show_toast(msg)

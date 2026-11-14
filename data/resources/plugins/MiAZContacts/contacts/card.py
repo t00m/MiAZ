@@ -105,7 +105,9 @@ class ContactCard(Gtk.Box):
         self.label_name.set_text(name or party.key)
         self.label_name.set_tooltip_text(name or party.key)
         self.label_key.set_text(party.key)
-        self.label_count.set_text(_('{total} documents, {sent} sent, {received} received').format(
+        self.label_count.set_text(ngettext('{total} document, {sent} sent, {received} received',
+                                         '{total} documents, {sent} sent, {received} received',
+                                         party.total).format(
             total=party.total, sent=party.sent, received=party.received))
         self.avatar.set_text(name or party.key)
         self.avatar.set_custom_image(photo_texture(contact))

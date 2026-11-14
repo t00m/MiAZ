@@ -631,5 +631,5 @@ class Doctor(MiAZExtension):
                 lines.append(str(item))
         remaining = finding.count - len(lines)
         if remaining > 0:
-            lines.append(_('and {count} more').format(count=remaining))
+            lines.append(ngettext('and {count} more', 'and {count} more', remaining).format(count=remaining))
         return lines

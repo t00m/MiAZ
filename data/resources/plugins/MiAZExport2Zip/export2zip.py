@@ -138,7 +138,8 @@ class Export2Zip(MiAZExtension):
         self.srvprg.run(
             lambda report: self._compress_all(names, target_dir, report),
             title=_('Create a ZIP file'),
-            message=_('Compressing {total} documents…').format(total=len(names)),
+            message=ngettext('Compressing {total} document…', 'Compressing {total} documents…',
+                             len(names)).format(total=len(names)),
             parent=self.app.get_widget('window'),
             on_close=lambda ok, result: self._on_export_closed(ok, target_dir))
 

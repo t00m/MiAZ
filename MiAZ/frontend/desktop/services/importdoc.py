@@ -6,6 +6,7 @@
 
 import os
 from gettext import gettext as _
+from gettext import ngettext
 
 from gi.repository import GLib
 from gi.repository import GObject
@@ -176,7 +177,9 @@ class MiAZImportDoc(GObject.GObject):
     def _report(self, imported, failed):
         if imported > 0:
             self.srvdlg.show_toast(
-                _('{count} documents imported successfully').format(count=imported))
+                ngettext('{count} document imported successfully',
+                         '{count} documents imported successfully',
+                         imported).format(count=imported))
         if failed:
             self.srvdlg.show_error(
                 title=_('Some documents could not be imported'),
@@ -260,7 +263,8 @@ class MiAZImportDoc(GObject.GObject):
         def update_count(*args):
             count = len(importer.expand_paths(paths, recursive=check.get_active()))
             label.set_text(
-                _('{count} files would be imported').format(count=count))
+                ngettext('{count} file would be imported',
+                         '{count} files would be imported', count).format(count=count))
         check.connect('toggled', update_count)
         update_count()
         self.app.add_widget('import-drop-recursive', check)

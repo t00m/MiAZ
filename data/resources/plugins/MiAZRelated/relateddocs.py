@@ -10,6 +10,7 @@
 import os
 import sys
 from gettext import gettext as _
+from gettext import ngettext
 
 from gi.repository import Adw
 from gi.repository import Gtk
@@ -94,7 +95,9 @@ class Related(MiAZExtension):
         window = self.app.get_widget('window')
         dialog = self.srvdlg.show_noop(
             title=_('Documents in this case'),
-            body=_('{count} documents share the concept of {document}').format(
+            body=ngettext('{count} document shares the concept of {document}',
+                          '{count} documents share the concept of {document}',
+                          found).format(
                 count=found, document=document),
             widget=self._build_page(report),
             width=760, height=560)

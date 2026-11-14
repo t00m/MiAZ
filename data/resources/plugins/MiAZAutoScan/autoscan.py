@@ -16,6 +16,7 @@ import shutil
 import time
 from datetime import datetime
 from gettext import gettext as _
+from gettext import ngettext
 
 from gi.repository import Adw
 from gi.repository import Gio
@@ -541,11 +542,9 @@ class MiAZAutoScanPlugin(MiAZExtension):
             GLib.idle_add(self.workspace.update)
 
         if imported:
-            if len(imported) == 1:
-                msg = _('1 document scanned and imported')
-            else:
-                msg = _('{count} documents scanned and imported').format(
-                    count=len(imported))
+            msg = ngettext('{count} document scanned and imported',
+                           '{count} documents scanned and imported',
+                           len(imported)).format(count=len(imported))
             run_on_main(self.srvdlg.show_toast, msg)
             # Open the rename dialog so the user can review and accept each
             # imported document, whether it is already valid or pending review.

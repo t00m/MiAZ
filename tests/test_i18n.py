@@ -106,3 +106,55 @@ def test_linguas_and_catalogues_agree():
     assert listed_languages() == catalogue_files(), (
         f"po/LINGUAS says {listed_languages()} and po/ holds "
         f"{catalogue_files()}.")
+
+
+# A placeholder that is a number of things, inside _() rather than ngettext().
+COUNT_PLACEHOLDER = r'\{(count|n|num_items|num_docs|total|number)\}'
+
+# Strings already there when this check was added, by file. Some are fine as
+# they are ("Group {number} of {total}" is not a plural); the rest are known
+# debt. A file may lose entries here, never gain them.
+KNOWN_COUNT_STRINGS = {
+    'MiAZ/backend/importer.py': 1,
+    'MiAZ/frontend/console/cli.py': 2,
+    'MiAZ/frontend/desktop/services/massrename.py': 1,
+    'MiAZ/frontend/desktop/services/notes.py': 3,
+    'MiAZ/frontend/desktop/widgets/assistant.py': 1,
+    'MiAZ/frontend/desktop/widgets/configview.py': 1,
+    'MiAZ/frontend/desktop/widgets/dr.py': 2,
+    'MiAZ/frontend/desktop/widgets/notesallview.py': 3,
+    'MiAZ/frontend/desktop/widgets/noteslistview.py': 6,
+    'MiAZ/frontend/desktop/widgets/notespostit.py': 1,
+    'MiAZ/frontend/desktop/widgets/selector.py': 2,
+    'MiAZ/frontend/desktop/widgets/settings.py': 1,
+    'MiAZ/frontend/desktop/widgets/workspace.py': 1,
+    'data/resources/plugins/MiAZDoctor/doctor.py': 1,
+    'data/resources/plugins/MiAZInsights/insights/render.py': 7,
+    'data/resources/plugins/MiAZOCR/ocr.py': 2,
+    'data/resources/plugins/MiAZProjectMgt/projmgt.py': 1,
+}
+
+
+def test_counts_use_plural_forms():
+    """"1 documents" is wrong in English and worse in languages with more
+    than two plural forms. A string with a count in it goes through ngettext.
+    """
+    import re
+    pattern = re.compile(COUNT_PLACEHOLDER)
+    found = {}
+    for root in SOURCE_DIRS:
+        for path in python_files(root):
+            with open(path, encoding='utf-8') as source:
+                tree = ast.parse(source.read(), filename=path)
+            for node in ast.walk(tree):
+                if (isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
+                        and node.func.id == '_' and node.args
+                        and isinstance(node.args[0], ast.Constant)
+                        and isinstance(node.args[0].value, str)
+                        and pattern.search(node.args[0].value)):
+                    key = path.replace(os.sep, '/')
+                    found[key] = found.get(key, 0) + 1
+    grown = {path: count for path, count in found.items()
+             if count > KNOWN_COUNT_STRINGS.get(path, 0)}
+    assert grown == {}, (
+        f"Use ngettext for strings with a count in them: {grown}")

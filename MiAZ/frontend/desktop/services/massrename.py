@@ -7,6 +7,7 @@
 import os
 from datetime import datetime
 from gettext import gettext as _
+from gettext import ngettext
 
 from gi.repository import Gio
 from gi.repository import GObject
@@ -242,7 +243,9 @@ class MiAZMassRename(GObject.GObject):
         i_title_plural = item_type.__title_plural__
         box = self.factory.create_box_vertical(spacing=6, vexpand=True, hexpand=True)
         label = self.factory.create_label(
-            _('Rename {count} files by setting the field <b>{field}</b> to:\n')
+            ngettext('Rename {count} file by setting the field <b>{field}</b> to:\n',
+                     'Rename {count} files by setting the field <b>{field}</b> to:\n',
+                     len(items))
             .format(count=len(items), field=i_title))
         dropdown = self.factory.create_dropdown_generic(item_type)
         icon_name = f'io.github.t00m.MiAZ-res-{i_title_plural.lower()}'
@@ -483,7 +486,9 @@ class MiAZMassRename(GObject.GObject):
 
         box = self.factory.create_box_vertical(spacing=6, vexpand=True, hexpand=True)
         label = self.factory.create_label(
-            _('Transform the <b>concept</b> of {count} files:\n')
+            ngettext('Transform the <b>concept</b> of {count} file:\n',
+                     'Transform the <b>concept</b> of {count} files:\n',
+                     len(items))
             .format(count=len(items)))
         params_box = self.factory.create_box_horizontal(spacing=12)
         for child in (box_positions, box_sep, box_text, box_find,

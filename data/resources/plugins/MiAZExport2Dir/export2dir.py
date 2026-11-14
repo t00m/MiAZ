@@ -10,6 +10,7 @@
 import os
 import sys
 from gettext import gettext as _
+from gettext import ngettext
 
 from gi.repository import Adw
 from gi.repository import Gtk
@@ -280,7 +281,8 @@ class Export2Dir(MiAZExtension):
             lambda report: self._copy_all(documents, target_dir, pattern,
                                           readable, report),
             title=_('Export to directory'),
-            message=_('Exporting {total} documents…').format(total=len(documents)),
+            message=ngettext('Exporting {total} document…', 'Exporting {total} documents…',
+                             len(documents)).format(total=len(documents)),
             parent=self.app.get_widget('window'),
             on_close=lambda ok, result: self._on_export_closed(ok, target_dir))
 
@@ -319,7 +321,9 @@ class Export2Dir(MiAZExtension):
 
     def _summary(self, copied: int, failures: list) -> str:
         """What the progress dialog says when the copy is over."""
-        lines = [_('{copied} of {total} documents exported').format(
+        lines = [ngettext('{copied} of {total} document exported',
+                          '{copied} of {total} documents exported',
+                          copied + len(failures)).format(
             copied=copied, total=copied + len(failures))]
         if failures:
             for doc_id, reason in failures[:FAILURES_SHOWN]:
