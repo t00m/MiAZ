@@ -27,6 +27,12 @@ from MiAZ.backend.tasks import run_in_background
 from MiAZ.backend.tasks import run_on_main
 from MiAZ.frontend.desktop.services.pluginsystem import MiAZExtension, MiAZPlugin
 
+def _release(suspend):
+    """Release a workspace suspend handle from the main loop, once."""
+    suspend.release()
+    return False
+
+
 plugin_info = {
     'Module':      'autoscan',
     'Name':        'MiAZAutoScan',
@@ -314,9 +320,20 @@ class MiAZAutoScanPlugin(MiAZExtension):
         self._start_scan(source)
 
     def _start_scan(self, source_override):
-        self._suspend = self.workspace.suspend_updates()
+        # Local to this scan: a second scan takes its own handle instead of
+        # overwriting this one, which then could never be released.
+        suspend = self.workspace.suspend_updates()
+
+        def work():
+            try:
+                self._do_scan(source_override=source_override)
+            finally:
+                # Every way out of the scan, errors included. The import asks
+                # for its refresh before this runs, so the gate turns it into one.
+                GLib.idle_add(_release, suspend)
+
         run_in_background(
-            lambda: self._do_scan(source_override=source_override),
+            work,
             on_error=self._on_scan_crashed,
             name='autoscan-scan',
             label=_('Scanning'),
@@ -522,7 +539,6 @@ class MiAZAutoScanPlugin(MiAZExtension):
             # Ask while still suspended, then let go: the gate collapses every
             # request made during the scan into one refresh.
             GLib.idle_add(self.workspace.update)
-            GLib.idle_add(self._release_suspend)
 
         if imported:
             if len(imported) == 1:
@@ -535,9 +551,11 @@ class MiAZAutoScanPlugin(MiAZExtension):
             # imported document, whether it is already valid or pending review.
             GLib.idle_add(self._open_rename_dialogs, imported)
         if failed:
-            GLib.idle_add(self.srvdlg.show_error,
-                          _('Some documents could not be imported'),
-                          '\n'.join(failed))
+            # run_on_main, not idle_add: show_error returns its dialog, and
+            # idle_add would show it again on every main loop iteration.
+            run_on_main(self.srvdlg.show_error,
+                        _('Some documents could not be imported'),
+                        '\n'.join(failed))
 
     def _open_rename_dialogs(self, basenames):
         """Open the rename dialog for each imported document, one after another.
@@ -563,17 +581,8 @@ class MiAZAutoScanPlugin(MiAZExtension):
                 'closed',
                 lambda *_a: self._open_next_rename_dialog(actions, pending))
 
-    def _release_suspend(self):
-        """Let the workspace refresh again. Safe to reach twice: a failed scan
-        goes through _on_scan_error as well as the finally block."""
-        suspend = getattr(self, '_suspend', None)
-        if suspend is not None:
-            suspend.release()
-        return False
-
     def _on_scan_error(self, error_msg):
         self.log.error(f"Scan failed: {error_msg}")
-        self._release_suspend()
         self.srvdlg.show_error(_('Scan failed'), error_msg)
 
     def build_settings(self):

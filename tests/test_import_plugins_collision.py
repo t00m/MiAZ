@@ -153,3 +153,67 @@ def test_batch_pages_sort_by_page_number(autoscan):
 
     assert [autoscan.batch_page_index(stem, p) for p in ordered] == [1, 2, 10]
     assert autoscan.batch_page_index(stem, '/tmp/something-else.pdf') == 0
+
+
+class CountingWorkspace:
+    """Hands out suspend handles and counts the ones still held."""
+
+    def __init__(self):
+        self.held = 0
+
+    def suspend_updates(self):
+        workspace = self
+
+        class Handle:
+            released = False
+
+            def release(self):
+                if not self.released:
+                    self.released = True
+                    workspace.held -= 1
+
+        self.held += 1
+        return Handle()
+
+
+def _pump():
+    from gi.repository import GLib
+    context = GLib.MainContext.default()
+    while context.pending():
+        context.iteration(False)
+
+
+def test_two_scans_in_a_row_both_let_the_workspace_refresh(autoscan, monkeypatch):
+    """The second scan used to overwrite the first one's handle, which then
+    could never be released: the workspace stopped refreshing."""
+    started = []
+    monkeypatch.setattr(autoscan, 'run_in_background',
+                        lambda work, **kwargs: started.append(work))
+    scanner = autoscan.MiAZAutoScanPlugin.__new__(autoscan.MiAZAutoScanPlugin)
+    scanner.workspace = CountingWorkspace()
+    scanner._do_scan = lambda source_override=None: None
+    scanner._start_scan(None)
+    scanner._start_scan(None)
+    assert scanner.workspace.held == 2
+    for work in started:
+        work()
+    _pump()
+    assert scanner.workspace.held == 0
+
+
+def test_a_scan_that_fails_still_lets_the_workspace_refresh(autoscan, monkeypatch):
+    started = []
+    monkeypatch.setattr(autoscan, 'run_in_background',
+                        lambda work, **kwargs: started.append(work))
+    scanner = autoscan.MiAZAutoScanPlugin.__new__(autoscan.MiAZAutoScanPlugin)
+    scanner.workspace = CountingWorkspace()
+
+    def broken(source_override=None):
+        raise RuntimeError('no scanner')
+
+    scanner._do_scan = broken
+    scanner._start_scan(None)
+    with pytest.raises(RuntimeError):
+        started[0]()
+    _pump()
+    assert scanner.workspace.held == 0

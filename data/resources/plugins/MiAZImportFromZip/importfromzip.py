@@ -112,12 +112,14 @@ class MiAZImportFromZipPlugin(MiAZExtension):
         zip_path = file.get_path()
         # Suspend on the main loop before the worker starts, so there is no
         # window where the watcher is still live and reacting to the copies.
-        self._suspend = self.app.get_widget('workspace').suspend_updates()
+        # Local to this import: a second import started before this one ends
+        # takes its own handle instead of overwriting this one.
+        suspend = self.app.get_widget('workspace').suspend_updates()
         self.app.get_service('watcher').set_active(False)
         run_in_background(
             lambda: self._import_zip(zip_path),
-            on_done=self._finish_import,
-            on_error=self._on_import_crashed,
+            on_done=lambda result: self._finish_import(result, suspend),
+            on_error=lambda error: self._on_import_crashed(error, suspend),
             name='importfromzip',
             label=_('Importing a ZIP file'),
             queued=True)
@@ -155,7 +157,7 @@ class MiAZImportFromZipPlugin(MiAZExtension):
             shutil.rmtree(extract_dir, ignore_errors=True)
         return copied_targets, error_msg
 
-    def _on_import_crashed(self, error):
+    def _on_import_crashed(self, error, suspend=None):
         """The worker died before it could return anything.
 
         The watcher and the update gate are turned off before the thread
@@ -163,9 +165,9 @@ class MiAZImportFromZipPlugin(MiAZExtension):
         workspace would stop refreshing for the rest of the session.
         """
         self.log.error(f"ZIP import failed: {error}")
-        self._finish_import(([], str(error)))
+        self._finish_import(([], str(error)), suspend)
 
-    def _finish_import(self, result):
+    def _finish_import(self, result, suspend=None):
         # Main thread: emit signals and update UI.
         targets, error_msg = result
         watcher = self.app.get_service('watcher')
@@ -177,9 +179,8 @@ class MiAZImportFromZipPlugin(MiAZExtension):
         # Ask while still suspended, then release: the gate turns however many
         # requests came in during the import into one refresh.
         self.app.get_widget('workspace').update()
-        if getattr(self, '_suspend', None) is not None:
-            self._suspend.release()
-            self._suspend = None
+        if suspend is not None:
+            suspend.release()
         if targets:
             msg = _('{count} documents imported from ZIP').format(count=len(targets))
             self.srvdlg.show_toast(msg)

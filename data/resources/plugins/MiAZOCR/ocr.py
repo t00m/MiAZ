@@ -295,16 +295,17 @@ class MiAZOCRPlugin(MiAZExtension):
         lang = langs[idx] if 0 <= idx < len(langs) else 'eng'
         self.plugin.set_config_key('lang', lang)
         force = force_row.get_active()
-        self._suspend = self.app.get_widget('workspace').suspend_updates()
+        # Local to this run, so a second run cannot overwrite it.
+        suspend = self.app.get_widget('workspace').suspend_updates()
         run_in_background(
             lambda: self._process(eligible, lang, force, skipped),
-            on_done=self._finish,
-            on_error=self._on_process_crashed,
+            on_done=lambda counts: self._finish(counts, suspend),
+            on_error=lambda error: self._on_process_crashed(error, suspend),
             name='ocr-process',
             label=_('Reading text from documents'),
             queued=True)
 
-    def _on_process_crashed(self, error):
+    def _on_process_crashed(self, error, suspend=None):
         """The OCR run died outside the per-document try block.
 
         _finish is what releases the update gate, so without this the workspace
@@ -312,7 +313,8 @@ class MiAZOCRPlugin(MiAZExtension):
         rather than a summary: no counts survived the failure.
         """
         self.log.error(f"OCR run failed: {error}")
-        self._release_suspend()
+        if suspend is not None:
+            suspend.release()
         self.srvdlg.show_error(title=_('OCR failed'), body=str(error))
 
     # Background processing
@@ -364,15 +366,10 @@ class MiAZOCRPlugin(MiAZExtension):
             self.log.error(f"Could not create note for '{doc_id}': {error}")
             return False
 
-    def _release_suspend(self):
-        """Let the workspace refresh again. Safe to reach twice."""
-        if getattr(self, '_suspend', None) is not None:
-            self._suspend.release()
-            self._suspend = None
-
-    def _finish(self, counts):
+    def _finish(self, counts, suspend=None):
         created, failed, skipped = counts
-        self._release_suspend()
+        if suspend is not None:
+            suspend.release()
         parts = [_('{n} note(s) created').format(n=created)]
         if failed:
             parts.append(_('{n} failed').format(n=failed))

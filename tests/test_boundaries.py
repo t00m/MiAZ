@@ -326,3 +326,35 @@ def test_idle_add_is_not_handed_a_callback_that_returns_a_value():
         f"idle_add handed a callback that returns a value: {offenders}. "
         f"Use MiAZ.backend.tasks.run_on_main instead. "
         f"Why each one repeats: {RETURNS_A_VALUE}.")
+
+
+def test_no_suspend_handle_is_kept_on_self():
+    """A handle from suspend_updates() stored on self is overwritten when the
+    same operation starts again before the first one ends, and the first
+    handle can then never be released: the workspace stops refreshing until
+    a restart. Keep it local and hand it to the code that releases it.
+    """
+    offenders = []
+    for root in ('MiAZ', PLUGINS):
+        for base, dirs, names in os.walk(root):
+            dirs[:] = [d for d in dirs if d != '__pycache__']
+            for name in names:
+                if not name.endswith('.py'):
+                    continue
+                path = os.path.join(base, name)
+                with open(path, encoding='utf-8') as source:
+                    tree = ast.parse(source.read(), filename=path)
+                for node in ast.walk(tree):
+                    if not isinstance(node, ast.Assign):
+                        continue
+                    call = node.value
+                    if not (isinstance(call, ast.Call)
+                            and isinstance(call.func, ast.Attribute)
+                            and call.func.attr == 'suspend_updates'):
+                        continue
+                    for target in node.targets:
+                        if (isinstance(target, ast.Attribute)
+                                and isinstance(target.value, ast.Name)
+                                and target.value.id == 'self'):
+                            offenders.append(f'{path}:{node.lineno}')
+    assert offenders == [], f'suspend handle kept on self: {offenders}'
