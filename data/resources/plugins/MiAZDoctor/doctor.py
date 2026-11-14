@@ -92,6 +92,7 @@ class Doctor(MiAZExtension):
         self.srvdlg = self.app.get_service('dialogs')
         self.repository = self.app.get_service('repo')
         self._autorun_in_flight = False
+        self._run_in_flight = False
 
         self.plugin.install_settings_group(self.build_settings)
 
@@ -105,6 +106,9 @@ class Doctor(MiAZExtension):
             self.startup()
 
     def do_deactivate(self):
+        window = self.app.get_widget('doctor-dialog')
+        if window is not None:
+            window.close()
         if hasattr(self, '_startup_handler'):
             self.workspace.disconnect(self._startup_handler)
         self.plugin.set_started(False)
@@ -164,9 +168,19 @@ class Doctor(MiAZExtension):
         """
         self._autorun_in_flight = False
         if not report:
+            self._remember_problems(report)
             self.srvdlg.show_toast(_('The repository is in good order'))
             return
-        if summarise(report)[PROBLEM]:
+        # The report opens by itself only for problems that are new since the
+        # last check. Documents waiting in Review are a normal state, and a
+        # window in front of the workspace on every launch for the same ones
+        # taught people to close it unread.
+        try:
+            before = int(self.plugin.get_config_key('last-problems') or 0)
+        except (TypeError, ValueError):
+            before = 0
+        self._remember_problems(report)
+        if summarise(report)[PROBLEM] and self._problem_count(report) > before:
             self._show_report(report)
             return
         self.srvdlg.show_toast(
@@ -241,38 +255,101 @@ class Doctor(MiAZExtension):
         return found
 
     def run(self, *args):
+        if self._run_in_flight:
+            # A second click while the first check is still reading: one
+            # report is coming, not two.
+            return
+        self._run_in_flight = True
         self.srvdlg.show_toast(_('Examining the repository…'))
         run_in_background(self.examine,
                           on_done=self._on_examined,
                           on_error=self._on_failed,
-                          name='doctor')
+                          name='doctor',
+                          label=_('Checking the repository'))
 
     def _on_failed(self, error):
+        self._run_in_flight = False
         self.log.error(f"Health check failed: {error}")
-        self.srvdlg.show_error(title=_('Health check failed'), body=str(error))
+        self.srvdlg.show_error(
+            title=_('Health check failed'),
+            body=GLib.markup_escape_text(str(error)))
 
     def _on_examined(self, report):
-        if not report:
+        self._run_in_flight = False
+        self._remember_problems(report)
+        window = self.app.get_widget('doctor-dialog')
+        if not report and not (window is not None and window.get_visible()):
             self.srvdlg.show_toast(_('The repository is in good order'))
             return
         self._show_report(report)
 
+    @staticmethod
+    def _problem_count(report):
+        return sum(finding.count for finding in report
+                   if finding.severity == PROBLEM)
+
+    def _remember_problems(self, report):
+        self.plugin.set_config_key('last-problems', self._problem_count(report))
+
     def _show_report(self, report):
-        """Put the report on screen. Asked for from the menu, or offered by
-        the startup check when it found something worth stopping for."""
-        window = self.app.get_widget('window')
-        # A report of problems is not good news, so it does not get the dialog
-        # that congratulates the user. Warning while anything needs doing.
-        counted = summarise(report)
-        needs_doing = counted[PROBLEM] or counted[WARNING]
-        dialog = self.srvdlg.create(
-            dtype='warning' if needs_doing else 'info',
-            title=_('Repository health'),
-            body=self._verdict(report),
-            widget=self._build_page(report),
-            width=800, height=640)
-        self.app.add_widget('doctor-dialog', dialog)
-        dialog.present(window)
+        """Put the report in a window of its own, beside the workspace.
+
+        It used to be a dialog of fixed size in front of everything: Show
+        closed it, and after any repair the counts were stale until the whole
+        check ran again from the menu. The window stays open, Show leaves it
+        there, and Check again reads the repository afresh.
+        """
+        window = self.app.get_widget('doctor-dialog')
+        if window is None or not window.get_visible():
+            window = self._build_window()
+        self._fill_window(window, report)
+        window.present()
+
+    def _build_window(self):
+        window = Adw.Window()
+        window.set_title(_('Repository health'))
+        window.set_default_size(820, 680)
+        window.set_transient_for(self.app.get_widget('window'))
+        window.set_hide_on_close(False)
+        toolbar = Adw.ToolbarView()
+        header = Adw.HeaderBar()
+        title = Adw.WindowTitle(title=_('Repository health'))
+        header.set_title_widget(title)
+        again = Gtk.Button(label=_('Check Again'))
+        again.set_tooltip_text(_('Read the repository again and update the report'))
+        again.connect('clicked', self._on_check_again)
+        header.pack_start(again)
+        toolbar.add_top_bar(header)
+        window.set_content(toolbar)
+        window.miaz_title = title
+        window.miaz_toolbar = toolbar
+        window.miaz_again = again
+        self.plugin.register_widget('doctor-dialog', window)
+        self.plugin.register_widget('doctor-check-again', again)
+        return window
+
+    def _fill_window(self, window, report):
+        window.miaz_title.set_subtitle(
+            self._verdict(report) or _('The repository is in good order'))
+        if report:
+            content = self._build_page(report)
+        else:
+            content = Adw.StatusPage(
+                icon_name='emblem-ok-symbolic',
+                title=_('The repository is in good order'))
+        window.miaz_toolbar.set_content(content)
+        window.miaz_again.set_sensitive(True)
+
+    def _on_check_again(self, button):
+        if self._run_in_flight:
+            return
+        self._run_in_flight = True
+        button.set_sensitive(False)
+        run_in_background(self.examine,
+                          on_done=self._on_examined,
+                          on_error=self._on_failed,
+                          name='doctor',
+                          label=_('Checking the repository'))
 
     @staticmethod
     def _verdict(report):
@@ -340,6 +417,16 @@ class Doctor(MiAZExtension):
                 row.add_row(self._build_repair_row(finding.check, field, code, count))
         elif finding.check == 'duplicates':
             total = len(finding.items)
+            self._duplicate_states = []
+            if total > 1:
+                every = Gtk.Button(label=_('Delete All Marked Copies'))
+                every.add_css_class('destructive-action')
+                every.set_valign(Gtk.Align.CENTER)
+                every.set_tooltip_text(_('Delete every copy marked Will be deleted, '
+                                         'in every group'))
+                every.connect('clicked', self._on_delete_all_marked)
+                row.add_suffix(every)
+                self.plugin.register_widget('doctor-delete-all', every)
             for number, group in enumerate(finding.items, start=1):
                 keep = finding.keep[number - 1] if finding.keep else group[0]
                 reasons = finding.reasons[number - 1] if finding.reasons else {}
@@ -441,6 +528,8 @@ class Doctor(MiAZExtension):
         delete.connect('clicked', self._on_delete_copies, heading, state)
         state['heading'] = heading
         state['delete'] = delete
+        if hasattr(self, '_duplicate_states'):
+            self._duplicate_states.append(state)
         return [heading] + [row for row, *_rest in state['rows'].values()]
 
     @staticmethod
@@ -532,6 +621,60 @@ class Doctor(MiAZExtension):
         self.app.add_widget('doctor-delete-dialog', dialog)
         dialog.present(self.app.get_widget('window'))
 
+    def _on_delete_all_marked(self, button):
+        """One confirmation for every group, instead of one per group."""
+        plan = []
+        for state in getattr(self, '_duplicate_states', []):
+            if not state['delete'].get_sensitive():
+                continue
+            others = [name for name in state['rows'] if name != state['keep']]
+            if others:
+                plan.append((state, others))
+        count = sum(len(others) for _state, others in plan)
+        if not count:
+            return
+        with_notes = [name for state, others in plan for name in others
+                      if state['rows'][name][3]]
+        move_notes = None
+        if with_notes:
+            move_notes = Gtk.CheckButton(label=ngettext(
+                'Move the notes of the deleted copy to the kept one',
+                'Move the notes of the deleted copies to the kept ones',
+                len(with_notes)))
+            move_notes.set_active(True)
+            self.app.add_widget('doctor-move-notes', move_notes)
+        dialog = self.srvdlg.show_confirmation(
+            title=ngettext('Delete {count} copy?', 'Delete {count} copies?',
+                           count).format(count=count),
+            body=ngettext('One copy from {groups} groups will be moved to the Trash. '
+                          'The copy marked to keep stays in each group.',
+                          '{count} copies from {groups} groups will be moved to the Trash. '
+                          'The copy marked to keep stays in each group.',
+                          count).format(count=count, groups=len(plan)),
+            widget=move_notes, confirm_label=_('Delete'))
+        dialog.connect('response', self._on_delete_all_response, plan, move_notes)
+        self.app.add_widget('doctor-delete-dialog', dialog)
+        dialog.present(self.app.get_widget('doctor-dialog') or self.app.get_widget('window'))
+
+    def _on_delete_all_response(self, _dialog, response, plan, move_notes):
+        if response != 'apply':
+            return
+        docs = self.repository.docs
+        notes = self.app.get_service('notes')
+        paths = set()
+        for state, others in plan:
+            for name in others:
+                if (move_notes is not None and move_notes.get_active()
+                        and state['rows'][name][3] and notes is not None):
+                    notes.move_notes(name, state['keep'])
+                paths.add(os.path.join(docs, name))
+
+        def done(removed):
+            for state, _others in plan:
+                self._show_deleted(state['heading'], state, removed)
+
+        self.app.get_service('actions').delete_documents(paths, on_done=done)
+
     def _on_delete_copies_response(self, dialog, response, heading, state, others,
                                    with_notes=(), move_notes=None):
         if response != 'apply':
@@ -609,9 +752,6 @@ class Doctor(MiAZExtension):
             # which; only this finding is about content, so only this one asks
             # for the scan behind it.
             workspace.show_duplicates()
-        dialog = self.app.get_widget('doctor-dialog')
-        if dialog is not None:
-            dialog.close()
 
     @staticmethod
     def _describe(finding):

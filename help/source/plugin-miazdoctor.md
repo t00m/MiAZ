@@ -19,8 +19,14 @@ Summary: Check the whole repository for problems in one pass, and repair its voc
 
 To run it every time the repository opens, turn on **Check the repository
 when it opens** in **Repository settings > Settings**. It runs in the
-background. When something is wrong the report opens by itself; for anything
-less a message offers to **Open** it, and a clean repository just says so.
+background. When it finds more problems than the last check did, the report
+opens by itself; otherwise a message offers to **Open** it, and a clean
+repository just says so. Documents waiting in Review do not open the report on
+every start.
+
+The report is a window of its own. It stays open while you work in the
+document list, and **Check Again** reads the repository afresh after you have
+fixed something.
 
 ## Read the report {#report}
 
@@ -34,8 +40,9 @@ Findings are grouped by how much they matter:
 
 ## Act on a finding {#act}
 
-- **Show** narrows the document list to the documents of that finding. A tag
-  above the list marks it; remove the tag to see everything again.
+- **Show** narrows the document list to the documents of that finding, and
+  leaves the report open. A tag above the list marks it; remove the tag to see
+  everything again.
 - For a value without a description, type one and press **Save**.
 - For a value nobody uses, **Remove** takes it out of the vocabulary.
 
@@ -56,6 +63,10 @@ every line in the group is one copy of it.
    confirm. The copies go to the Trash, so you can still get one back from
    there; the kept one stays. A copy that could not be deleted keeps its line
    and is named in an error message.
+
+With more than one group, **Delete All Marked Copies** on the finding's line
+deletes every copy marked **Will be deleted**, in every group, after one
+confirmation.
 
 The suggestion prefers, in this order: a name MiAZ can file (seven fields,
 every value in the vocabulary), a copy with notes attached, and the original

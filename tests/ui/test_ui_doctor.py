@@ -109,6 +109,7 @@ def rows(widget, found=None):
 def autorun_off(miaz, doctor):
     """The startup check off before and after, whatever the test does."""
     doctor.plugin.set_config_key('autorun', False)
+    doctor.plugin.set_config_key('last-problems', 0)
     miaz.app.remove_widget('doctor-dialog')
     yield doctor
     doctor.plugin.set_config_key('autorun', False)
@@ -482,3 +483,77 @@ def test_deleting_a_copy_with_notes_moves_them_to_the_kept_one(miaz, doctor):
             notes.store.delete(path)
         for path in notes.store.list_for_document(group[1]):
             notes.store.delete(path)
+
+
+def test_the_same_problems_at_the_next_start_are_a_toast(miaz, autorun_off):
+    """Documents waiting in Review are normal; a window on every launch for the
+    same ones is noise. Only new problems open it."""
+    report = [Finding('names', PROBLEM, 'Documents not named in seven fields',
+                      ['a.pdf'], 'Rename them.', documents=['a.pdf'])]
+    autorun_off._on_autorun_examined(report)
+    miaz.wait_until(lambda: miaz.widget('doctor-dialog') is not None,
+                    message='the first time, the report opens')
+    miaz.widget('doctor-dialog').close()
+    miaz.app.remove_widget('doctor-dialog')
+    miaz.pump(0.3)
+
+    autorun_off._on_autorun_examined(report)
+    miaz.pump(0.5)
+    assert miaz.widget('doctor-dialog') is None, 'the same problem does not reopen it'
+
+    worse = report + [Finding('dates', PROBLEM, 'Documents with an invalid date',
+                              ['b.pdf'], 'Fix it.', documents=['b.pdf'])]
+    autorun_off._on_autorun_examined(worse)
+    miaz.wait_until(lambda: miaz.widget('doctor-dialog') is not None,
+                    message='a new problem opens it')
+
+
+def test_check_again_updates_the_open_report(miaz, autorun_off):
+    report = [Finding('names', PROBLEM, 'Documents not named in seven fields',
+                      ['a.pdf'], 'Rename them.', documents=['a.pdf'])]
+    autorun_off._show_report(report)
+    miaz.pump(0.3)
+    window = miaz.widget('doctor-dialog')
+    original = autorun_off.examine
+    autorun_off.examine = lambda: []
+    try:
+        miaz.widget('doctor-check-again').emit('clicked')
+        miaz.wait_until(lambda: window.miaz_title.get_subtitle() == 'The repository is in good order',
+                        message='the report to update in place')
+        assert miaz.widget('doctor-dialog') is window, 'the same window, updated'
+    finally:
+        autorun_off.examine = original
+
+
+def test_delete_all_marked_copies_asks_once_for_every_group(miaz, doctor):
+    groups = [['20260101-ES-FIN-BANKX-INV-tax-JOHNDOE.pdf',
+               '20260101-ES-FIN-BANKX-INV-tax_2-JOHNDOE.pdf'],
+              ['20260101-ES-FIN-BANKX-INV-fee-JOHNDOE.pdf',
+               '20260101-ES-FIN-BANKX-INV-fee_2-JOHNDOE.pdf',
+               '20260101-ES-FIN-BANKX-INV-fee_3-JOHNDOE.pdf']]
+    finding = Finding('duplicates', WARNING, 'Groups of documents with identical content',
+                      groups, 'hint', documents=[n for g in groups for n in g],
+                      keep=[groups[0][0], groups[1][0]])
+    deleted = []
+    original = doctor.util.filename_delete
+
+    def fake_delete(paths, permanent=False):
+        from MiAZ.backend.util import DeleteOutcome
+        deleted.extend(paths)
+        outcome = DeleteOutcome()
+        outcome.removed = set(paths)
+        return outcome
+
+    doctor.util.filename_delete = fake_delete
+    try:
+        doctor._build_row(finding, 'warning')
+        miaz.widget('doctor-delete-all').emit('clicked')
+        miaz.pump(0.3)
+        dialog = miaz.widget('doctor-delete-dialog')
+        assert 'Delete 3 copies?' in dialog.get_heading()
+        dialog.emit('response', 'apply')
+        miaz.pump(0.3)
+    finally:
+        doctor.util.filename_delete = original
+    names = sorted(path.rsplit('/', 1)[-1] for path in deleted)
+    assert names == sorted([groups[0][1], groups[1][1], groups[1][2]])
