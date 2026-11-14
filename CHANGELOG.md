@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **The health report shows duplicate copies in a way that can be acted on.** "Groups of documents with identical content" used to list each group as one line of names joined by commas, cut to the width of the dialog, with "Keep one of each group and delete the rest" and nowhere to do it. Each group now has a heading and one line per copy, one copy already chosen to stay, and every line says whether that copy is kept or will be deleted. A round button changes the choice, a folder button opens a copy to check it, and **Delete the other copies** removes the rest after asking. The suggestion keeps a name MiAZ can file before one that would go to Review, then a copy with notes, then the original over a numbered copy (`INVOICE` over `INVOICE_2`); `suggest_keep` in `backend/doctor.py` decides it and is covered in `tests/test_doctor.py`.
+
 ### Fixed
 
 - **Opening the rename dialog on a document with a foreign name crashed.** A second `Druckansicht.pdf` saved into the repository folder normalizes to `-----DRUCKANSICHT-.pdf`, which an earlier file already had. The workspace scan skipped the rename, so the file stayed in the view under its original name, and the rename dialog failed on it with `IndexError` because the name has one field instead of seven. The scan now numbers the concept when the normalized name is taken (`-----DRUCKANSICHT_2-.pdf`), the way an import already did, and the rename dialog opens on any name with fewer than seven fields, with the name as the concept.

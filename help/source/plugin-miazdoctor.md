@@ -39,5 +39,24 @@ Findings are grouped by how much they matter:
 - For a value without a description, type one and press **Save**.
 - For a value nobody uses, **Remove** takes it out of the vocabulary.
 
-Duplicates are compared by content, not by name: two copies under different
-names are found too. Keep one of each group and delete the rest.
+## Remove duplicate copies {#duplicates}
+
+Duplicates are compared by content, not by name: the same file saved twice
+under different names is found too. Each group in the report is one file, and
+every line in the group is one copy of it.
+
+1. Expand **Groups of documents with identical content**.
+2. In each group, one copy is already chosen to stay, marked **Kept
+   (suggested)**. The others say **Will be deleted**.
+3. To keep a different copy, click its round button. The labels change to
+   match.
+4. Not sure the copies are the same? The folder button at the end of a line
+   opens that copy.
+5. Press **Delete the other copy** (or **Delete the other N copies**) and
+   confirm. The copies are deleted for good; the kept one stays.
+
+The suggestion prefers, in this order: a name MiAZ can file (seven fields,
+every value in the vocabulary), a copy with notes attached, and the original
+over a numbered copy (`INVOICE` over `INVOICE_2`). A copy with notes says
+**Has notes**: notes belong to one name, so keep that copy or move the notes
+first.

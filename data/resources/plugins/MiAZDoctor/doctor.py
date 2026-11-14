@@ -12,6 +12,7 @@ from gettext import gettext as _
 from gettext import ngettext
 
 from gi.repository import Adw
+from gi.repository import GLib
 from gi.repository import Gtk
 
 from MiAZ.backend.doctor import NOTE, PROBLEM, WARNING, build_report, summarise
@@ -203,7 +204,28 @@ class Doctor(MiAZExtension):
             duplicates = groups
         return build_report(filenames, vocabularies, duplicates=duplicates,
                             unreadable=unreadable, empty=empty,
-                            duplicates_checked=not remote)
+                            duplicates_checked=not remote,
+                            preferred=self._documents_with_notes(duplicates))
+
+    def _documents_with_notes(self, groups):
+        """The copies that have notes attached, so the suggestion keeps them.
+
+        A note belongs to one name. Deleting the copy that carries it leaves
+        the note behind, attached to nothing on screen.
+        """
+        notes = self.app.get_service('notes')
+        store = getattr(notes, 'store', None)
+        if store is None:
+            return set()
+        found = set()
+        for group in groups:
+            for name in group:
+                try:
+                    if store.has_notes(name):
+                        found.add(name)
+                except Exception as error:
+                    self.log.debug(f"Could not read the notes of {name}: {error}")
+        return found
 
     def run(self, *args):
         self.srvdlg.show_toast(_('Examining the repository...'))
@@ -303,6 +325,12 @@ class Doctor(MiAZExtension):
         if finding.check in VOCABULARY_CHECKS:
             for field, code, count in finding.items:
                 row.add_row(self._build_repair_row(finding.check, field, code, count))
+        elif finding.check == 'duplicates':
+            total = len(finding.items)
+            for number, group in enumerate(finding.items, start=1):
+                keep = finding.keep[number - 1] if finding.keep else group[0]
+                for line in self._build_duplicate_group(number, total, group, keep):
+                    row.add_row(line)
         else:
             for text in self._describe(finding):
                 line = Adw.ActionRow()
@@ -339,6 +367,123 @@ class Doctor(MiAZExtension):
         row.add_suffix(entry)
         row.add_suffix(button)
         return row
+
+    def _build_duplicate_group(self, number, total, group, suggested):
+        """One group of identical copies, as rows: a heading with the delete
+        button, then one row per copy with a choice of which one stays.
+
+        The finding used to be one line per group, the names joined with
+        commas and cut to the width of the dialog, with "keep one and delete
+        the rest" as the only guidance and nowhere to do it. Here each copy is
+        on a line of its own, one is already chosen (the suggestion), every
+        line says what will happen to that copy, and Open shows a copy before
+        anything is deleted.
+        """
+        heading = Adw.ActionRow()
+        heading.set_title(_('Group {number} of {total}').format(
+            number=number, total=total))
+        heading.set_subtitle(ngettext(
+            '{count} identical copy', '{count} identical copies',
+            len(group)).format(count=len(group)))
+        delete = Gtk.Button(label=ngettext(
+            'Delete the other copy', 'Delete the other {count} copies',
+            len(group) - 1).format(count=len(group) - 1))
+        delete.add_css_class('destructive-action')
+        delete.set_valign(Gtk.Align.CENTER)
+        heading.add_suffix(delete)
+
+        notes = self._documents_with_notes([group])
+        state = {'keep': suggested, 'rows': {}}
+        leader = None
+        for name in group:
+            line = Adw.ActionRow()
+            line.set_title(GLib.markup_escape_text(name))
+            line.set_title_lines(0)
+            choice = Gtk.CheckButton()
+            choice.set_valign(Gtk.Align.CENTER)
+            choice.set_tooltip_text(_('Keep this copy'))
+            if leader is None:
+                leader = choice
+            else:
+                choice.set_group(leader)
+            choice.set_active(name == suggested)
+            choice.connect('toggled', self._on_keep_toggled, name, state)
+            line.add_prefix(choice)
+            line.set_activatable_widget(choice)
+            show = Gtk.Button.new_from_icon_name('document-open-symbolic')
+            show.add_css_class('flat')
+            show.set_valign(Gtk.Align.CENTER)
+            show.set_tooltip_text(_('Open this copy'))
+            show.connect('clicked', self._on_open_copy, name)
+            line.add_suffix(show)
+            state['rows'][name] = (line, choice, name == suggested, name in notes)
+        self._describe_choice(state)
+        delete.connect('clicked', self._on_delete_copies, heading, state)
+        state['heading'] = heading
+        state['delete'] = delete
+        return [heading] + [row for row, *_rest in state['rows'].values()]
+
+    @staticmethod
+    def _describe_choice(state):
+        """Say on every copy what Delete will do to it."""
+        for name, (row, _choice, suggested, has_notes) in state['rows'].items():
+            if name == state['keep']:
+                text = _('Kept') if not suggested else _('Kept (suggested)')
+            else:
+                text = _('Will be deleted')
+            if has_notes:
+                text = _('{state}. Has notes').format(state=text)
+            row.set_subtitle(text)
+
+    def _on_keep_toggled(self, button, name, state):
+        if not button.get_active():
+            return
+        state['keep'] = name
+        self._describe_choice(state)
+
+    def _on_open_copy(self, button, name):
+        actions = self.app.get_service('actions')
+        if actions is not None:
+            actions.document_display(name)
+
+    def _on_delete_copies(self, button, heading, state):
+        """Ask, then delete every copy of the group but the one kept."""
+        keep = state['keep']
+        others = [name for name in state['rows'] if name != keep]
+        if not others:
+            return
+        listing = '\n'.join(GLib.markup_escape_text(name) for name in others)
+        body = ngettext(
+            'This copy will be deleted for good:\n\n{names}\n\n'
+            '<b>{keep}</b> stays in the repository.',
+            'These copies will be deleted for good:\n\n{names}\n\n'
+            '<b>{keep}</b> stays in the repository.',
+            len(others)).format(names=listing,
+                                keep=GLib.markup_escape_text(keep))
+        dialog = self.srvdlg.show_confirmation(
+            title=ngettext('Delete {count} copy?', 'Delete {count} copies?',
+                           len(others)).format(count=len(others)),
+            body=body, confirm_label=_('Delete'))
+        dialog.connect('response', self._on_delete_copies_response,
+                       heading, state, others)
+        self.app.add_widget('doctor-delete-dialog', dialog)
+        dialog.present(self.app.get_widget('window'))
+
+    def _on_delete_copies_response(self, dialog, response, heading, state, others):
+        if response != 'apply':
+            return
+        docs = self.repository.docs
+        self.util.filename_delete({os.path.join(docs, name) for name in others})
+        for name, (row, choice, _suggested, _notes) in state['rows'].items():
+            choice.set_sensitive(False)
+            if name != state['keep']:
+                row.set_subtitle(_('Deleted'))
+                row.set_sensitive(False)
+        state['delete'].set_sensitive(False)
+        heading.set_subtitle(_('Done: one copy left'))
+        self.srvdlg.show_toast(ngettext(
+            '{count} copy deleted', '{count} copies deleted',
+            len(others)).format(count=len(others)))
 
     def _description_of(self, field, code):
         config = self.app.get_config(field)

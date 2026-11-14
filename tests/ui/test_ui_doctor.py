@@ -336,3 +336,55 @@ def test_a_local_repository_still_checks_for_duplicates(miaz, doctor):
 
     checks = {finding.check for finding in report}
     assert 'duplicates-skipped' not in checks
+
+
+def rows_of(widget, kind, found=None):
+    """Every widget of one type under a widget, depth first."""
+    found = [] if found is None else found
+    child = widget.get_first_child() if hasattr(widget, 'get_first_child') else None
+    while child is not None:
+        if isinstance(child, kind):
+            found.append(child)
+        rows_of(child, kind, found)
+        child = child.get_next_sibling()
+    return found
+
+
+def test_a_duplicate_group_deletes_every_copy_but_the_chosen_one(miaz, doctor):
+    """Each copy is on a line of its own, one is chosen to stay, and Delete
+    removes the others after asking. Changing the choice changes what goes.
+    """
+    group = ['20260101-ES-FIN-BANKX-INV-rent-JOHNDOE.pdf',
+             '20260101-ES-FIN-BANKX-INV-rent_2-JOHNDOE.pdf',
+             '20260101-ES-FIN-BANKX-INV-rent_3-JOHNDOE.pdf']
+    deleted = []
+    original = doctor.util.filename_delete
+    doctor.util.filename_delete = lambda paths: deleted.extend(paths)
+    try:
+        lines = doctor._build_duplicate_group(1, 1, group, group[0])
+        heading, copies = lines[0], lines[1:]
+        assert [row.get_title() for row in copies] == group
+        assert copies[0].get_subtitle().startswith('Kept')
+        assert all(row.get_subtitle() == 'Will be deleted' for row in copies[1:])
+
+        # Keep the second copy instead.
+        choice = rows_of(copies[1], Gtk.CheckButton)[0]
+        choice.set_active(True)
+        assert copies[1].get_subtitle() == 'Kept'
+        assert copies[0].get_subtitle() == 'Will be deleted'
+
+        delete = [b for b in buttons(heading)
+                  if (b.get_label() or '').startswith('Delete')][0]
+        assert delete.get_label() == 'Delete the other 2 copies'
+        delete.emit('clicked')
+        miaz.pump(0.3)
+        dialog = miaz.widget('doctor-delete-dialog')
+        assert dialog is not None, 'deleting asks first'
+        dialog.emit('response', 'apply')
+        miaz.pump(0.3)
+    finally:
+        doctor.util.filename_delete = original
+
+    names = sorted(path.rsplit('/', 1)[-1] for path in deleted)
+    assert names == sorted([group[0], group[2]])
+    assert not delete.get_sensitive(), 'a group is cleaned once'

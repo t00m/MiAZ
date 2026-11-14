@@ -8,7 +8,7 @@ takes data already gathered.
 
 from MiAZ.backend.doctor import (
     NOTE, PROBLEM, WARNING, build_report, check_names, check_vocabulary,
-    is_healthy, summarise)
+    is_healthy, suggest_keep, summarise)
 
 
 def name(date='20260101', country='ES', group='FIN', sentby='BANKX',
@@ -159,3 +159,51 @@ def test_a_checked_report_that_found_nothing_stays_silent():
     checks = {finding.check for finding in report}
     assert 'duplicates-skipped' not in checks
     assert 'duplicates' not in checks
+
+
+def test_a_copy_miaz_can_file_is_kept_before_one_it_cannot():
+    good = name(concept='rent_2')
+    bad = name(country='XX')
+    assert suggest_keep([bad, good], flagged={bad}) == good
+
+
+def test_a_copy_with_notes_is_kept_before_one_without():
+    short, noted = name(concept='a'), name(concept='rent')
+    assert suggest_keep([short, noted], preferred={noted}) == noted
+
+
+def test_the_original_is_kept_before_a_numbered_copy():
+    original, copy = name(concept='rent'), name(concept='rent_2')
+    assert suggest_keep([copy, original]) == original
+
+
+def test_the_suggestion_does_not_depend_on_the_scan_order():
+    one, two = name(sentto='AAA'), name(sentto='BBB')
+    assert suggest_keep([one, two]) == suggest_keep([two, one]) == one
+
+
+def test_every_duplicate_group_comes_with_a_suggestion():
+    original, copy = name(concept='rent'), name(concept='rent_2')
+    unknown = name(sentby='NOBODY')
+    other = name(concept='tax')
+    groups = [[copy, original], [other, unknown]]
+    report = build_report([original, copy, unknown, other], VOCABULARY,
+                          duplicates=groups)
+    finding = [f for f in report if f.check == 'duplicates'][0]
+    assert finding.keep == [original, other]
+
+
+def test_only_the_duplicates_finding_carries_suggestions():
+    report = build_report(['bad.pdf'], VOCABULARY, empty=['bad.pdf'])
+    assert all(finding.keep == [] for finding in report)
+
+
+def test_a_short_name_is_not_preferred_over_a_descriptive_one():
+    printout = name(concept='Druckansicht')
+    statement = name(concept='Annual_statement_2022')
+    assert suggest_keep([printout, statement]) == statement
+
+
+def test_a_concept_ending_in_a_number_is_not_a_numbered_copy_by_itself():
+    statement = name(concept='Annual_statement_2022')
+    assert suggest_keep([name(concept='zzz'), statement]) == statement

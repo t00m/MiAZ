@@ -30,7 +30,7 @@ class Finding:
     """One check's answer: what it looked at and what it found."""
 
     def __init__(self, check, severity, summary, items=None, hint='',
-                 documents=None):
+                 documents=None, keep=None):
         self.check = check
         self.severity = severity
         self.summary = summary
@@ -40,6 +40,9 @@ class Finding:
         # them. Empty when a finding is about the vocabulary and no document
         # is involved, which is the case for a value nothing references.
         self.documents = sorted(documents or [])
+        # For the duplicates finding: the copy suggested to keep in each
+        # group, in the same order as `items`. Empty for every other check.
+        self.keep = list(keep or [])
 
     @property
     def count(self):
@@ -85,8 +88,44 @@ def documents_for(filenames, entries):
     return found
 
 
+def _is_numbered_copy(name, group):
+    """True when this name is another member's name with `_N` added to the
+    concept, which is how an import names a copy whose name was taken."""
+    parts = fields(name)
+    if len(parts) != 7:
+        return False
+    concept, _sep, number = parts[5].rpartition('_')
+    if not concept or not number.isdigit():
+        return False
+    for other in group:
+        theirs = fields(other)
+        if (other != name and len(theirs) == 7 and theirs[5] == concept
+                and theirs[:5] == parts[:5] and theirs[6] == parts[6]):
+            return True
+    return False
+
+
+def suggest_keep(group, flagged=(), preferred=()):
+    """The copy of a duplicate group most worth keeping.
+
+    Every copy holds the same content, so the choice is about the name. A copy
+    whose name MiAZ can file (`flagged` holds the ones it cannot: wrong shape,
+    or a value missing from the vocabulary) beats one that would sit in
+    Review. Then a copy in `preferred` (the caller's say, for example one with
+    notes attached). Then an original over its numbered copy: an import under
+    a taken name adds `_2` to the concept. The alphabetical order settles the
+    rest, so the answer never depends on the order the scan returned.
+    """
+    flagged = set(flagged)
+    preferred = set(preferred)
+    return min(group, key=lambda name: (name in flagged,
+                                        name not in preferred,
+                                        _is_numbered_copy(name, group),
+                                        name))
+
+
 def build_report(filenames, vocabularies, duplicates=None, unreadable=None,
-                 empty=None, duplicates_checked=True):
+                 empty=None, duplicates_checked=True, preferred=()):
     """Every finding, worst first.
 
     `duplicates` is the list of groups the duplicate scan returned, `empty` the
@@ -98,6 +137,9 @@ def build_report(filenames, vocabularies, duplicates=None, unreadable=None,
     remote repository does. The note saying so carries one item, because a
     finding with none is filtered out below, and a report that did not look
     must not read as a report that found nothing.
+
+    `preferred` names documents to favour when suggesting which copy of a
+    duplicate group to keep (see suggest_keep).
     """
     vocabulary = check_vocabulary(filenames, vocabularies)
     bad_names = check_names(filenames)
@@ -106,6 +148,9 @@ def build_report(filenames, vocabularies, duplicates=None, unreadable=None,
     empty = list(empty or [])
 
     in_groups = {member for group in duplicates for member in group}
+    unknown_documents = documents_for(filenames, vocabulary['unknown'])
+    flagged = set(bad_names) | unknown_documents
+    keep = [suggest_keep(group, flagged, preferred) for group in duplicates]
     candidates = [
         Finding('unreadable', PROBLEM,
                 'Documents that cannot be read', unreadable,
@@ -119,7 +164,7 @@ def build_report(filenames, vocabularies, duplicates=None, unreadable=None,
                 'Values used by documents and missing from the vocabulary',
                 vocabulary['unknown'],
                 'Add them to the repository, or those documents stay in Review.',
-                documents=documents_for(filenames, vocabulary['unknown'])),
+                documents=unknown_documents),
         Finding('empty', WARNING,
                 'Documents of zero length', empty,
                 'Nothing was copied. Import them again.',
@@ -127,8 +172,9 @@ def build_report(filenames, vocabularies, duplicates=None, unreadable=None,
         Finding('duplicates', WARNING,
                 'Groups of documents with identical content',
                 duplicates if duplicates_checked else [],
-                'Keep one of each group and delete the rest.',
-                documents=in_groups),
+                'The same file saved more than once. In each group, choose '
+                'the copy to keep and delete the others.',
+                documents=in_groups, keep=keep if duplicates_checked else []),
         Finding('duplicates-skipped', NOTE,
                 'Duplicate check not run on a remote repository',
                 [] if duplicates_checked else ['Not checked'],
