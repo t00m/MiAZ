@@ -124,7 +124,7 @@ MiAZ/
 │                 (no searchbar.py: search is a registered 'searchentry' widget)
 ├── data/
 │   └── resources/
-│       ├── plugins/              ← Built-in Peas plugins (21 with .plugin metadata)
+│       ├── plugins/              ← Built-in Peas plugins (19 with .plugin metadata)
 │       ├── icons/                ← App icons (scalable + flag SVGs)
 │       ├── conf/                 ← 6 default config JSON files (countries, extensions,
 │       │                            groups, languages, people, purposes)
@@ -432,7 +432,7 @@ self.plugin.add_headerbar_widget(button, position='left', widget_key=MY_BUTTON_I
 self.plugin.add_sidebar_dropdown(dropdown)
 ```
 
-Pass `widget_key` whenever the plugin looks the widget up later. The key is unregistered on unload along with the widget: detaching a widget but leaving its key is a trap, because the next activation finds the old widget, concludes it has nothing to do, and never re-attaches anything. `MiAZFullscreen` had exactly that bug, and its button did not come back after a disable/enable cycle.
+Pass `widget_key` whenever the plugin looks the widget up later. The key is unregistered on unload along with the widget: detaching a widget but leaving its key is a trap, because the next activation finds the old widget, concludes it has nothing to do, and never re-attaches anything. The retired `MiAZFullscreen` had exactly that bug, and its button did not come back after a disable/enable cycle.
 
 Reaching `sidebar-plugin-section`, `headerbar-left-box` and friends directly still works. These only save writing the teardown.
 
@@ -616,7 +616,7 @@ Every entry point goes through `import_paths`, so a document added by dropping i
 ## Plugin system
 
 ### Location
-- **System** (bundled): `~/.local/share/MiAZ/resources/plugins/` (21 plugins with `.plugin` metadata)
+- **System** (bundled): `~/.local/share/MiAZ/resources/plugins/` (19 plugins with `.plugin` metadata)
 - **User** (imported): `~/.MiAZ/opt/plugins/`
 
 ### Discovery
@@ -1035,23 +1035,21 @@ PYTHONPATH=. python -m MiAZ.miaz
 - Hooks in `AppDir/bin/*.hook` run before MiAZ starts. `ca-certs.hook` points the bundled OpenSSL at the host's CA bundle (without it Python trusts no certificate on non-Debian hosts). `webkit-sandbox.hook` ships by default (`MIAZ_WEBKIT_SANDBOX_FALLBACK=0` at build time leaves it out): where unprivileged user namespaces are blocked (Ubuntu 24.04+ AppArmor), WebKit's bubblewrap sandbox cannot start and WebKit aborts the process when the first web view loads (SIGABRT, exit 134); the hook probes the bundled `bwrap` once and, only if it is refused, runs WebKit without its sandbox instead. Where namespaces work (Fedora, Arch, openSUSE, Debian, Ubuntu up to 23.10) the sandbox stays on. Pointing WebKit at the host `/usr/bin/bwrap` is not an alternative: Ubuntu grants `userns` per application binary path and ships no `bwrap` profile, and the bwrap path is compile-time, already rewritten by quick-sharun.
 - `test_appimage.sh` smoke-tests an image on a clean `ubuntu:22.04`: `--help`, then a window on Xvfb.
 
-## Existing plugins (21 with `.plugin` metadata)
+## Existing plugins (19 with `.plugin` metadata)
 
-Categories are those of each plugin's `.plugin` file.
+Categories are those of each plugin's `.plugin` file. MiAZColumnVisibility and MiAZFullscreen were retired in 0.6: the column chooser remembers its choices (App config `workspace-columns`) and F11 is a core shortcut (`window-fullscreen`). A repository that still lists them in `plugins-used.json` loads without them.
 
 | Plugin | Category / Subcategory | Purpose |
 |---|---|---|
 | HelloWorld | Help / Examples | Hello World example plugin |
 | MiAZAIAssistant | Documents / Assistants | Suggest filename fields from document content with an AI provider (merged MiAZAIChat) |
 | MiAZAutoScan | Documents / Import | Scan documents in background (SANE `scanimage`, source submenu) and import them |
-| MiAZColumnVisibility | Interface / Behavior | Toggle workspace column visibility (to be retired once core does the job) |
 | MiAZContacts | Documents / Contacts | Keep vCard details of senders and recipients; a Contacts view of cards |
 | MiAZDoctor | Repository / Health | Every repository health check in one pass, with vocabulary repair and duplicate removal |
 | MiAZExport2CSV | Documents / Export | Export the selection to a CSV file the user saves |
 | MiAZExport2Dir | Documents / Export | Copy the selection to a folder, optionally in folders by date or field, with readable names |
 | MiAZExport2Text | Documents / Export | Export the selected names to a text file the user saves |
 | MiAZExport2Zip | Documents / Export | Compress the selection into a ZIP file in a chosen folder |
-| MiAZFullscreen | Interface / Display | Toggle fullscreen (to be retired once core does the job) |
 | MiAZHistory | Repository / History | Undo and redo changes, kept in a git repository inside the document folder |
 | MiAZImportFromScan | Documents / Import | Launch the user's scanning application or command |
 | MiAZImportFromZip | Documents / Import | Import documents from a ZIP file |

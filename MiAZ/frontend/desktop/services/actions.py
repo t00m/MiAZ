@@ -253,6 +253,16 @@ class MiAZActions(GObject.GObject):
         if workspace is not None:
             workspace.show_view(name)
 
+    def toggle_fullscreen(self, *args):
+        """Enter or leave fullscreen. Core since 0.6: it was MiAZFullscreen."""
+        window = self.app.get_widget('window')
+        if window is None:
+            return
+        if window.is_fullscreen():
+            window.unfullscreen()
+        else:
+            window.fullscreen()
+
     def shortcut_toggle_sidebar(self):
         split_view = self.app.get_widget('main-split-view')
         if split_view is not None:

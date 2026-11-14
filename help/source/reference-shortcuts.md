@@ -24,6 +24,7 @@ focus, so they never fire while you type in a search box.
 | Keyboard shortcuts | <kbd>Ctrl</kbd>+<kbd>?</kbd> |
 | Help | <kbd>F1</kbd> |
 | Main menu | <kbd>F10</kbd> |
+| Fullscreen | <kbd>F11</kbd> |
 | Quit | <kbd>Ctrl</kbd>+<kbd>Q</kbd> |
 
 ## Documents {#documents}

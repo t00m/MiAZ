@@ -694,7 +694,7 @@ def test_every_bundled_plugin_declaration_formats_to_a_string():
         for key, value in extractor.result.items():
             assert isinstance(ps.format_plugin_info_value(value), str), \
                 f'{module}: {key}'
-    assert checked >= 20
+    assert checked >= 19
 
 
 # Importing a plugin from a ZIP

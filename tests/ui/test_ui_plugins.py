@@ -13,7 +13,6 @@ import pytest
 CONTRIBUTORS = {
     'MiAZProjectMgt': None,
     'MiAZPeriodicity': None,
-    'MiAZFullscreen': None,
 }
 
 

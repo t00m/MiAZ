@@ -28,7 +28,9 @@ Plugins can add more views, for example **Income and expenses** and
 
 - Click a column header to sort by it.
 - **Choose the columns to show** (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>K</kbd>)
-  hides or shows columns.
+  hides or shows columns. MiAZ remembers the choice, for every repository.
+- <kbd>F11</kbd>, or **Fullscreen** in the main menu, fills the screen with
+  MiAZ; press it again to leave.
 - **Notes** column: how many notes a document has.
 - **Copy** column: appears after a duplicate check finds documents with the
   same content.

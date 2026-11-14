@@ -21,10 +21,10 @@ import pytest
 
 
 PLUGINS = [
-    'MiAZAIAssistant', 'MiAZAutoScan', 'MiAZColumnVisibility',
+    'MiAZAIAssistant', 'MiAZAutoScan',
     'MiAZContacts', 'MiAZDoctor', 'MiAZRelated',
     'MiAZExport2CSV', 'MiAZExport2Dir', 'MiAZExport2Text',
-    'MiAZExport2Zip', 'MiAZFullscreen', 'MiAZImportFromScan',
+    'MiAZExport2Zip', 'MiAZImportFromScan',
     'MiAZImportFromZip', 'MiAZInsights', 'MiAZOCR', 'MiAZOikos',
     'MiAZPeriodicity', 'MiAZProjectMgt', 'MiAZWSFont',
 ]
@@ -32,10 +32,9 @@ PLUGINS = [
 # Signal by signal, the objects a plugin can reach that outlive it.
 #
 # The window and its key controller are here because a plugin that only
-# connects to the workspace's own signals is not the only kind. MiAZFullscreen
-# connects to neither: it follows the window's fullscreen state and takes F11
-# from the window controller, and until both were watched the census could not
-# see it run at all.
+# connects to the workspace's own signals is not the only kind: one can follow
+# the window's fullscreen state or take keys from the window controller, as
+# MiAZFullscreen did before fullscreen moved into core.
 WATCHED = {
     'workspace': ('workspace-loaded', 'workspace-view-updated',
                   'workspace-view-filtered', 'workspace-view-selection-changed'),
@@ -51,8 +50,8 @@ WATCHED = {
 # The widgets a plugin can attach an event controller to and that outlive it.
 # A leaked controller is the same bug as a leaked handler and is invisible in
 # the same way: the plugin is gone, and a right click still reaches it.
-# MiAZColumnVisibility connects no watched signal at all. It puts a
-# GestureClick on the column view, which is the only trace it leaves.
+# A plugin can connect no watched signal and still put a GestureClick on the
+# column view, as MiAZColumnVisibility did; that is the only trace it leaves.
 CONTROLLED = ('window', 'column-view')
 
 CONFIGS = ('Country', 'Group', 'Purpose', 'SentBy', 'SentTo', 'Plugin')
@@ -182,8 +181,7 @@ def test_a_plugin_disconnects_everything_it_connected(miaz, plugin_name):
 # only add a menu entry and act when it is chosen, so their census is flat and
 # the test above would pass for them even if it were broken. These make it
 # fail if the counting itself stops working.
-CONNECTORS = ['MiAZPeriodicity', 'MiAZProjectMgt',
-              'MiAZColumnVisibility', 'MiAZFullscreen', 'MiAZInsights',
+CONNECTORS = ['MiAZPeriodicity', 'MiAZProjectMgt', 'MiAZInsights',
               'MiAZOikos']
 
 

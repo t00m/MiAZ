@@ -13,14 +13,12 @@ plugin-oikos
 dev-plugins
 plugin-aiassistant
 plugin-autoscan
-plugin-columnvisibility
 plugin-contacts
 plugin-doctor
 plugin-export2csv
 plugin-export2dir
 plugin-export2text
 plugin-export2zip
-plugin-fullscreen
 plugin-history
 plugin-importfromscan
 plugin-importfromzip

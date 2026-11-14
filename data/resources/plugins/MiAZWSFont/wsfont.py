@@ -28,8 +28,9 @@ plugin_info = {
         'Subcategory':   'Accessibility'
     }
 
-DEFAULT_FONT_FAMILY = 'Monospace'
-DEFAULT_FONT_SIZE = 12
+# Used only when the desktop does not say what its font is.
+DEFAULT_FONT_FAMILY = 'Sans'
+DEFAULT_FONT_SIZE = 14
 MIN_FONT_SIZE = 8
 MAX_FONT_SIZE = 48
 
@@ -76,22 +77,53 @@ class MiAZWSFontPlugin(MiAZExtension):
 
     def startup(self, *args):
         if not self.plugin.started():
-            family, size = self._read_font_config()
-            self._apply_font(family, size)
+            # Nothing changes until the user picks a font: enabling the plugin
+            # used to switch the table to Monospace 12px at once.
+            if self._has_font_config():
+                family, size = self._read_font_config()
+                self._apply_font(family, size)
             self.plugin.set_started(True)
 
+    def _has_font_config(self):
+        return bool(self.plugin.get_config_key('font-family')
+                    or self.plugin.get_config_key('font-size'))
+
+    def _system_font(self):
+        """The desktop font as (family, size in px), the starting values."""
+        settings = Gtk.Settings.get_default()
+        name = settings.get_property('gtk-font-name') if settings is not None else ''
+        desc = Pango.FontDescription.from_string(name or '')
+        family = desc.get_family() or DEFAULT_FONT_FAMILY
+        points = desc.get_size() / Pango.SCALE if desc.get_size() else 0
+        size = round(points * 96 / 72) if points else DEFAULT_FONT_SIZE
+        return family, max(MIN_FONT_SIZE, min(MAX_FONT_SIZE, size))
+
     def _read_font_config(self):
-        family = self.plugin.get_config_key('font-family')
-        if not family:
-            family = DEFAULT_FONT_FAMILY
+        system_family, system_size = self._system_font()
+        family = self.plugin.get_config_key('font-family') or system_family
         size = self.plugin.get_config_key('font-size')
         try:
             size = int(size)
         except (TypeError, ValueError):
-            size = DEFAULT_FONT_SIZE
+            size = system_size
         if size < MIN_FONT_SIZE or size > MAX_FONT_SIZE:
-            size = DEFAULT_FONT_SIZE
+            size = system_size
         return family, size
+
+    def _use_system_font(self, *args):
+        """Forget the chosen font and follow the desktop again."""
+        if self._css_provider is not None:
+            try:
+                Gtk.StyleContext.remove_provider_for_display(
+                    self.workspace.get_display(), self._css_provider)
+            except Exception:
+                pass
+            self._css_provider = None
+        wsview = self.workspace.get_workspace_view()
+        if wsview is not None:
+            wsview.remove_css_class('custom-font')
+        self.plugin.set_config_key('font-family', '')
+        self.plugin.set_config_key('font-size', '')
 
     def _apply_font(self, family, size):
         wsview = self.workspace.get_workspace_view()
@@ -146,6 +178,21 @@ class MiAZWSFontPlugin(MiAZExtension):
         )
         row_size.connect('notify::value', self._on_size_changed)
         group.add(row_size)
+
+        row_reset = Adw.ActionRow(title=_('Use the system font'))
+        reset = Gtk.Button(label=_('Reset'))
+        reset.set_valign(Gtk.Align.CENTER)
+
+        def on_reset(_button):
+            self._use_system_font()
+            system_family, system_size = self._system_font()
+            font_button.set_font_desc(Pango.FontDescription.from_string(system_family))
+            row_size.set_value(system_size)
+            self._use_system_font()
+
+        reset.connect('clicked', on_reset)
+        row_reset.add_suffix(reset)
+        group.add(row_reset)
         return group
 
     def _on_family_changed(self, button, gparam):

@@ -111,8 +111,7 @@ class MiAZMainWindow(Gtk.Box):
         # accelerators on the application, LIST accelerators on the document
         # list). This controller carries none of them any more; it stays
         # registered as 'window-event-controller' purely as an extension
-        # point that plugins attach to, for example MiAZFullscreen connecting
-        # F11 to toggle fullscreen.
+        # point that plugins attach to. F11 is a core shortcut now.
         evk = Gtk.EventControllerKey.new()
         self.app.add_widget('window-event-controller', evk)
         self.win.add_controller(evk)
@@ -693,6 +692,10 @@ class MiAZMainWindow(Gtk.Box):
         menuitem = factory.create_menuitem(
             'app-settings', _('Settings'), actions.show_app_settings, None,
             srvsct.accelerators_for('app-settings'))
+        section_common.append_item(menuitem)
+        menuitem = factory.create_menuitem(
+            'window-fullscreen', _('Fullscreen'), actions.toggle_fullscreen,
+            None, srvsct.accelerators_for('window-fullscreen'))
         section_common.append_item(menuitem)
         menuitem = factory.create_menuitem(
             'app-shortcuts', _('Keyboard Shortcuts'), actions.show_app_shortcuts,

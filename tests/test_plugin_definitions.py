@@ -42,7 +42,7 @@ def module_plugin_info(directory):
 
 
 def test_there_are_bundled_plugins_to_check():
-    assert len(bundled_plugin_files()) >= 20
+    assert len(bundled_plugin_files()) >= 19
 
 
 def test_every_definition_matches_what_its_module_declares():

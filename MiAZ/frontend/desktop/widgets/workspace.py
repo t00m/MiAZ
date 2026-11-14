@@ -902,13 +902,16 @@ class MiAZWorkspace(Gtk.Box):
         self._column_actions = {}
         # Columns a plugin added: name -> (column, action name).
         self._extra_columns = {}
+        saved = self._saved_columns()
         for name, title in self._COLUMNS:
             column = getattr(self.view, name, None)
             if column is None:
                 continue
+            if name in saved:
+                column.set_visible(bool(saved[name]))
             action = Gio.SimpleAction.new_stateful(
                 f'column-{name}', None, GLib.Variant.new_boolean(column.get_visible()))
-            action.connect('change-state', self._on_column_toggled, column)
+            action.connect('change-state', self._on_column_toggled, column, name)
             self.app.add_action(action)
             self._column_actions[name] = action
             menu.append(title, f'app.column-{name}')
@@ -920,9 +923,25 @@ class MiAZWorkspace(Gtk.Box):
         self.app.add_widget('workspace-button-columns', button)
         return button
 
-    def _on_column_toggled(self, action, value, column):
+    # App config key holding {column name: visible}. App scope, not per
+    # repository: the same person wants the same columns everywhere.
+    COLUMNS_CONFIG_KEY = 'workspace-columns'
+
+    def _saved_columns(self):
+        appconf = self.app.get_config('App')
+        saved = appconf.get(self.COLUMNS_CONFIG_KEY) if appconf is not None else None
+        return saved if isinstance(saved, dict) else {}
+
+    def _on_column_toggled(self, action, value, column, name=None):
         action.set_state(value)
         column.set_visible(value.get_boolean())
+        if name is None:
+            return
+        appconf = self.app.get_config('App')
+        if appconf is not None:
+            saved = dict(self._saved_columns())
+            saved[name] = value.get_boolean()
+            appconf.set(self.COLUMNS_CONFIG_KEY, saved)
 
     def add_column(self, name, title, column):
         """Add a column to the document table, after the built-in ones.
@@ -935,9 +954,12 @@ class MiAZWorkspace(Gtk.Box):
             self.remove_column(name)
         self.view.cv.append_column(column)
         action_name = f'column-extra-{name}'
+        saved = self._saved_columns()
+        if f'extra-{name}' in saved:
+            column.set_visible(bool(saved[f'extra-{name}']))
         action = Gio.SimpleAction.new_stateful(
             action_name, None, GLib.Variant.new_boolean(column.get_visible()))
-        action.connect('change-state', self._on_column_toggled, column)
+        action.connect('change-state', self._on_column_toggled, column, f'extra-{name}')
         self.app.add_action(action)
         self._columns_menu.append(title, f'app.{action_name}')
         self._extra_columns[name] = (column, action_name)
@@ -1375,6 +1397,26 @@ class MiAZWorkspace(Gtk.Box):
         self.view.column_sentby.set_expand(False)
         self.view.column_date.set_visible(True)
         self.view.column_extension.set_visible(False)
+        self._apply_saved_columns()
+
+    def _apply_saved_columns(self):
+        """Put back the columns the user chose, and make the chooser agree.
+
+        The chooser is built before these defaults are applied, so its check
+        marks have to be brought in line here: Country and Extension used to
+        show as ticked while hidden.
+        """
+        saved = self._saved_columns()
+        actions = getattr(self, '_column_actions', {})
+        for name, _title in self._COLUMNS:
+            column = getattr(self.view, name, None)
+            if column is None:
+                continue
+            if name in saved:
+                column.set_visible(bool(saved[name]))
+            action = actions.get(name)
+            if action is not None:
+                action.set_state(GLib.Variant.new_boolean(column.get_visible()))
 
     def get_stack(self):
         return self._stack

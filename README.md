@@ -283,9 +283,9 @@ and a sidebar switch to show only those. They were a plugin until 0.3.
 
 | Plugin | What it does |
 |---|---|
-| MiAZColumnVisibility | Show and hide workspace columns |
 | MiAZWSFont | Change the workspace font and size |
-| MiAZFullscreen | Toggle fullscreen |
+
+Fullscreen (<kbd>F11</kbd>) and the choice of columns are part of MiAZ itself.
 
 > [!NOTE]
 > Some plugins need Python packages MiAZ does not depend on, the AI providers in

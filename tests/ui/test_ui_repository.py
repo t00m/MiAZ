@@ -109,7 +109,7 @@ def test_the_plugins_follow_the_switch(miaz, back_to_alpha):
 
     active = loaded_plugins(miaz)
     assert 'MiAZPeriodicity' not in active, 'a plugin Beta does not enable stayed loaded'
-    assert 'MiAZFullscreen' in active, 'a plugin Beta enables did not load'
+    assert 'MiAZExport2CSV' in active, 'a plugin Beta enables did not load'
 
 
 def test_switching_back_restores_the_plugins(miaz, back_to_alpha):

@@ -61,7 +61,7 @@ DESCRIPTIONS = {
 DEFAULT_PLUGINS = {
     'MiAZProjectMgt': 'Project management',
     'MiAZPeriodicity': 'Periodicity',
-    'MiAZFullscreen': 'Fullscreen',
+    'MiAZWSFont': 'Workspace font',
 }
 
 
@@ -69,8 +69,8 @@ DEFAULT_PLUGINS = {
 # switching has to unload what Alpha had and load what Beta asks for. With the
 # same list in both, a switch that ignored the list entirely would still pass.
 BETA_PLUGINS = {
-    'MiAZColumnVisibility': 'Column visibility',
-    'MiAZFullscreen': 'Fullscreen',
+    'MiAZExport2CSV': 'Export to CSV',
+    'MiAZWSFont': 'Workspace font',
 }
 
 

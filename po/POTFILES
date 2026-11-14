@@ -79,7 +79,6 @@ data/resources/plugins/MiAZAIAssistant/miazai/ui/dialog.py
 data/resources/plugins/MiAZAIAssistant/miazai/ui/settings.py
 data/resources/plugins/MiAZAIAssistant/miazaiassistant.py
 data/resources/plugins/MiAZAutoScan/autoscan.py
-data/resources/plugins/MiAZColumnVisibility/colvis.py
 data/resources/plugins/MiAZContacts/contactbook.py
 data/resources/plugins/MiAZContacts/contacts/card.py
 data/resources/plugins/MiAZContacts/contacts/cardview.py
@@ -92,7 +91,6 @@ data/resources/plugins/MiAZExport2Dir/export/runner.py
 data/resources/plugins/MiAZExport2Dir/export2dir.py
 data/resources/plugins/MiAZExport2Text/export2text.py
 data/resources/plugins/MiAZExport2Zip/export2zip.py
-data/resources/plugins/MiAZFullscreen/fullscreen.py
 data/resources/plugins/MiAZHistory/history/summary.py
 data/resources/plugins/MiAZHistory/miazhistory.py
 data/resources/plugins/MiAZImportFromScan/scan.py

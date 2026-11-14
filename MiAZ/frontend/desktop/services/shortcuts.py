@@ -62,7 +62,6 @@ RESERVED = (
     '<Control>x',           # cut
     '<Control>v',           # paste
     '<Control>z',           # undo
-    'F11',                  # fullscreen
 )
 
 # (section, label msgid, action name, accelerator, scope)
@@ -73,6 +72,7 @@ CORE = (
     (SECTION_APPLICATION, N_('Keyboard shortcuts'), 'app-shortcuts', '<Control>question', GLOBAL),
     (SECTION_APPLICATION, N_('Help'), 'app-help', 'F1', GLOBAL),
     (SECTION_APPLICATION, N_('Main menu'), 'app-menu', 'F10', GLOBAL),
+    (SECTION_APPLICATION, N_('Fullscreen'), 'window-fullscreen', 'F11', GLOBAL),
     (SECTION_APPLICATION, N_('Quit'), 'app-quit', '<Control>q', GLOBAL),
 
     (SECTION_DOCUMENTS, N_('Add new document(s)'), 'import-doc', '<Control>i', GLOBAL),

@@ -29,7 +29,7 @@ import sys
 DEFAULT_PLUGINS = {
     'MiAZProjectMgt': None,
     'MiAZPeriodicity': None,
-    'MiAZFullscreen': None,
+    'MiAZWSFont': None,
 }
 
 

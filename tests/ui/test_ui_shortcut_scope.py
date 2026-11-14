@@ -66,7 +66,7 @@ def test_the_hand_written_key_handler_is_gone(miaz):
     implementations of one key is the drift this work removes.
 
     The controller widget itself stays registered as 'window-event-controller':
-    plugins such as MiAZFullscreen attach to it (F11), and removing it would
+    plugins attach to it, and removing it would
     silently break that extension point instead of the duplicate key handling
     this task actually removes. What must be gone is MiAZ's own handler.
     """

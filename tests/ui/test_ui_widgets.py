@@ -819,6 +819,36 @@ def test_view_menu_toggles_column_visibility(clean_view):
     assert column.get_visible() is was
 
 
+def test_the_column_chooser_agrees_with_the_table_from_the_start(clean_view):
+    """Country and Extension are hidden by default; the chooser used to show
+    them ticked, because it was built before the defaults were applied."""
+    workspace = clean_view.workspace
+    view = clean_view.widget('workspace-view')
+    for name, _title in workspace._COLUMNS:
+        action = workspace._column_actions[name]
+        assert action.get_state().get_boolean() == getattr(view, name).get_visible(), name
+
+
+def test_a_column_choice_is_remembered(clean_view):
+    """Saved at app scope, so it survives a restart and a repository switch."""
+    workspace = clean_view.workspace
+    view = clean_view.widget('workspace-view')
+    appconf = clean_view.app.get_config('App')
+    action = workspace._column_actions['column_extension']
+    was = view.column_extension.get_visible()
+    try:
+        action.change_state(GLib.Variant.new_boolean(not was))
+        clean_view.pump(0.2)
+        assert appconf.get('workspace-columns')['column_extension'] is (not was)
+        # What a fresh start does: defaults first, then the saved choice.
+        workspace.set_default_columnview_attrs()
+        assert view.column_extension.get_visible() is (not was)
+        assert action.get_state().get_boolean() is (not was)
+    finally:
+        action.change_state(GLib.Variant.new_boolean(was))
+        clean_view.pump(0.2)
+
+
 def test_preview_hide_button_closes_the_sheet(clean_view):
     button = clean_view.widget('headerbar-button-preview')
     sheet = clean_view.widget('workspace-preview-sheet')
