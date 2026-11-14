@@ -26,7 +26,8 @@ A bank account needs both the holder and the IBAN.
 
 ## Find their documents {#documents}
 
-From a contact, **Documents of** shows every document sent by or to them.
+From a contact, **Documents of** shows every document sent by or to them,
+whatever the filters were showing.
 
 ## Import and export {#vcard}
 

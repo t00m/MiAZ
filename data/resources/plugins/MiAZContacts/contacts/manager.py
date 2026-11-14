@@ -9,6 +9,7 @@ from gettext import gettext as _
 from gettext import ngettext
 
 from gi.repository import Adw
+from gi.repository import GLib
 from gi.repository import Gtk
 
 from contacts.editor import ContactEditor
@@ -211,7 +212,14 @@ class ContactManager:
                 gfile = source.save_finish(result)
             except Exception:
                 return
-            written = self.export_path(gfile.get_path())
+            try:
+                written = self.export_path(gfile.get_path())
+            except OSError as error:
+                self.srvdlg.show_error(
+                    title=_('The contacts could not be exported'),
+                    body=GLib.markup_escape_text(
+                        f'{gfile.get_path()}: {error.strerror or error}'))
+                return
             self.srvdlg.show_toast(ngettext(
                 '{count} contact exported', '{count} contacts exported',
                 written).format(count=written))

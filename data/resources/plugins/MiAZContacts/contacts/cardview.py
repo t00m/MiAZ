@@ -144,7 +144,11 @@ class MiAZContactsView(Gtk.Box):
         workspace = self.app.get_widget('workspace')
         if workspace is None:
             return
-        documents = partieslib.documents_for(key, self._items())
+        # Every document of the repository, not the rows the current filters
+        # left: the chip says "Documents of X", so the list has to be all of them.
+        index = self.app.get_service('index')
+        items = list(index.documents()) if index is not None else self._items()
+        documents = partieslib.documents_for(key, items)
         party = next((one for one in self.get_parties() if one.key == key), None)
         label = party.description if party is not None else key
         workspace.show_documents(documents, label=_('Documents of {name}').format(name=label))

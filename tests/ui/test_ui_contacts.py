@@ -88,6 +88,29 @@ def test_the_view_follows_the_filter(contacts, clean_view):
         message='the parties follow the filter')
 
 
+def test_show_lists_every_document_of_the_party_whatever_the_filter(contacts, clean_view):
+    """The chip says "Documents of X", so the list has to be all of them, not
+    only the ones the filter happened to leave on screen."""
+    workspace = clean_view.workspace
+    view = clean_view.widget('workspace-contacts')
+    workspace.show_view('contacts')
+    clean_view.wait_until(lambda: view.gridview.get_model() is not None,
+                          message='the view takes its model when shown')
+    clean_view.select_dropdown_value('SentBy', 'BANKX')
+    clean_view.pump(0.3)
+    shown = []
+    original = workspace.show_documents
+    workspace.show_documents = lambda documents, label=None: shown.append(list(documents))
+    try:
+        view._on_show(None, 'JOHNDOE')
+    finally:
+        workspace.show_documents = original
+    every = [item.id for item in clean_view.service('index').documents()
+             if 'JOHNDOE' in (item.sentby_id, item.sentto_id)]
+    assert sorted(shown[0]) == sorted(every)
+    assert len(every) >= 3
+
+
 def test_unloading_the_plugin_takes_the_view_away(contacts, clean_view):
     system = clean_view.service('plugin-system')
     info = system.get_plugin_info('contactbook')
