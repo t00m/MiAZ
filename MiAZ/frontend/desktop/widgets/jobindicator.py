@@ -155,13 +155,31 @@ class MiAZJobIndicator(Gtk.MenuButton):
         self.list_box.append(label)
 
     def _add_running(self, job):
-        self._add_line(job.label)
+        if getattr(job, 'cancellable', False):
+            row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+            label = Gtk.Label(xalign=0, label=job.label, hexpand=True)
+            label.set_ellipsize(3)
+            row.append(label)
+            stop = Gtk.Button(label=_('Stop'))
+            stop.add_css_class('destructive-action')
+            stop.set_sensitive(not job.cancelled())
+            stop.connect('clicked', self._on_stop_clicked, job)
+            row.append(stop)
+            self.list_box.append(row)
+        else:
+            self._add_line(job.label)
         if job.message:
             self._add_line(f'   {job.message}')
         if job.fraction is not None:
             bar = Gtk.ProgressBar()
             bar.set_fraction(job.fraction)
             self.list_box.append(bar)
+
+    def _on_stop_clicked(self, button, job):
+        button.set_sensitive(False)
+        queue = self.app.get_service('jobs')
+        if queue is not None:
+            queue.cancel(job)
 
     def _add_failed(self, job):
         """A failure says what failed and, when there is one, why."""

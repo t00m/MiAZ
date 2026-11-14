@@ -353,3 +353,20 @@ def test_the_ticked_letters_can_arrive_as_an_iterator():
     dropped every letter after the first."""
     from export.layout import canonical
     assert canonical(key for key in 'CYmGP') == 'YmCGP'
+
+
+def test_a_cancelled_export_stops_between_documents():
+    from export.runner import export_documents
+    done = []
+    asked = []
+
+    def cancelled():
+        asked.append(True)
+        return len(done) >= 1
+
+    documents = [document(), document(fields=[
+        '20260905', 'ES', 'FIN', 'BANKX', 'INV', 'rent', 'JOHNDOE'])]
+    count, failures = export_documents(documents, '/out', '/repo', copier(done),
+                                       cancelled=cancelled)
+    assert (count, failures) == (1, [])
+    assert len(done) == 1

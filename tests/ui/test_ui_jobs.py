@@ -121,3 +121,52 @@ def test_the_next_job_clears_a_failure(indicator, clean_view):
     clean_view.wait_until(lambda: indicator.get_visible() is False,
                           message='the indicator to go away')
     assert 'Importing documents' not in indicator.describe()
+
+
+def _stop_button(indicator):
+    from gi.repository import Gtk
+
+    def walk(widget):
+        child = widget.get_first_child()
+        while child is not None:
+            if isinstance(child, Gtk.Button) and child.get_label() == 'Stop':
+                return child
+            found = walk(child)
+            if found is not None:
+                return found
+            child = child.get_next_sibling()
+        return None
+    return walk(indicator.list_box)
+
+
+def test_a_cancellable_job_can_be_stopped_from_the_indicator(indicator, clean_view):
+    queue = clean_view.service('jobs')
+    job = queue.add('ocr-process', label='Reading text', cancellable=True)
+    queue.start(job)
+    try:
+        clean_view.wait_until(lambda: indicator.get_visible() is True,
+                              message='the indicator to appear')
+        clean_view.pump(0.3)
+        stop = _stop_button(indicator)
+        assert stop is not None, 'a cancellable job offers Stop'
+        stop.emit('clicked')
+        clean_view.pump(0.3)
+        assert job.cancelled()
+        assert 'Stopping' in indicator.describe()
+    finally:
+        queue.finish(job)
+        clean_view.pump(0.5)
+
+
+def test_a_job_that_cannot_stop_offers_no_button(indicator, clean_view):
+    queue = clean_view.service('jobs')
+    job = queue.add('workspace-scan', label='Scanning')
+    queue.start(job)
+    try:
+        clean_view.wait_until(lambda: indicator.get_visible() is True,
+                              message='the indicator to appear')
+        clean_view.pump(0.3)
+        assert _stop_button(indicator) is None
+    finally:
+        queue.finish(job)
+        clean_view.pump(0.5)

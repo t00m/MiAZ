@@ -35,3 +35,7 @@ documents](howto-notes.md).
 
 `miaz ocr DOCUMENT…` does the same without the window, see [Command
 line](reference-command-line.md#ocr).
+
+To stop a long run, open the background work indicator in the header bar and
+press **Stop**. The document being read is finished first; the rest are
+counted as skipped.

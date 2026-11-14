@@ -17,19 +17,24 @@ from export.layout import directory_parts, readable_name, unique_target
 
 
 def export_documents(documents, target_dir, docs_dir, copy,
-                     pattern='', readable=False, report=None):
+                     pattern='', readable=False, report=None, cancelled=None):
     """Copy every document under target_dir. Returns (copied, failures).
 
     documents are (doc_id, fields, labels, extension) tuples; fields and
     labels come from the filename and from the vocabulary. copy(source,
     target) returns True when the file was written. failures pairs a document
     with the reason it was left behind, so the caller can show them.
+
+    cancelled(), when given, is asked before each document; once it is true
+    the rest are left alone, and copied + failures falls short of the total.
     """
     copied = 0
     failures = []
     taken = set()
     total = len(documents)
     for number, (doc_id, fields, labels, extension) in enumerate(documents, start=1):
+        if cancelled is not None and cancelled():
+            break
         if report is not None:
             report(doc_id, number / total)
         try:

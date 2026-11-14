@@ -332,3 +332,49 @@ def test_adding_a_job_keeps_the_running_and_pending_ones():
     assert waiting in listed
     assert broken not in listed
     _drain()
+
+
+def test_a_cancellable_job_can_be_asked_to_stop():
+    from MiAZ.backend.jobs import MiAZJobQueue
+    queue = MiAZJobQueue()
+    job = queue.add('ocr-process', label='Reading', cancellable=True)
+    queue.start(job)
+    assert job.cancelled() is False
+    assert queue.cancel(job) is True
+    assert job.cancelled() is True
+    queue.report(job, 'page 3', 0.5)
+    assert job.message == 'Stopping…', 'the line keeps saying it is stopping'
+
+
+def test_a_job_that_cannot_stop_is_not_cancelled():
+    from MiAZ.backend.jobs import MiAZJobQueue
+    queue = MiAZJobQueue()
+    job = queue.add('workspace-scan')
+    queue.start(job)
+    assert queue.cancel(job) is False
+    assert job.cancelled() is False
+
+
+def test_the_work_sees_the_stop_request_through_report():
+    import threading
+    from MiAZ.backend import tasks
+    from MiAZ.backend.jobs import MiAZJobQueue
+    queue = MiAZJobQueue()
+    seen = {}
+    gate = threading.Event()
+
+    def work(report):
+        gate.wait(5)
+        seen['cancelled'] = report.cancelled()
+
+    original = tasks.job_queue
+    tasks.job_queue = lambda: queue
+    try:
+        thread = tasks.run_in_background(work, name='ocr-process', cancellable=True)
+        job = queue.jobs()[-1]
+        queue.cancel(job)
+        gate.set()
+        thread.join(5)
+    finally:
+        tasks.job_queue = original
+    assert seen['cancelled'] is True

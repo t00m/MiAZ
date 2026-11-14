@@ -9,6 +9,7 @@ toast that faded before it could be read.
 """
 
 import threading
+import time
 
 
 def test_the_ui_is_held_until_the_dialog_is_closed(miaz):
@@ -110,3 +111,33 @@ def test_the_outcome_falls_back_to_a_plain_done(miaz):
             miaz.pump(0.3)
 
     assert miaz.widget('window-mainbox').get_sensitive() is True
+
+
+def test_cancel_stops_the_work_between_two_items(miaz):
+    """The work checks report.cancelled() and returns what it finished."""
+    progress = miaz.service('progress')
+    started = threading.Event()
+
+    def work(report):
+        done = 0
+        for _item in range(200):
+            if report.cancelled():
+                return f'Stopped after {done}.'
+            started.set()
+            done += 1
+            time.sleep(0.02)
+        return 'All done.'
+
+    dialog = progress.run(work, title='Testing', cancellable=True)
+    try:
+        assert started.wait(5)
+        cancel = miaz.widget('progress-cancel')
+        assert cancel is not None and cancel.get_visible()
+        cancel.emit('clicked')
+        miaz.wait_until(lambda: dialog.get_response_enabled('close'),
+                        message='the work to stop')
+        assert dialog.get_body().startswith('Stopped after')
+        assert not cancel.get_visible()
+    finally:
+        dialog.close()
+        miaz.pump(0.3)

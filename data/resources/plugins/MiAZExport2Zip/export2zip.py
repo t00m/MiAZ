@@ -141,7 +141,8 @@ class Export2Zip(MiAZExtension):
             message=ngettext('Compressing {total} document…', 'Compressing {total} documents…',
                              len(names)).format(total=len(names)),
             parent=self.app.get_widget('window'),
-            on_close=lambda ok, result: self._on_export_closed(ok, target_dir))
+            on_close=lambda ok, result: self._on_export_closed(ok, target_dir),
+            cancellable=True)
 
     def _compress_all(self, names, target_dir, report) -> str:
         """Copy, compress and tidy up. Runs in a worker thread: no GTK here.
@@ -156,7 +157,10 @@ class Export2Zip(MiAZExtension):
         self.util.directory_create(staging)
         failed = []
         try:
+            cancelled = getattr(report, 'cancelled', lambda: False)
             for position, name in enumerate(names, start=1):
+                if cancelled():
+                    return _('Cancelled. No ZIP file was made.')
                 report(_('Copying {name}').format(name=name),
                        position / len(names))
                 source = os.path.join(self.repository.docs, name)

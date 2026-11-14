@@ -20,6 +20,7 @@ live in libadwaita's dialog host, beside that content rather than inside it, so
 disabling the window would disable this dialog too, Close button included.
 """
 
+import threading
 from gettext import gettext as _
 
 from gi.repository import Adw
@@ -43,7 +44,8 @@ class MiAZProgress:
         """True while an operation is running or its result is still on screen."""
         return self._busy
 
-    def run(self, work, title: str, message: str = '', parent=None, on_close=None):
+    def run(self, work, title: str, message: str = '', parent=None, on_close=None,
+            cancellable: bool = False):
         """Run work(report) in a worker thread behind a modal progress dialog.
 
         work is called with a report(text, fraction=None) callback it may call
@@ -53,6 +55,10 @@ class MiAZProgress:
 
         on_close(ok, result) runs after the user dismisses the dialog, with the
         UI already usable again. On failure, result is the exception.
+
+        With `cancellable`, a Cancel button asks the work to stop: work sees it
+        through report.cancelled(), checks it between two items and returns
+        what it finished, which is shown as the outcome like any other.
 
         Returns the dialog it presented, or None when another operation is
         already running, so a second click cannot start a second copy of the
@@ -93,6 +99,21 @@ class MiAZProgress:
         detail.set_ellipsize(Pango.EllipsizeMode.END)
         detail.set_xalign(0.0)
         box.append(detail)
+
+        stop = threading.Event()
+        cancel = None
+        if cancellable:
+            cancel = Gtk.Button(label=_('Cancel'))
+            cancel.set_halign(Gtk.Align.END)
+
+            def _on_cancel(button):
+                stop.set()
+                button.set_sensitive(False)
+                button.set_label(_('Stopping…'))
+
+            cancel.connect('clicked', _on_cancel)
+            box.append(cancel)
+            self.app.add_widget('progress-cancel', cancel)
         dialog.set_extra_child(box)
 
         dialog.add_response('close', _('Close'))
@@ -114,6 +135,8 @@ class MiAZProgress:
             # Called from the worker thread: GTK is touched on the main loop.
             GLib.idle_add(_update, text, fraction)
 
+        report.cancelled = stop.is_set
+
         def _finish(ok, result):
             # Close is enabled first, before anything that could raise. The
             # dialog is what holds the UI back, so it must never be the thing
@@ -123,6 +146,8 @@ class MiAZProgress:
             state['result'] = result
             dialog.set_can_close(True)
             dialog.set_response_enabled('close', True)
+            if cancel is not None:
+                cancel.set_visible(False)
             progress.set_fraction(1.0 if ok else progress.get_fraction())
             progress.set_text(_('Done') if ok else _('Failed'))
             detail.set_text('')

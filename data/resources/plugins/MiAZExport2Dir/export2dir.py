@@ -284,7 +284,8 @@ class Export2Dir(MiAZExtension):
             message=ngettext('Exporting {total} document…', 'Exporting {total} documents…',
                              len(documents)).format(total=len(documents)),
             parent=self.app.get_widget('window'),
-            on_close=lambda ok, result: self._on_export_closed(ok, target_dir))
+            on_close=lambda ok, result: self._on_export_closed(ok, target_dir),
+            cancellable=True)
 
     def _describe(self, items) -> list:
         """The plain data of each document, read while still on the main loop.
@@ -313,11 +314,18 @@ class Export2Dir(MiAZExtension):
                                             self.util.filename_export,
                                             pattern=pattern,
                                             readable=readable,
-                                            report=report)
+                                            report=report,
+                                            cancelled=getattr(report, 'cancelled', None))
         for doc_id, reason in failures:
             self.log.error(f"{doc_id} was not exported: {reason}")
         self._copied = copied
-        return self._summary(copied, failures)
+        summary = self._summary(copied, failures)
+        left = len(documents) - copied - len(failures)
+        if left > 0:
+            summary += '\n' + ngettext('Stopped: {count} document was not exported.',
+                                       'Stopped: {count} documents were not exported.',
+                                       left).format(count=left)
+        return summary
 
     def _summary(self, copied: int, failures: list) -> str:
         """What the progress dialog says when the copy is over."""

@@ -72,6 +72,23 @@ from MiAZ.backend.tasks import run_in_background
 run_in_background(lambda: scan(path), on_done=self._apply, name='scan')
 ```
 
+Long work a user may want to stop takes `cancellable=True` and a `report`
+parameter. The job indicator then shows **Stop**, and the work checks
+`report.cancelled()` between two items and returns what it finished. The
+`progress` service's `run(..., cancellable=True)` does the same with a
+**Cancel** button in its dialog.
+
+```python
+def work(report):
+    for position, path in enumerate(paths, start=1):
+        if report.cancelled():
+            break
+        report(path, position / len(paths))
+        copy(path)
+
+run_in_background(work, name='copy', label=_('Copying'), cancellable=True)
+```
+
 ## Where to read more {#more}
 
 `AGENTS.md` at the top of the repository is the full reference: every service,

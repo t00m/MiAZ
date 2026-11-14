@@ -299,12 +299,13 @@ class MiAZOCRPlugin(MiAZExtension):
         # Local to this run, so a second run cannot overwrite it.
         suspend = self.app.get_widget('workspace').suspend_updates()
         run_in_background(
-            lambda: self._process(eligible, lang, force, skipped),
+            lambda report: self._process(eligible, lang, force, skipped, report=report),
             on_done=lambda counts: self._finish(counts, suspend),
             on_error=lambda error: self._on_process_crashed(error, suspend),
             name='ocr-process',
             label=_('Reading text from documents'),
-            queued=True)
+            queued=True,
+            cancellable=True)
 
     def _on_process_crashed(self, error, suspend=None):
         """The OCR run died outside the per-document try block.
@@ -319,7 +320,7 @@ class MiAZOCRPlugin(MiAZExtension):
         self.srvdlg.show_error(title=_('OCR failed'), body=str(error))
 
     # Background processing
-    def _process(self, items, lang, force, skipped):
+    def _process(self, items, lang, force, skipped, report=None):
         """OCR every document. Returns (created, failed, skipped) for _finish.
 
         No toast per document: a selection of forty produced forty of them,
@@ -329,7 +330,15 @@ class MiAZOCRPlugin(MiAZExtension):
         """
         created = 0
         failed = 0
-        for item in items:
+        total = len(items)
+        for position, item in enumerate(items, start=1):
+            # Between two documents: a note is never left half written.
+            if report is not None and report.cancelled():
+                skipped += total - position + 1
+                self.log.info(f"OCR stopped by the user, {total - position + 1} left")
+                break
+            if report is not None:
+                report(item.id, (position - 1) / total)
             try:
                 text = self._extract_text(item, lang, force)
                 if text and text.strip() and self._create_note(item.id, text, lang):

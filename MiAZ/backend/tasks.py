@@ -37,7 +37,7 @@ def job_queue():
 
 
 def run_in_background(fn, on_done=None, on_error=None, name=None,
-                      label=None, queued=False):
+                      label=None, queued=False, cancellable=False):
     """Run fn in a daemon thread, then call back on the main loop.
 
     GTK may only be touched from the main loop, so on_done and on_error are
@@ -57,13 +57,18 @@ def run_in_background(fn, on_done=None, on_error=None, name=None,
     the same (message, fraction) signature MiAZProgress uses. A fn that does
     not is called with no arguments, which is all twenty existing callers.
 
+    `cancellable` puts a Stop button on the job in the indicator. The work
+    sees the request through `report.cancelled()`, which it checks between
+    two files and then returns what it finished.
+
     Returns the Thread, so a caller that needs to wait can join it.
     """
     queue = job_queue()
     job = None
     if queue is not None:
         try:
-            job = queue.add(name or 'work', label=label, queued=queued)
+            extra = {'cancellable': True} if cancellable else {}
+            job = queue.add(name or 'work', label=label, queued=queued, **extra)
         except Exception as error:
             # A broken indicator must never stop the work it is watching.
             log.warning(f"Could not register job '{name}': {error}")
@@ -79,6 +84,11 @@ def run_in_background(fn, on_done=None, on_error=None, name=None,
                 queue.report(job, message, fraction)
             except Exception as error:
                 log.warning(f"Could not report progress for '{name}': {error}")
+
+    # Without a queue there is nobody to press Stop, but the work may still ask.
+    local_stop = threading.Event()
+    job_cancelled = getattr(job, 'cancelled', None)
+    report.cancelled = job_cancelled if callable(job_cancelled) else local_stop.is_set
 
     def worker():
         failure = None

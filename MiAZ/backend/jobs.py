@@ -4,6 +4,7 @@
 # Description: What is running in the background, and what is waiting
 
 import threading
+from gettext import gettext as _
 
 from gi.repository import GLib
 from gi.repository import GObject
@@ -31,10 +32,15 @@ FAILED = 'failed'
 class MiAZJob:
     """One piece of background work, and what is known about it."""
 
-    def __init__(self, name: str, label: str = None, queued: bool = False):
+    def __init__(self, name: str, label: str = None, queued: bool = False,
+                 cancellable: bool = False):
         self.name = name
         self.label = label or self._label_from(name)
         self.queued = queued
+        # Whether the work checks for a stop request. Only then does the
+        # indicator offer Stop: a button that does nothing is worse than none.
+        self.cancellable = cancellable
+        self.stop = threading.Event()
         self.state = PENDING
         self.message = ''
         self.fraction = None
@@ -52,6 +58,9 @@ class MiAZJob:
         the signal that the call site deserves a label of its own.
         """
         return name.replace('-', ' ').capitalize() if name else 'Working'
+
+    def cancelled(self) -> bool:
+        return self.stop.is_set()
 
     def __repr__(self):
         return f"<MiAZJob {self.name} {self.state}>"
@@ -87,8 +96,9 @@ class MiAZJobQueue(GObject.GObject):
         self._lane = None
         self._mutex = threading.Lock()
 
-    def add(self, name: str, label: str = None, queued: bool = False) -> MiAZJob:
-        job = MiAZJob(name, label=label, queued=queued)
+    def add(self, name: str, label: str = None, queued: bool = False,
+            cancellable: bool = False) -> MiAZJob:
+        job = MiAZJob(name, label=label, queued=queued, cancellable=cancellable)
         with self._mutex:
             # A failure stays listed until the next job is added, and then it
             # goes. Nothing used to clear them, so every failed job kept its
@@ -138,9 +148,22 @@ class MiAZJobQueue(GObject.GObject):
         run_on_main(self.emit, 'job-changed', job)
         return False
 
+    def cancel(self, job: MiAZJob):
+        """Ask a job to stop. The work stops at its next check, between two
+        files, so nothing is left half written."""
+        if not job.cancellable or job.state in (DONE, FAILED):
+            return False
+        job.stop.set()
+        with self._mutex:
+            job.message = _('Stopping…')
+        run_on_main(self.emit, 'job-changed', job)
+        return True
+
     def report(self, job: MiAZJob, message: str, fraction=None):
         with self._mutex:
-            job.message = message
+            # Once asked to stop, the line keeps saying so until the work does.
+            if not job.stop.is_set():
+                job.message = message
             job.fraction = fraction
         run_on_main(self.emit, 'job-changed', job)
 
