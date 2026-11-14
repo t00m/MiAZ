@@ -794,7 +794,7 @@ class MiAZUtil(GObject.GObject):
                     shutil.move(source, target)
                     self.log.debug(f"File renamed: '{source}' -> {target}'")
                     rename = True
-                    self.emit('filename-renamed', source, target)
+                    self._emit('filename-renamed', source, target)
                 except Exception as error:
                     self.log.error(f"Renaming doc from '{source}' to {target}' not possible. Error: {error}")
             else:
@@ -810,6 +810,24 @@ class MiAZUtil(GObject.GObject):
                     f"Rename skipped: '{source}' stays as it is, "
                     f"because '{target}' already exists")
         return rename
+
+    def _emit(self, signal, *args):
+        """Emit on the main thread, whichever thread changed the file.
+
+        Handlers of these signals touch widgets and timers. Called from a
+        worker (a batched import, a scan, an export) the emit used to run them
+        on that worker. From the main thread it is immediate, as before, which
+        is also what the command line gets, since it has no main loop.
+        """
+        if threading.current_thread() is threading.main_thread():
+            self.emit(signal, *args)
+            return
+
+        def once():
+            self.emit(signal, *args)
+            return False
+
+        GLib.idle_add(once)
 
     def filename_delete(self, filepaths: set, permanent: bool = False) -> DeleteOutcome:
         """Move documents to the Trash, or delete them for good when asked.
@@ -835,7 +853,7 @@ class MiAZUtil(GObject.GObject):
                 outcome.failed[filepath] = str(error)
                 self.log.error(f"Could not delete {filepath}: {error}")
         if outcome.removed:
-            self.emit('filename-deleted', set(outcome.removed))
+            self._emit('filename-deleted', set(outcome.removed))
         return outcome
 
     def filename_import(self, source: str, target: str) -> bool:
@@ -849,7 +867,7 @@ class MiAZUtil(GObject.GObject):
         """
         if not self.filename_copy(source, target):
             return False
-        self.emit('filename-added', target)
+        self._emit('filename-added', target)
         return True
 
     def filename_export(self, source: str, target: str) -> bool:

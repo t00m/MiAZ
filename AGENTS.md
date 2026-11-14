@@ -289,7 +289,7 @@ GLib.idle_add(workspace.update)     # ask while still suspended
 GLib.idle_add(suspend.release)
 ```
 
-It is reference counted (`backend/gate.py`), so two plugins working at once do not reopen the gate on each other, and `release()` is idempotent. This replaced `app.set_status(MiAZStatus.BUSY)`, which was one process-wide flag reset unconditionally by all six of its setters.
+It is reference counted (`backend/gate.py`), so two plugins working at once do not reopen the gate on each other, and `release()` is idempotent. Keep the handle local to the run and pass it to whatever releases it; never store it on `self`, where a second run started before the first ends overwrites it and the first can no longer be released (`tests/test_boundaries.py` fails on that). This replaced `app.set_status(MiAZStatus.BUSY)`, which was one process-wide flag reset unconditionally by all six of its setters.
 
 **`MiAZStatus` now means one thing only**: `BUSY` says a repository is being loaded or switched, and only `MiAZWorkflow` sets it. Do not use it to suppress refreshes. (`MiAZWatcher` keeps a separate `self.status` for its own internal state; same enum, unrelated.)
 

@@ -1075,3 +1075,28 @@ def test_trash_file_turns_not_supported_into_trash_unsupported(monkeypatch):
     monkeypatch.setattr(util_module.Gio.File, 'new_for_path', staticmethod(lambda _p: Refusing()))
     with pytest.raises(util_module.TrashUnsupported):
         REAL_TRASH_FILE('/whatever')
+
+
+def test_signals_from_a_worker_reach_handlers_on_the_main_thread(util, tmp_path):
+    """filename-added emitted by a worker (batched import, scan) used to run
+    every handler on that worker, where they touch widgets."""
+    import threading
+    from gi.repository import GLib
+    source = tmp_path / 'in.pdf'
+    source.write_text('x')
+    target = tmp_path / 'out.pdf'
+    seen = []
+    handler = util.connect('filename-added',
+                           lambda _u, path: seen.append(threading.current_thread()))
+    try:
+        worker = threading.Thread(target=util.filename_import,
+                                  args=(str(source), str(target)))
+        worker.start()
+        worker.join()
+        assert seen == [], 'nothing runs on the worker'
+        context = GLib.MainContext.default()
+        while context.pending():
+            context.iteration(False)
+        assert seen == [threading.main_thread()]
+    finally:
+        util.disconnect(handler)
