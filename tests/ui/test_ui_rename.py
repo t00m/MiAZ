@@ -344,6 +344,47 @@ def test_detect_reads_the_concept_as_it_stands_now(rename_dialog):
     assert widget.entry_date.get_text() == '20231114'
 
 
+def test_every_field_keeps_a_date_already_set(rename_dialog, monkeypatch):
+    """Detecting every field must not overwrite a real date with whatever
+    the file says, or with the unknown date when it says nothing."""
+    driver, _dialog, widget = rename_dialog
+    monkeypatch.setattr(widget, '_extract_and_apply', lambda fields: None)
+    widget.entry_concept.set_text('FACTURA_15_03_2024')
+    driver.pump(0.3)
+    widget.detect_all()
+    driver.pump(0.3)
+    assert widget.entry_date.get_text() == '20260612'
+
+    widget.entry_date.set_text(UNKNOWN_DATE)
+    widget.detect_all()
+    driver.pump(0.3)
+    assert widget.entry_date.get_text() == '20240315', 'the unknown date is replaced'
+
+
+def test_nothing_detected_says_why(rename_dialog, monkeypatch):
+    """An unreadable document and a readable one with no known name are told
+    apart, and the first points to OCR."""
+    driver, _dialog, widget = rename_dialog
+    from MiAZ.backend import extract as extract_module
+    toasts = []
+    monkeypatch.setattr(widget.srvdlg, 'show_toast',
+                        lambda message, **kwargs: toasts.append(message))
+    monkeypatch.setattr(extract_module, 'missing_tools', lambda: [])
+
+    monkeypatch.setattr(extract_module, 'extract',
+                        lambda path: extract_module.ExtractResult('', 'none'))
+    widget.detect_country()
+    driver.wait_until(lambda: toasts, message='a toast')
+    assert 'OCR' in toasts[-1]
+
+    text = 'A long letter from nobody this repository knows. ' * 10
+    monkeypatch.setattr(extract_module, 'extract',
+                        lambda path: extract_module.ExtractResult(text, 'pdftotext'))
+    widget.detect_country()
+    driver.wait_until(lambda: len(toasts) > 1, message='a second toast')
+    assert 'No known' in toasts[-1]
+
+
 def test_detect_says_it_does_not_know_rather_than_guessing(rename_dialog):
     """No date in the concept and none in the file metadata. The old code
     answered with the file mtime, which for a document imported today read as

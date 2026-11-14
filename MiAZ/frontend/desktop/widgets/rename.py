@@ -17,7 +17,7 @@ from gi.repository import Pango
 from MiAZ.env import ENV
 from MiAZ.backend.log import MiAZLog
 from MiAZ.backend.tasks import run_in_background
-from MiAZ.backend.util import date_is_valid, humanize_value
+from MiAZ.backend.util import UNKNOWN_DATE, date_is_valid, humanize_value
 from MiAZ.backend.models import MiAZItem, Group, Country, Purpose, Concept, SentBy, SentTo
 from MiAZ.frontend.desktop.services.dialogs import MiAZDialogAdd
 from MiAZ.frontend.desktop.widgets.configview import MiAZCountries, MiAZGroups, MiAZPurposes, MiAZPeopleSentBy, MiAZPeopleSentTo
@@ -469,7 +469,11 @@ class MiAZRenameDialog(Gtk.Box):
         self._extract_and_apply(['sentto'])
 
     def detect_all(self, *args):
-        self.detect_date()
+        """Every field at once. A real date already in the field is kept:
+        only "Detect date", asked on its own, replaces one."""
+        current = self.entry_date.get_text().strip()
+        if not date_is_valid(current) or current == UNKNOWN_DATE:
+            self.detect_date()
         self._extract_and_apply(list(self._DETECTORS))
 
     def _extract_and_apply(self, fields):
@@ -493,13 +497,14 @@ class MiAZRenameDialog(Gtk.Box):
                 _dropdown_attr, cfg_attr = self._DETECTORS[field_name]
                 cfg = getattr(self, cfg_attr)
                 found[field_name] = match_vocab(text, cfg.load_used())
-            return found
+            return found, bool(text)
 
         dialog = self._busy_target()
         if dialog is not None:
             dialog.set_busy(self._detection_message(fields))
 
-        def _done(found):
+        def _done(answer):
+            found, readable = answer
             if dialog is not None:
                 dialog.clear_busy()
             any_found = False
@@ -511,8 +516,13 @@ class MiAZRenameDialog(Gtk.Box):
                 self._set_suggestion(getattr(self, dropdown_attr), key)
             if any_found:
                 self._on_changed_entry()
+            elif not readable:
+                self.srvdlg.show_toast(_('The document text could not be read. '
+                                         'If it is a scan, run OCR on it first.'),
+                                       timeout=5)
             else:
-                self.srvdlg.show_toast(_('No fields detected in the document text'))
+                self.srvdlg.show_toast(_('No known country, sender or recipient '
+                                         'in the document text'), timeout=5)
 
         def _failed(error):
             # Cleared here too: a spinner left turning after a failure says the

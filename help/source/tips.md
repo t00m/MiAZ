@@ -22,7 +22,7 @@ read as one conversation. [More](explanation-filename-convention.md#concept)
 
 ## Let the file say its date {#date-from-metadata}
 
-**Detect** in the rename dialog reads the date stored in the file before the
+**Suggest > From this document** in the rename dialog reads the date stored in the file before the
 one in its name. [More](explanation-filename-convention.md#date)
 
 ## One note for many documents {#note-many}

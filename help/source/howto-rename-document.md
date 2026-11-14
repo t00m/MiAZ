@@ -17,14 +17,19 @@ Summary: Rename a single document with the rename dialog, and let MiAZ detect fi
 
 ## Let MiAZ detect fields {#detect}
 
-The **Detect** menu in the rename dialog reads the document and fills in what it
-can find:
+In the rename dialog, open **Suggest > From this document**. MiAZ reads the
+document and fills in what it can find:
 
 - **Date**: from the file's own metadata first, then from the original file
   name. See [Where the date comes from](explanation-filename-convention.md#date).
 - **Country**, **Sent by**, **Sent to**: by finding one of your enabled values in
   the document text.
-- **Every field**: all of the above in one pass.
+- **Every field**: all of the above in one pass. A date already in the field is
+  kept; choose **Date** on its own to replace it.
+
+When nothing is found, MiAZ says why: either the text could not be read (for a
+scan, run [OCR](plugin-miazocr.md) first), or the text names no country, sender
+or recipient you have enabled.
 
 Group, Purpose and Concept are never guessed. A wrong guess there is harder to
 notice than an empty field.
