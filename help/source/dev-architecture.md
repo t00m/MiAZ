@@ -58,6 +58,9 @@ example `filename-added`, `filename-renamed` and `filename-deleted` on `util`,
 `repository-switched` on `repo`, and `index-changed` on `index`. Connect to
 them instead of polling, and disconnect what you connected when you are done.
 
+The three `util` signals always reach their handlers on the main thread, even
+when a worker changed the file, so a handler may touch widgets.
+
 ## Background work {#threads}
 
 Never block the main loop. Run slow work with `run_in_background` from

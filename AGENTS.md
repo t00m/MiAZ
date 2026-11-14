@@ -182,7 +182,7 @@ against the enabled config (`config.exists_used`) or, for dates,
 
 **Backend** (`MiAZ/backend/`): No GTK/Adw/Gdk widget imports. File I/O, config, models, logging, util. `GObject`/`GLib`/`Gio` are allowed and used on purpose: the backend exposes its events through GObject signals, which is the backend/frontend contract.
 - `MiAZConfig` signals: `available-updated`, `used-updated` (both carry the set of keys that changed, or `None` when the previous contents could not be read)
-- `MiAZUtil` signals: `filename-added`, `filename-deleted`, `filename-renamed`
+- `MiAZUtil` signals: `filename-added`, `filename-deleted`, `filename-renamed`. Always emitted on the main thread (`MiAZUtil._emit`): immediately when the caller is on it, through `GLib.idle_add` when a worker changed the file
 - `MiAZRepository` signals: `repository-switched`
 - `MiAZWatcher` signals: `repository-updated`
 - `MiAZStats` signals: `stats-updated`
