@@ -13,6 +13,7 @@ from gettext import gettext as _
 from gettext import ngettext
 
 from gi.repository import Adw
+from gi.repository import GLib
 from gi.repository import Gtk
 
 from MiAZ.frontend.desktop.services.pluginsystem import MiAZExtension, MiAZPlugin
@@ -126,6 +127,7 @@ class MiAZOikos(MiAZExtension):
         self.config.ensure_used(self.default_currency())
         self.ledger = Ledger(self.plugin.get_data_file(),
                              load=self.util.json_load, save=self.util.json_save)
+        self._report_unreadable_ledger()
 
         self._handlers = [
             self.util.connect('filename-renamed', self._on_filename_renamed),
@@ -159,17 +161,49 @@ class MiAZOikos(MiAZExtension):
 
     def set_entries(self, entries):
         """Record {doc: Entry}; returns how many documents changed."""
-        changed = self.ledger.set_many(entries)
+        try:
+            changed = self.ledger.set_many(entries)
+        except OSError as error:
+            self._report_write_error(error)
+            return 0
         if changed:
             self._refresh_view()
         return changed
 
     def clear_documents(self, docs):
         """Forget what these documents are worth; returns how many had it."""
-        removed = self.ledger.clear(docs)
+        try:
+            removed = self.ledger.clear(docs)
+        except OSError as error:
+            self._report_write_error(error)
+            return 0
         if removed:
             self._refresh_view()
         return removed
+
+    def _report_unreadable_ledger(self):
+        """Say once that the amounts file could not be read, and what was done."""
+        if self.ledger.broken_copy is not None:
+            body = _('The file holding the amounts could not be read. It was '
+                     'kept as <b>{name}</b>, and MiAZOikos starts with no '
+                     'amounts. Nothing in it was deleted.').format(
+                         name=GLib.markup_escape_text(
+                             os.path.basename(self.ledger.broken_copy)))
+        elif not self.ledger.writable:
+            body = _('The file holding the amounts could not be read, nor '
+                     'kept aside. MiAZOikos will not save amounts until it '
+                     'is fixed:\n\n<b>{path}</b>').format(
+                         path=GLib.markup_escape_text(self.ledger.path))
+        else:
+            return
+        dialog = self.srvdlg.show_error(title=_('Amounts could not be read'), body=body)
+        self.plugin.register_widget('oikos-ledger-error', dialog)
+
+    def _report_write_error(self, error):
+        self.log.error(f"Could not save amounts: {error}")
+        self.srvdlg.show_error(
+            title=_('Amounts were not saved'),
+            body=GLib.markup_escape_text(str(error)))
 
     def edit_selection(self, *args):
         self.edit_documents([item.id for item in self.workspace.get_selected_items()])
@@ -317,7 +351,12 @@ class MiAZOikos(MiAZExtension):
     # Following the documents
 
     def _on_filename_renamed(self, _util, source, target):
-        if self.ledger.rename(os.path.basename(source), os.path.basename(target)):
+        try:
+            renamed = self.ledger.rename(os.path.basename(source), os.path.basename(target))
+        except OSError as error:
+            self._report_write_error(error)
+            return
+        if renamed:
             self._refresh_view()
 
     def _on_filename_deleted(self, _util, targets):

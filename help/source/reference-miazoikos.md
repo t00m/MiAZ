@@ -85,3 +85,9 @@ Right-click > **Documents > Annotation**:
 `<repository>/.conf/plugins/MiAZOikos/data/MiAZOikos.json`. Records follow a
 document when it is renamed, are removed when it is deleted, and are included
 in **Backup & Restore**.
+
+If the file cannot be read, MiAZOikos keeps it beside the original as
+`MiAZOikos.json.broken-<date>-<time>`, says so once, and starts with no
+amounts. Nothing in the old file is deleted, so it can be repaired and put
+back. If it cannot even be kept aside, MiAZOikos saves nothing until the file
+is fixed.

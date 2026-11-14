@@ -201,6 +201,39 @@ def test_an_unreadable_file_gives_an_empty_ledger(ledger_path):
     assert len(_ledger(ledger_path)) == 0
 
 
+def test_an_unreadable_file_is_kept_aside_and_never_overwritten(ledger_path):
+    """The next Set would otherwise write a file holding only the new entry,
+    and every amount recorded before would be gone."""
+    from oikos.ledger import Entry
+    with open(ledger_path, 'w', encoding='utf-8') as handle:
+        handle.write('{ this is not json')
+    ledger = _ledger(ledger_path)
+    assert ledger.broken_copy is not None
+    with open(ledger.broken_copy, encoding='utf-8') as handle:
+        assert handle.read() == '{ this is not json'
+    ledger.set('a.pdf', Entry('income', '10', 'EUR'))
+    with open(ledger.broken_copy, encoding='utf-8') as handle:
+        assert handle.read() == '{ this is not json'
+
+
+def test_a_file_that_cannot_be_put_aside_is_not_written(ledger_path, monkeypatch):
+    from oikos import ledger as ledger_module
+    from oikos.ledger import Entry
+    with open(ledger_path, 'w', encoding='utf-8') as handle:
+        handle.write('{ this is not json')
+
+    def refuse(*_args):
+        raise OSError('read-only')
+
+    monkeypatch.setattr(ledger_module.os, 'replace', refuse)
+    ledger = _ledger(ledger_path)
+    assert not ledger.writable
+    with pytest.raises(OSError):
+        ledger.set('a.pdf', Entry('income', '10', 'EUR'))
+    with open(ledger_path, encoding='utf-8') as handle:
+        assert handle.read() == '{ this is not json'
+
+
 # Totals
 
 def test_totals_add_up_exactly_and_per_currency():

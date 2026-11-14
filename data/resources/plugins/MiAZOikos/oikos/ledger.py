@@ -7,6 +7,7 @@ import json
 import logging
 import os
 from dataclasses import dataclass
+from datetime import datetime
 from decimal import Decimal
 
 from oikos.money import KINDS, EXPENSE, parse_amount, is_currency_code
@@ -77,6 +78,11 @@ class Ledger:
         # Bumped on every change, so a view can tell whether its totals are
         # still current without comparing the whole ledger.
         self.revision = 0
+        # Where an unreadable file was put aside, so the plugin can say so.
+        self.broken_copy = None
+        # False when the file could not be read nor put aside: writing then
+        # would replace it with only the new entries.
+        self.writable = True
         self._entries = self._read_entries()
 
     def _read_entries(self) -> dict:
@@ -86,6 +92,7 @@ class Ledger:
             data = self._load(self.path)
         except (OSError, ValueError) as error:
             log.error(f"Could not read {self.path}: {error}")
+            self._put_aside()
             return {}
         documents = data.get('documents', {}) if isinstance(data, dict) else {}
         entries = {}
@@ -97,7 +104,22 @@ class Ledger:
                 log.warning(f"Ignoring the entry for '{doc}': {error}")
         return entries
 
+    def _put_aside(self):
+        """Keep an unreadable file under another name instead of losing it."""
+        aside = f"{self.path}.broken-{datetime.now():%Y%m%d-%H%M%S}"
+        try:
+            os.replace(self.path, aside)
+        except OSError as error:
+            log.error(f"Could not put {self.path} aside: {error}. "
+                      f"Nothing will be written until it is fixed.")
+            self.writable = False
+            return
+        self.broken_copy = aside
+        log.warning(f"Unreadable {self.path} kept as {aside}")
+
     def _write(self):
+        if not self.writable:
+            raise OSError(f"{self.path} could not be read; refusing to replace it")
         documents = {doc: entry.to_json()
                      for doc, entry in sorted(self._entries.items())}
         self._save(self.path, {'format': FORMAT, 'documents': documents})
