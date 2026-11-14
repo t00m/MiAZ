@@ -23,3 +23,5 @@ Summary: Copy the selected documents into a folder, optionally sorted into subfo
 5. Confirm.
 
 Only the copies change. The documents in the repository keep their names.
+A file already in the folder is never replaced: the new copy gets a number,
+such as `Invoice (2).pdf`.

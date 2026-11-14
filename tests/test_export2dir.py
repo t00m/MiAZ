@@ -144,6 +144,27 @@ def test_the_counter_climbs_until_the_name_is_free():
     assert unique_target('/tmp/a.pdf', taken) == '/tmp/a (4).pdf'
 
 
+def test_a_file_already_in_the_folder_is_never_replaced(tmp_path):
+    """An earlier export left a file of the same name: the new copy is
+    numbered instead of writing over it."""
+    from export.layout import unique_target
+    existing = tmp_path / 'a.pdf'
+    existing.write_text('earlier export')
+    assert unique_target(str(existing), set()) == str(tmp_path / 'a (2).pdf')
+
+
+def test_an_export_into_a_used_folder_keeps_what_was_there(tmp_path):
+    from export.runner import export_documents
+    name = '20260904-ES-FIN-BANKX-INV-mortgage-JOHNDOE.pdf'
+    (tmp_path / name).write_text('earlier export')
+    done = []
+    count, failures = export_documents([document()], str(tmp_path), '/repo',
+                                       copier(done))
+    assert (count, failures) == (1, [])
+    assert done[0][1] == str(tmp_path / '20260904-ES-FIN-BANKX-INV-mortgage-JOHNDOE (2).pdf')
+    assert (tmp_path / name).read_text() == 'earlier export'
+
+
 # export_documents: what reaches the target, and what is reported back
 
 def document(doc_id=None, fields=None, labels=None, extension='pdf'):

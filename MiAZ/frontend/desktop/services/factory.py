@@ -113,6 +113,22 @@ class MiAZFactory:
         dialog.select_folder(parent, None, callback)
         return dialog
 
+    def create_filechooser_for_saving(self, callback, initial_name: str,
+                                      dirpath: str = '', parent: Gtk.Widget = None) -> Gtk.FileDialog:
+        """Ask where to save a new file. The callback finishes it with save_finish."""
+        if len(dirpath) == 0:
+            dirpath = GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DOCUMENTS)
+        if parent is None:
+            parent = self.app.get_widget('window')
+        dialog = Gtk.FileDialog.new()
+        dialog.set_title(_('Save as'))
+        if dirpath:
+            dialog.set_initial_folder(Gio.File.new_for_path(dirpath))
+        dialog.set_initial_name(initial_name)
+        dialog.set_modal(True)
+        dialog.save(parent, None, callback)
+        return dialog
+
     def create_filechooser_for_files(self, callback, dirpath: str = '', parent: Gtk.Widget = None) -> Gtk.FileDialog:
         """
         Create a new FileDialog for selecting multiple files

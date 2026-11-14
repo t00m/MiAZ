@@ -97,18 +97,22 @@ def readable_name(fields: list, extension: str, labels: list = None) -> str:
     return f"{name}.{extension}" if extension else name
 
 
-def unique_target(path: str, taken: set) -> str:
+def unique_target(path: str, taken: set, exists=os.path.exists) -> str:
     """The given path, or the next free '(n)' variant of it.
 
     Two documents can produce the same readable name (the same day, the same
-    parties, a concept that differs only in case). Overwriting one with the
-    other would lose it without saying so.
+    parties, a concept that differs only in case), and the folder may already
+    hold a file of that name from an earlier export. Overwriting either would
+    lose it without saying so.
     """
-    if path not in taken:
+    def is_taken(candidate):
+        return candidate in taken or exists(candidate)
+
+    if not is_taken(path):
         return path
     stem, extension = os.path.splitext(path)
     number = 2
-    while f"{stem} ({number}){extension}" in taken:
+    while is_taken(f"{stem} ({number}){extension}"):
         number += 1
     return f"{stem} ({number}){extension}"
 

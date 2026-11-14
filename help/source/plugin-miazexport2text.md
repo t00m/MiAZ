@@ -13,6 +13,8 @@ Summary: Open the names of the selected documents in your text editor.
 1. Select the documents.
 2. Right-click and open **Documents > Export > Export to text editor**.
 
+3. Choose where to save the file. MiAZ suggests `miaz-<today>.txt`.
+
 The names, one per line, open in your default text editor. To put them on the
 clipboard instead, use **Copy document names**
 (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>C</kbd>).

@@ -9,7 +9,9 @@
 
 import os
 import shutil
+from datetime import datetime
 from gettext import gettext as _
+from gettext import ngettext
 
 
 from MiAZ.frontend.desktop.services.pluginsystem import MiAZExtension, MiAZPlugin
@@ -31,6 +33,20 @@ plugin_info = {
             ('export', _('Create a ZIP file')),
         ]
     }
+
+def archive_name(target_dir, moment):
+    """A ZIP name nothing in target_dir has, such as MiAZ-20261114-153000.zip.
+
+    No dot before the extension: util.zip cuts the name at the first one.
+    """
+    stem = f"MiAZ-{moment:%Y%m%d-%H%M%S}"
+    name = f"{stem}.zip"
+    number = 2
+    while os.path.exists(os.path.join(target_dir, name)):
+        name = f"{stem} ({number}).zip"
+        number += 1
+    return name
+
 
 Field = {}
 Field[Date] = 0
@@ -127,32 +143,46 @@ class Export2Zip(MiAZExtension):
             on_close=lambda ok, result: self._on_export_closed(ok, target_dir))
 
     def _compress_all(self, names, target_dir, report) -> str:
-        """Copy, compress and tidy up. Runs in a worker thread: no GTK here."""
-        ENV = self.app.get_env()
+        """Copy, compress and tidy up. Runs in a worker thread: no GTK here.
+
+        The archive is written straight into the chosen folder, under a name
+        no earlier export has taken. Every copy is checked, so the summary
+        names the documents left out, and a failure to write the archive is
+        said instead of being reported as done.
+        """
         staging = self.util.get_temp_dir()
-        # Named before the copying, so the summary below has it whatever
-        # happens in between.
-        zip_name = f"{os.path.basename(staging)}.zip"
+        zip_name = archive_name(target_dir, datetime.now())
         self.util.directory_create(staging)
+        failed = []
         try:
             for position, name in enumerate(names, start=1):
                 report(_('Copying {name}').format(name=name),
                        position / len(names))
                 source = os.path.join(self.repository.docs, name)
-                self.util.filename_copy(source, staging)
+                if not self.util.filename_copy(source, staging):
+                    failed.append(name)
 
+            copied = len(names) - len(failed)
+            if not copied:
+                return _('No document could be copied, so no ZIP file was made.')
             report(_('Compressing…'), None)
-            staged_zip = os.path.join(ENV['LPATH']['TMP'], zip_name)
-            self.util.zip(staged_zip, staging)
-            # This renames the exported archive, not a repository document, so
-            # keep its name as it is (no uppercase enforcement).
-            self.util.filename_rename(staged_zip,
-                                      os.path.join(target_dir, zip_name),
-                                      upper=False)
+            try:
+                self.util.zip(os.path.join(target_dir, zip_name), staging)
+            except OSError as error:
+                self.log.error(f"Could not write {zip_name} in {target_dir}: {error}")
+                return _('The ZIP file could not be written in {folder}: {reason}').format(
+                    folder=target_dir, reason=error.strerror or str(error))
         finally:
             shutil.rmtree(staging, ignore_errors=True)
-        return _('{total} documents compressed into {name}').format(
-            total=len(names), name=zip_name)
+        summary = ngettext('{total} document compressed into {name}',
+                           '{total} documents compressed into {name}',
+                           copied).format(total=copied, name=zip_name)
+        if failed:
+            summary += '\n\n' + ngettext(
+                'This document could not be copied and is not in the ZIP file:',
+                'These documents could not be copied and are not in the ZIP file:',
+                len(failed)) + '\n' + '\n'.join(failed)
+        return summary
 
     def _on_export_closed(self, ok, target_dir):
         """Open the directory once the dialog is gone and the UI is usable."""

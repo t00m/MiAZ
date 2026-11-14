@@ -9,10 +9,26 @@
 
 import os
 import csv
-import tempfile
+from datetime import date
 from gettext import gettext as _
 
+from gi.repository import GLib
+
 from MiAZ.frontend.desktop.services.pluginsystem import MiAZExtension, MiAZPlugin
+
+def document_row(util, name):
+    """One CSV row: the seven fields, a hyphen inside the concept kept whole,
+    then the extension."""
+    _stem, extension = util.filename_details(name)
+    return list(util.get_fields(name)) + [extension]
+
+
+def write_csv(filepath, header, rows):
+    with open(filepath, 'w', newline='', encoding='utf-8') as csvfile:
+        writer = csv.writer(csvfile)
+        writer.writerow(header)
+        writer.writerows(rows)
+
 
 plugin_info = {
         'Module':        'export2csv',
@@ -57,6 +73,7 @@ class Export2CSV(MiAZExtension):
         self.util = self.app.get_service('util')
         self.actions = self.app.get_service('actions')
         self.srvdlg = self.app.get_service('dialogs')
+        self.factory = self.app.get_service('factory')
 
         # Connect signals
         self.workspace = self.app.get_widget('workspace')
@@ -76,34 +93,39 @@ class Export2CSV(MiAZExtension):
             self.plugin.set_started(started=True)
 
     def export(self, *args):
-        """Write the selected documents to a CSV file and open it.
+        """Ask where to save the selected documents as CSV, then write and open it.
 
         Each selected item becomes one row, with its seven filename fields
-        split into columns plus the file extension. The file is created in the
-        repository temp dir and opened with the default spreadsheet
-        application. Does nothing when no items are selected.
+        split into columns plus the file extension. Does nothing when no items
+        are selected.
         """
-        ENV = self.app.get_env()
-        fields = [_('Date'), _('Country'), _('Group'), _('Send by'), _('Purpose'), _('Concept'), _('Send to'), _('Extension')]
-        items = self.workspace.get_selected_items()
         if self.actions.stop_if_no_items():
             self.log.debug("No items selected")
             return
+        self._rows = [document_row(self.util, item.id)
+                      for item in self.workspace.get_selected_items()]
+        self.factory.create_filechooser_for_saving(
+            self._on_save_response, f"miaz-{date.today():%Y%m%d}.csv")
 
-        rows = []
-        for item in items:
-            name, ext = self.util.filename_details(item.id)
-            row = name.split('-')
-            row.append(ext)
-            rows.append(row)
+    def _on_save_response(self, dialog, result):
+        try:
+            gfile = dialog.save_finish(result)
+        except GLib.Error as error:
+            self.log.debug(f"No file was chosen: {error.message}")
+            return
+        self.save(gfile.get_path())
 
-        # mkstemp returns an open file descriptor we do not use; close it and
-        # reopen the path with the csv writer.
-        fp, filepath = tempfile.mkstemp(dir=ENV['LPATH']['TMP'], suffix='.csv')
-        os.close(fp)
-        with open(filepath, 'w', newline='', encoding='utf-8') as csvfile:
-            csvwriter = csv.writer(csvfile)
-            csvwriter.writerow(fields)
-            csvwriter.writerows(rows)
+    def save(self, filepath):
+        """Write the rows prepared by export to filepath and open it."""
+        header = [_('Date'), _('Country'), _('Group'), _('Send by'), _('Purpose'),
+                  _('Concept'), _('Send to'), _('Extension')]
+        try:
+            write_csv(filepath, header, self._rows)
+        except OSError as error:
+            self.srvdlg.show_error(
+                title=_('The CSV file could not be saved'),
+                body=GLib.markup_escape_text(f'{filepath}: {error.strerror or error}'))
+            return False
         self.util.filename_display(filepath)
-        self.srvdlg.show_toast(_("Check your default spreadsheet application"))
+        self.srvdlg.show_toast(_('Saved as {name}').format(name=os.path.basename(filepath)))
+        return True

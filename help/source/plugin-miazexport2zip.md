@@ -14,5 +14,7 @@ Summary: Put copies of the selected documents into one ZIP file.
 2. Right-click and open **Documents > Export > Create a ZIP file**.
 3. Choose the folder for the ZIP file.
 
-The documents are compressed in the background; your file browser opens on the
-folder when it is done.
+The documents are compressed in the background into a file named after the
+moment, such as `MiAZ-20261114-153000.zip`; an existing ZIP file is never
+replaced. Your file browser opens on the folder when it is done. If a document
+could not be copied, or the ZIP file could not be written, the summary says so.
