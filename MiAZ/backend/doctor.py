@@ -16,6 +16,11 @@ from MiAZ.backend.util import date_is_valid
 from MiAZ.backend.vocabhealth import (
     analyse, documents_using, fields, FIELD_POSITION)
 
+def N_(message):
+    """Mark a string for extraction. The plugin translates it when it shows it."""
+    return message
+
+
 # How much a finding matters. A problem stops documents being usable, a
 # warning is drift worth cleaning, a note is informational.
 PROBLEM = 'problem'
@@ -61,7 +66,16 @@ def check_names(filenames):
         parts = fields(filename)
         if len(parts) != 7 or not all(part.strip() for part in parts):
             bad.append(filename)
-        elif not date_is_valid(parts[0]):
+    return bad
+
+
+def check_dates(filenames):
+    """Documents named in seven fields whose first field is not a date."""
+    bad = []
+    for filename in sorted(filenames):
+        parts = fields(filename)
+        if (len(parts) == 7 and all(part.strip() for part in parts)
+                and not date_is_valid(parts[0])):
             bad.append(filename)
     return bad
 
@@ -183,55 +197,61 @@ def build_report(filenames, vocabularies, duplicates=None, unreadable=None,
     """
     vocabulary = check_vocabulary(filenames, vocabularies)
     bad_names = check_names(filenames)
+    bad_dates = check_dates(filenames)
     duplicates = list(duplicates or [])
     unreadable = list(unreadable or [])
     empty = list(empty or [])
 
     in_groups = {member for group in duplicates for member in group}
     unknown_documents = documents_for(filenames, vocabulary['unknown'])
-    flagged = set(bad_names) | unknown_documents
+    flagged = set(bad_names) | set(bad_dates) | unknown_documents
     keep = [suggest_keep(group, flagged, preferred) for group in duplicates]
-    reasons = [explain_keep(group, kept, bad_names, unknown_documents, preferred)
+    reasons = [explain_keep(group, kept, set(bad_names) | set(bad_dates),
+                            unknown_documents, preferred)
                for group, kept in zip(duplicates, keep)]
     candidates = [
         Finding('unreadable', PROBLEM,
-                'Documents that cannot be read', unreadable,
-                'Check the permissions, or whether the file is still there.',
+                N_('Documents that cannot be read'), unreadable,
+                N_('Check the permissions, or whether the file is still there.'),
                 documents=unreadable),
         Finding('names', PROBLEM,
-                'Documents not named in seven fields', bad_names,
-                'Rename them, or MiAZ cannot file them.',
+                N_('Documents not named in seven fields'), bad_names,
+                N_('Rename them, or MiAZ cannot file them.'),
                 documents=bad_names),
+        Finding('dates', PROBLEM,
+                N_('Documents with an invalid date'), bad_dates,
+                N_('The first field is not a date. Rename them with a real date.'),
+                documents=bad_dates),
         Finding('unknown-codes', PROBLEM,
-                'Values used by documents and missing from the vocabulary',
+                N_('Values used by documents and missing from the vocabulary'),
                 vocabulary['unknown'],
-                'Add them to the repository, or those documents stay in Review.',
+                N_('Add them to the repository, or those documents stay in Review.'),
                 documents=unknown_documents),
         Finding('empty', WARNING,
-                'Documents of zero length', empty,
-                'Nothing was copied. Import them again.',
+                N_('Documents of zero length'), empty,
+                N_('Nothing was copied. Import them again.'),
                 documents=empty),
         Finding('duplicates', WARNING,
-                'Groups of documents with identical content',
+                N_('Groups of documents with identical content'),
                 duplicates if duplicates_checked else [],
-                'The same file saved more than once. In each group, choose '
-                'the copy to keep and delete the others.',
+                N_('The same file saved more than once. In each group, choose '
+                   'the copy to keep and delete the others.'),
                 documents=in_groups,
                 keep=keep if duplicates_checked else [],
                 reasons=reasons if duplicates_checked else []),
         Finding('duplicates-skipped', NOTE,
-                'Duplicate check not run on a remote repository',
+                N_('Duplicate check not run on a remote repository'),
                 [] if duplicates_checked else ['Not checked'],
-                'Unmark the repository as remote to check for copies.'),
+                N_('Unmark the repository as remote to check for copies.')),
         Finding('undescribed-codes', WARNING,
-                'Values described by nothing but themselves',
+                N_('Values described by nothing but themselves'),
                 vocabulary['undescribed'],
-                'Name them and every list in MiAZ reads better.',
+                N_('Name them and every list in MiAZ reads better.'),
                 documents=documents_for(filenames, vocabulary['undescribed'])),
         Finding('unused-codes', NOTE,
-                'Values in the vocabulary that no document uses',
+                N_('Values in the vocabulary that no document uses'),
                 vocabulary['unused'],
-                'Removing them shortens every dropdown.'),
+                N_('Removing them shortens every dropdown.')),
     ]
     found = [finding for finding in candidates if finding.count]
     return sorted(found, key=lambda f: (SEVERITY_ORDER.index(f.severity), f.check))

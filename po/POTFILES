@@ -1,6 +1,7 @@
 
 MiAZ/backend/config.py
 MiAZ/backend/crash.py
+MiAZ/backend/doctor.py
 MiAZ/backend/dr.py
 MiAZ/backend/importer.py
 MiAZ/backend/log.py

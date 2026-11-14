@@ -28,7 +28,7 @@ Findings are grouped by how much they matter:
 
 | Group | Findings |
 |---|---|
-| **Problems**: these stop documents being filed or found | documents that cannot be read; documents not named in seven fields; values used by documents and missing from the vocabulary |
+| **Problems**: these stop documents being filed or found | documents that cannot be read; documents not named in seven fields; documents with an invalid date; values used by documents and missing from the vocabulary |
 | **Worth cleaning**: nothing is broken, but the repository is drifting | documents of zero length; groups of documents with identical content; values described by nothing but themselves |
 | **Notes**: tidying, whenever it suits | values no document uses; the duplicate check not run on a remote repository |
 
@@ -60,9 +60,11 @@ every line in the group is one copy of it.
 The suggestion prefers, in this order: a name MiAZ can file (seven fields,
 every value in the vocabulary), a copy with notes attached, and the original
 over a numbered copy (`INVOICE` over `INVOICE_2`). When nothing tells the
-names apart, it takes the first in alphabetical order, and any copy would do.
+names apart, it takes the first in alphabetical order: check which name is
+right before deleting.
 
 The info button on the suggested line says why: it lists every other copy
 with the rule it lost on. A copy with notes says
-**Has notes**: notes belong to one name, so keep that copy or move the notes
-first.
+**Has notes**. Notes belong to one name, so when a copy with notes is deleted,
+the confirmation offers to move its notes to the kept copy. It is ticked by
+default.

@@ -444,3 +444,41 @@ def test_the_suggested_copy_says_why_it_was_chosen(doctor):
              rows_of(infos[0][0].get_popover().get_child(), Gtk.Label)]
     assert copy in texts
     assert any('numbered copy' in text for text in texts)
+
+
+def test_deleting_a_copy_with_notes_moves_them_to_the_kept_one(miaz, doctor):
+    """The notes of a deleted copy would be attached to nothing. The
+    confirmation offers to move them, ticked, and they arrive on the kept copy."""
+    group = ['20260101-ES-FIN-BANKX-INV-water-JOHNDOE.pdf',
+             '20260101-ES-FIN-BANKX-INV-water_2-JOHNDOE.pdf']
+    notes = miaz.service('notes')
+    note = notes.add_note(group[1], 'paid by card')
+    assert note is not None
+    original = doctor.util.filename_delete
+
+    def fake_delete(paths, permanent=False):
+        from MiAZ.backend.util import DeleteOutcome
+        outcome = DeleteOutcome()
+        outcome.removed = set(paths)
+        return outcome
+
+    doctor.util.filename_delete = fake_delete
+    try:
+        lines = doctor._build_duplicate_group(1, 1, group, group[0])
+        heading = lines[0]
+        delete = [b for b in buttons(heading)
+                  if (b.get_label() or '').startswith('Delete')][0]
+        delete.emit('clicked')
+        miaz.pump(0.3)
+        move = miaz.widget('doctor-move-notes')
+        assert move is not None and move.get_active(), 'moving notes is offered, ticked'
+        miaz.widget('doctor-delete-dialog').emit('response', 'apply')
+        miaz.pump(0.3)
+        assert notes.store.has_notes(group[0])
+        assert not notes.store.has_notes(group[1])
+    finally:
+        doctor.util.filename_delete = original
+        for path in notes.store.list_for_document(group[0]):
+            notes.store.delete(path)
+        for path in notes.store.list_for_document(group[1]):
+            notes.store.delete(path)

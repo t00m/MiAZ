@@ -7,7 +7,7 @@ takes data already gathered.
 """
 
 from MiAZ.backend.doctor import (
-    NOTE, PROBLEM, WARNING, build_report, check_names, check_vocabulary,
+    NOTE, PROBLEM, WARNING, build_report, check_dates, check_names, check_vocabulary,
     is_healthy, suggest_keep, summarise, explain_keep, REASON_ALPHABETICAL,
     REASON_BAD_NAME, REASON_NO_NOTES, REASON_NUMBERED_COPY, REASON_UNKNOWN_VALUE)
 
@@ -41,9 +41,32 @@ def test_an_empty_field_is_not_a_valid_name():
     assert check_names(['20260101-ES-FIN--INV-rent-JOHNDOE.pdf']) != []
 
 
-def test_a_name_whose_date_is_not_a_date_is_a_problem():
-    assert check_names([name(date='20261301')]) != []
-    assert check_names([name(date='99991231')]) == [], 'the unknown date is a date'
+def test_a_name_whose_date_is_not_a_date_has_its_own_finding():
+    """Seven fields and a bad date is not "not named in seven fields": the
+    user counts seven and is told otherwise."""
+    assert check_names([name(date='20261301')]) == []
+    assert check_dates([name(date='20261301')]) == [name(date='20261301')]
+    assert check_dates([name(date='99991231')]) == [], 'the unknown date is a date'
+    assert check_dates(['holiday.pdf']) == [], 'a bad shape is the names finding'
+    report = build_report([name(date='20261301')], VOCABULARY)
+    assert [(f.check, f.severity) for f in report] == [('dates', PROBLEM)]
+    assert report[0].documents == [name(date='20261301')]
+
+
+def test_every_title_and_hint_is_extracted_for_translation():
+    """The plugin translates them with _(), which only finds what xgettext
+    extracted: every literal has to sit inside N_()."""
+    import ast
+    import inspect
+    from MiAZ.backend import doctor
+    tree = ast.parse(inspect.getsource(doctor.build_report))
+    for call in ast.walk(tree):
+        if isinstance(call, ast.Call) and getattr(call.func, 'id', '') == 'Finding':
+            for argument in call.args[2:]:
+                if isinstance(argument, ast.Constant) and isinstance(argument.value, str):
+                    raise AssertionError(f'not marked with N_(): {argument.value!r}')
+            hint = call.args[4] if len(call.args) > 4 else None
+            assert hint is None or getattr(getattr(hint, 'func', None), 'id', '') == 'N_'
 
 
 def test_unknown_codes_are_reported_per_field():

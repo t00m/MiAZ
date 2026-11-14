@@ -57,11 +57,11 @@ SHOWN = 12
 
 # Why another copy was not suggested, as the user reads it.
 REASONS = {
-    REASON_BAD_NAME: _('Its name is not in seven fields, so MiAZ cannot file it.'),
+    REASON_BAD_NAME: _('Its name is not seven fields starting with a date, so MiAZ cannot file it.'),
     REASON_UNKNOWN_VALUE: _('It uses a value missing from the vocabulary, so it would stay in Review.'),
     REASON_NO_NOTES: _('It has no notes, and the suggested copy has.'),
     REASON_NUMBERED_COPY: _('It is a numbered copy, made when an import found the name already taken.'),
-    REASON_ALPHABETICAL: _('Nothing tells the names apart, so the first one in alphabetical order was chosen. Any copy would do.'),
+    REASON_ALPHABETICAL: _('Nothing in the names decided it, so the first one in alphabetical order was chosen. Check which name is right before deleting.'),
 }
 
 # The checks whose items are vocabulary values, and so can be repaired here.
@@ -241,7 +241,7 @@ class Doctor(MiAZExtension):
         return found
 
     def run(self, *args):
-        self.srvdlg.show_toast(_('Examining the repository...'))
+        self.srvdlg.show_toast(_('Examining the repository…'))
         run_in_background(self.examine,
                           on_done=self._on_examined,
                           on_error=self._on_failed,
@@ -317,7 +317,7 @@ class Doctor(MiAZExtension):
     def _build_row(self, finding, css):
         row = Adw.ExpanderRow()
         row.set_title(_(finding.summary))
-        row.set_subtitle(finding.hint)
+        row.set_subtitle(_(finding.hint))
         count = Gtk.Label(label=str(finding.count))
         count.add_css_class(css)
         count.add_css_class('title-4')
@@ -359,8 +359,10 @@ class Doctor(MiAZExtension):
         a value that has none, removal for a value nothing uses."""
         row = Adw.ActionRow()
         row.set_title(code)
-        row.set_subtitle(_('{field}, used by {count} documents').format(
-            field=field, count=count) if count else _('{field}, used by none').format(field=field))
+        row.set_subtitle(ngettext('{field}, used by {count} document',
+                                  '{field}, used by {count} documents',
+                                  count).format(field=field, count=count)
+                         if count else _('{field}, used by none').format(field=field))
         if check == 'unused-codes':
             button = Gtk.Button(label=_('Remove'))
             button.add_css_class('destructive-action')
@@ -510,18 +512,34 @@ class Doctor(MiAZExtension):
             '<b>{keep}</b> stays in the repository.',
             len(others)).format(names=listing,
                                 keep=GLib.markup_escape_text(keep))
+        # A note belongs to one name; deleting that copy would leave it
+        # attached to nothing. Offer to carry the notes over to the kept copy.
+        with_notes = [name for name in others if state['rows'][name][3]]
+        move_notes = None
+        if with_notes:
+            move_notes = Gtk.CheckButton(label=ngettext(
+                'Move the notes of the deleted copy to the kept one',
+                'Move the notes of the deleted copies to the kept one',
+                len(with_notes)))
+            move_notes.set_active(True)
+            self.app.add_widget('doctor-move-notes', move_notes)
         dialog = self.srvdlg.show_confirmation(
             title=ngettext('Delete {count} copy?', 'Delete {count} copies?',
                            len(others)).format(count=len(others)),
-            body=body, confirm_label=_('Delete'))
+            body=body, widget=move_notes, confirm_label=_('Delete'))
         dialog.connect('response', self._on_delete_copies_response,
-                       heading, state, others)
+                       heading, state, others, with_notes, move_notes)
         self.app.add_widget('doctor-delete-dialog', dialog)
         dialog.present(self.app.get_widget('window'))
 
-    def _on_delete_copies_response(self, dialog, response, heading, state, others):
+    def _on_delete_copies_response(self, dialog, response, heading, state, others,
+                                   with_notes=(), move_notes=None):
         if response != 'apply':
             return
+        if with_notes and move_notes is not None and move_notes.get_active():
+            notes = self.app.get_service('notes')
+            for name in with_notes:
+                notes.move_notes(name, state['keep'])
         docs = self.repository.docs
         paths = {os.path.join(docs, name) for name in others}
         actions = self.app.get_service('actions')
@@ -602,7 +620,9 @@ class Doctor(MiAZExtension):
         for item in finding.items[:SHOWN]:
             if isinstance(item, tuple) and len(item) == 3:
                 field, code, count = item
-                lines.append(_('{code} ({field}), {count} documents').format(
+                lines.append(ngettext('{code} ({field}), {count} document',
+                                      '{code} ({field}), {count} documents',
+                                      count).format(
                     code=code, field=field, count=count) if count else
                     _('{code} ({field})').format(code=code, field=field))
             elif isinstance(item, (list, tuple)):

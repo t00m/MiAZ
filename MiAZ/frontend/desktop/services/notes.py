@@ -659,6 +659,14 @@ class MiAZNotes(GObject.GObject):
             self._all_notes.refresh()
         self._refresh_notes_filter()
 
+    def move_notes(self, old_id: str, new_id: str) -> int:
+        """Attach the notes of one document to another. Returns how many moved."""
+        moves = self.store.rename_for_document(old_id, new_id)
+        if self._all_notes is not None:
+            self._all_notes.refresh()
+        self._refresh_notes_filter()
+        return len(moves)
+
     def _on_deleted(self, _util, _filepaths):
         if self._all_notes is not None:
             self._all_notes.refresh()

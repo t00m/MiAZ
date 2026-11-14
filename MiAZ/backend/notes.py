@@ -330,6 +330,10 @@ class NotesStore:
             basename = os.path.basename(note_path)
             new_basename = new_id + basename[len(old_id):]
             new_path = os.path.join(self.data_dir, new_basename)
+            if os.path.exists(new_path):
+                # os.rename would replace it: two notes made in the same second.
+                self.log.error(f"Note not moved, '{new_path}' already exists")
+                continue
             try:
                 os.rename(note_path, new_path)
                 moves.append((note_path, new_path))
