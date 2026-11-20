@@ -32,8 +32,9 @@ from MiAZ.frontend.desktop.widgets.views import MiAZColumnViewConcept
 from MiAZ.frontend.desktop.widgets.views import MiAZColumnViewSuggestion
 
 
-# The last entry of every vocabulary list in the rename dialog: choosing it
+# The first entry of every vocabulary list in the rename dialog: choosing it
 # opens the dialog that adds a value, instead of a "+" button beside the list.
+# First, not last: in a long list the way to add one must not need a scroll.
 NEW_VALUE_ID = '__miaz_new_value__'
 NEW_VALUE_LABELS = {
     'Country': N_('New country…'),
@@ -126,6 +127,9 @@ class MiAZRenameDialog(Gtk.Box):
 
         _install_css()
         self._last_selected = {}
+        # True while a list is being refilled: its selection moves on its own
+        # then, and must not be read as the user choosing "New …".
+        self._populating = False
 
         # Box to be inserted as contents
         self.boxMain = Gtk.ListBox.new()
@@ -209,23 +213,54 @@ class MiAZRenameDialog(Gtk.Box):
         self._on_changed_entry()
 
     def _populate(self, config, dropdown, item_type, any_value=True, none_value=False):
-        """Fill a vocabulary list and end it with its "New …" entry."""
-        self.actions.dropdown_populate(config, dropdown, item_type, any_value, none_value)
-        label = NEW_VALUE_LABELS.get(item_type.__gtype_name__)
-        if label is None:
-            return
-        model = dropdown.get_model().get_model().get_model()
-        model.append(item_type(id=NEW_VALUE_ID, title=_(label)))
+        """Fill a vocabulary list, with its "New …" entry on top.
+
+        The value that was selected stays selected, and the list never ends up
+        on "New …", which would open the add dialog by itself.
+        """
+        previous = self._dropdown_get_id(dropdown) if dropdown.get_selected_item() is not None else None
+        self._populating = True
+        try:
+            self.actions.dropdown_populate(config, dropdown, item_type, any_value, none_value)
+            label = NEW_VALUE_LABELS.get(item_type.__gtype_name__)
+            if label is not None:
+                model = dropdown.get_model().get_model().get_model()
+                model.insert(0, item_type(id=NEW_VALUE_ID, title=_(label)))
+            self._select_id_or_first(dropdown, previous)
+        finally:
+            self._populating = False
+
+    @staticmethod
+    def _select_id_or_first(dropdown, key):
+        """Select `key`, or the first real value when it is not in the list."""
+        first = None
+        for position, item in enumerate(dropdown.get_model()):
+            if item.id == NEW_VALUE_ID:
+                continue
+            if first is None:
+                first = position
+            if key is not None and item.id == key:
+                dropdown.set_selected(position)
+                return
+        dropdown.set_selected(first if first is not None else 0)
 
     def _on_dropdown_selected(self, dropdown, _pspec, item_type, conf_obj):
         """Open the add dialog when "New …" is chosen; remember anything else."""
+        if self._populating:
+            return
         key = item_type.__gtype_name__
         item = dropdown.get_selected_item()
         if item is None or item.id != NEW_VALUE_ID:
-            self._last_selected[key] = dropdown.get_selected()
+            if item is not None:
+                self._last_selected[key] = item.id
             return
         # Never leave "New …" selected: go back to what was there, then ask.
-        dropdown.set_selected(self._last_selected.get(key, 0))
+        self._populating = True
+        try:
+            self._select_id_or_first(dropdown, self._last_selected.get(key))
+        finally:
+            self._populating = False
+        self._on_changed_entry()
         GLib.idle_add(self._open_inline_add, item_type, conf_obj)
 
     def _open_inline_add(self, item_type, conf_obj):
@@ -422,13 +457,7 @@ class MiAZRenameDialog(Gtk.Box):
         return row, dropdown
 
     def _set_suggestion(self, dropdown, suggestion):
-        if suggestion:
-            model = dropdown.get_model()
-            for n, item in enumerate(model):
-                if item.id == suggestion:
-                    dropdown.set_selected(n)
-                    return
-        dropdown.set_selected(0)
+        self._select_id_or_first(dropdown, suggestion or None)
 
     # Suggest metadata from documents sharing the typed concept
     def _collect_metadata_suggestions(self, concept_text):

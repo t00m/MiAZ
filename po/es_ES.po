@@ -8698,3 +8698,11 @@ msgstr "Copiar los nombres de los documentos seleccionados"
 #: MiAZ/frontend/desktop/widgets/mainwindow.py
 msgid "More actions for the selected documents"
 msgstr "Más acciones para los documentos seleccionados"
+
+#: MiAZ/frontend/desktop/widgets/dateentry.py
+msgid "Today"
+msgstr "Hoy"
+
+#: MiAZ/frontend/desktop/widgets/dateentry.py
+msgid "Set today's date"
+msgstr "Poner la fecha de hoy"

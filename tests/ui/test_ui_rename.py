@@ -560,23 +560,53 @@ def test_a_missing_value_says_so_under_its_field(rename_dialog):
             assert not row.has_css_class(css)
 
 
-def test_new_value_is_the_last_entry_and_never_stays_selected(rename_dialog, monkeypatch):
+def test_new_value_is_the_first_entry_and_never_stays_selected(rename_dialog, monkeypatch):
+    """First, so a long list does not need a scroll to add a value."""
     from MiAZ.frontend.desktop.widgets.rename import NEW_VALUE_ID
 
     driver, _dialog, widget = rename_dialog
     dropdown = widget.dpdSentBy
     model = dropdown.get_model()
-    last = model.get_item(model.get_n_items() - 1)
-    assert last.id == NEW_VALUE_ID
+    assert model.get_item(0).id == NEW_VALUE_ID
+    # Opening the dialog never lands on it.
+    assert dropdown.get_selected_item().id != NEW_VALUE_ID
 
     opened = []
     monkeypatch.setattr(widget, '_on_inline_add_value',
                         lambda *args: opened.append(args))
-    before = dropdown.get_selected()
-    dropdown.set_selected(model.get_n_items() - 1)
+    before = dropdown.get_selected_item().id
+    dropdown.set_selected(0)
     driver.pump(0.3)
-    assert dropdown.get_selected() == before
+    assert dropdown.get_selected_item().id == before
     assert opened, 'choosing "New sender…" did not open the add dialog'
+
+
+def test_refilling_a_list_keeps_its_value_and_opens_nothing(rename_dialog, monkeypatch):
+    driver, _dialog, widget = rename_dialog
+    opened = []
+    monkeypatch.setattr(widget, '_on_inline_add_value',
+                        lambda *args: opened.append(args))
+    before = widget.dpdCountry.get_selected_item().id
+    from MiAZ.backend.models import Country
+    widget.update_dropdown(widget.config['Country'], None, Country)
+    driver.pump(0.3)
+    assert widget.dpdCountry.get_selected_item().id == before
+    assert opened == []
+
+
+def test_today_replaces_an_unknown_date(rename_dialog):
+    from datetime import datetime
+
+    driver, _dialog, widget = rename_dialog
+    widget.date_entry.set_text('99991231', validate=True)
+    driver.pump(0.2)
+    # The calendar waits on this month, not on December 9999.
+    assert widget.calendar.get_date().get_year() == datetime.now().year
+
+    widget.date_entry.button_today.emit('clicked')
+    driver.pump(0.2)
+    assert widget.entry_date.get_text() == datetime.now().strftime('%Y%m%d')
+    assert not widget.rowDate.problem_label.get_visible()
 
 
 def test_cancel_and_rename_are_in_the_header_bar(rename_dialog):

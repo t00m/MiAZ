@@ -45,8 +45,16 @@ class MiAZDateEntry(Gtk.Box):
         popover = Gtk.Popover()
         popover.set_child(self.calendar)
         self.button.set_popover(popover)
+        # Back to today in one click. Without it, a date that was not known
+        # (99991231) had to be typed over or reached in a calendar that opened
+        # in December 9999.
+        self.button_today = Gtk.Button(label=_('Today'))
+        self.button_today.set_tooltip_text(_("Set today's date"))
+        self.button_today.set_valign(Gtk.Align.CENTER)
+        self.button_today.connect('clicked', lambda *_a: self.set_today())
         self.append(self.label)
         self.append(self.entry)
+        self.append(self.button_today)
         self.append(self.button)
         self.entry.connect('changed', lambda *_a: self.emit('date-changed'))
         # The date is judged when the user is done with the field, not while
@@ -63,6 +71,11 @@ class MiAZDateEntry(Gtk.Box):
         if validate:
             self.validate()
 
+    def set_today(self):
+        """Put today's date in the field and judge it, as a calendar pick does."""
+        self.entry.set_text(datetime.now().strftime('%Y%m%d'))
+        self.validate()
+
     def is_valid(self) -> bool:
         return date_is_valid(self.entry.get_text())
 
@@ -72,10 +85,13 @@ class MiAZDateEntry(Gtk.Box):
         valid = date_is_valid(sdate)
         if valid:
             adate = datetime.strptime(sdate, '%Y%m%d')
-            self._move_calendar_to(adate)
             if sdate == UNKNOWN_DATE:
+                # The calendar opens on this month, where the real date
+                # usually is, not on December 9999.
+                self._move_calendar_to(datetime.now())
                 self.label.set_markup(f"<i>{_('date not known')}</i>")
             else:
+                self._move_calendar_to(adate)
                 self.label.set_markup(adate.strftime("%A, %B %d %Y"))
         else:
             self.label.set_markup(f"<i>{_('not a date')}</i>")
