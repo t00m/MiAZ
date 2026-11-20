@@ -8664,3 +8664,37 @@ msgstr[1] "{count} campos cambiados · antes"
 #: MiAZ/frontend/desktop/widgets/rename.py
 msgid "No changes · current name"
 msgstr "Sin cambios · nombre actual"
+
+#: MiAZ/frontend/desktop/widgets/workspace.py
+msgid "{review} to review"
+msgid_plural "{review} to review"
+msgstr[0] "{review} por revisar"
+msgstr[1] "{review} por revisar"
+
+#: MiAZ/frontend/desktop/widgets/mainwindow.py
+msgid "Rename…"
+msgstr "Renombrar…"
+
+#: MiAZ/frontend/desktop/widgets/mainwindow.py
+msgid "Copy names"
+msgstr "Copiar nombres"
+
+#: MiAZ/frontend/desktop/widgets/mainwindow.py
+msgid "Move to Trash"
+msgstr "Mover a la papelera"
+
+#: MiAZ/frontend/desktop/widgets/workspace.py
+msgid "Select nothing"
+msgstr "No seleccionar nada"
+
+#: MiAZ/frontend/desktop/widgets/mainwindow.py
+msgid "Open the document in its application"
+msgstr "Abrir el documento en su aplicación"
+
+#: MiAZ/frontend/desktop/widgets/mainwindow.py
+msgid "Copy the names of the selected documents"
+msgstr "Copiar los nombres de los documentos seleccionados"
+
+#: MiAZ/frontend/desktop/widgets/mainwindow.py
+msgid "More actions for the selected documents"
+msgstr "Más acciones para los documentos seleccionados"

@@ -255,66 +255,89 @@ class MiAZMainWindow(Gtk.Box):
         self.app.add_widget('headerbar-button-preview', btn_preview)
         pack(btn_preview)
 
-        # The same four actions as one menu, for a window too narrow to carry
-        # them as buttons. Only one of the two is ever visible.
+        # What acts on the selection lives in a bar under the documents that
+        # appears with the selection, as in Files: the toolbar above keeps to
+        # choosing what is on screen. Built here, placed by the workspace.
+        self._selection_actions = []
+
+        def bar(widget):
+            self._selection_actions.append(widget)
+
+        # The same actions as one menu, for a window too narrow to carry them
+        # as buttons. Only one of the two is ever visible.
         btn_actions = Gtk.MenuButton()
         btn_actions.set_icon_name('view-more-symbolic')
         btn_actions.set_tooltip_text(_('Actions for the selected documents'))
-        btn_actions.add_css_class('flat')
         btn_actions.set_visible(False)
         self.app.add_widget('headerbar-button-actions', btn_actions)
-        pack(btn_actions)
+        bar(btn_actions)
 
         # Per-selection action buttons. Plugins add theirs to this same box,
         # so the Notes button and the rest travel with it.
         hbox = factory.create_box_horizontal(margin=0, spacing=6)
         self.app.add_widget('headerbar-right-box', hbox)
-        pack(hbox)
 
-        # View document button (visible when exactly 1 item selected)
+        # Open (exactly one document)
         btn_view = factory.create_button(
-            icon_name='io.github.t00m.MiAZ-view-document',
-            tooltip=_('View document'),
+            title=_('Open'),
+            tooltip=_('Open the document in its application'),
             callback=actions.document_display_selected,
             css_classes=['flat'])
         btn_view.set_visible(False)
         self.app.add_widget('headerbar-button-view', btn_view)
-        hbox.append(btn_view)
+        bar(btn_view)
 
-        # Rename document button (visible when exactly 1 item selected)
+        # Rename… (exactly one document)
         btn_rename = factory.create_button(
-            icon_name='io.github.t00m.MiAZ-rename',
+            title=_('Rename…'),
             tooltip=_('Rename document'),
             callback=actions.document_rename,
             css_classes=['flat'])
         btn_rename.set_visible(False)
         self.app.add_widget('headerbar-button-rename', btn_rename)
-        hbox.append(btn_rename)
+        bar(btn_rename)
 
-        # Mass rename menu button (visible when 2+ items selected). It uses the
-        # same icon as single rename and its menu lists every mass-rename
-        # function (date, country, group, purpose, concept, sent by, sent to).
+        # Rename… for two or more: the same word, the mass-rename menu.
         btn_massrename = Gtk.MenuButton()
-        btn_massrename.set_icon_name('io.github.t00m.MiAZ-rename')
+        btn_massrename.set_label(_('Rename…'))
         btn_massrename.set_tooltip_text(_('Mass rename documents'))
-        btn_massrename.add_css_class('flat')
         massrename_menu = self.app.get_widget('massrename-menu')
         if massrename_menu is not None:
             btn_massrename.set_menu_model(massrename_menu)
         btn_massrename.set_visible(False)
         self.app.add_widget('headerbar-button-massrename', btn_massrename)
-        hbox.append(btn_massrename)
+        bar(btn_massrename)
 
-        # Delete document button (visible when at least 1 item selected)
+        # Copy names
+        btn_copy = Gtk.Button(label=_('Copy names'))
+        btn_copy.add_css_class('flat')
+        btn_copy.set_action_name('app.copy-document-names')
+        btn_copy.set_tooltip_text(_('Copy the names of the selected documents'))
+        self.app.add_widget('selection-button-copy-names', btn_copy)
+        bar(btn_copy)
+
+        bar(hbox)
+
+        # Everything else the right-click menu offers, plugins included.
+        btn_more = Gtk.MenuButton()
+        btn_more.set_label(_('More'))
+        btn_more.set_always_show_arrow(True)
+        btn_more.set_tooltip_text(_('More actions for the selected documents'))
+        menu_selection = self.app.get_widget('workspace-menu-selection')
+        if menu_selection is not None:
+            btn_more.set_menu_model(menu_selection)
+        self.app.add_widget('selection-button-more', btn_more)
+        bar(btn_more)
+
+        # Move to Trash: the only red in the bar, and it says what it does.
         btn_delete = factory.create_button(
-            icon_name='io.github.t00m.MiAZ-edit-delete-symbolic',
+            title=_('Move to Trash'),
             tooltip=_('Delete documents'),
             callback=actions.document_delete)
         btn_delete.add_css_class('destructive-action')
         btn_delete.add_css_class('flat')
         btn_delete.set_visible(False)
         self.app.add_widget('headerbar-button-delete', btn_delete)
-        hbox.append(btn_delete)
 
     def _on_narrow_changed(self, *args):
         """Strip the header bar down to what fits when the window is narrow.
@@ -338,6 +361,7 @@ class MiAZMainWindow(Gtk.Box):
         workspace = self.app.get_widget('workspace')
         if workspace is not None:
             workspace.update_review_button()
+            workspace.set_view_labels(not narrow)
 
         # The page switcher is the widest thing in the header bar. It is taken
         # out by dropping the title widget rather than by hiding the switcher,
@@ -470,6 +494,16 @@ class MiAZMainWindow(Gtk.Box):
                 continue
             headerbar.remove(widget)
             center.append(widget)
+        # The selection actions go in the bar under the documents.
+        selection_center = self.app.get_widget('workspace-selection-center')
+        selection_end = self.app.get_widget('workspace-selection-end')
+        if selection_center is not None:
+            for widget in getattr(self, '_selection_actions', []):
+                if widget.get_parent() is None:
+                    selection_center.append(widget)
+        btn_delete = self.app.get_widget('headerbar-button-delete')
+        if selection_end is not None and btn_delete is not None and btn_delete.get_parent() is None:
+            selection_end.append(btn_delete)
         # Review goes next to the view buttons: it chooses which documents
         # are on screen, and that is what the left of the toolbar is for.
         start = self.app.get_widget('workspace-toolbar-start')
@@ -554,6 +588,9 @@ class MiAZMainWindow(Gtk.Box):
             popover = btn_workspace_menu.get_popover()
             if popover is not None:
                 popover.set_menu_model(new_main_menu)
+        btn_more = self.app.get_widget('selection-button-more')
+        if btn_more is not None:
+            btn_more.set_menu_model(new_main_menu)
 
         self.app.remove_widgets_with_prefix('workspace-menu-plugins-')
 
@@ -614,15 +651,29 @@ class MiAZMainWindow(Gtk.Box):
         selected = getattr(self, '_selected_count', 0)
         narrow = self.get_property('narrow')
         wide = not narrow
+        bar = self.app.get_widget('workspace-selection-bar')
+        if bar is not None:
+            bar.set_revealed(selected >= 1)
+        label = self.app.get_widget('workspace-selection-label')
+        if label is not None:
+            label.set_text(ngettext('{count} selected', '{count} selected',
+                                    selected).format(count=f'{selected:n}'))
         for key, visible in (
             ('headerbar-button-view', selected == 1),
             ('headerbar-button-rename', selected == 1),
             ('headerbar-button-massrename', selected > 1),
+            ('selection-button-copy-names', selected >= 1),
+            ('selection-button-more', selected >= 1),
             ('headerbar-button-delete', selected >= 1),
         ):
             button = self.app.get_widget(key)
             if button is not None:
                 button.set_visible(wide and visible)
+        # Move to Trash stays even when narrow: it is the one action that
+        # must never be a guess inside a menu.
+        btn_delete = self.app.get_widget('headerbar-button-delete')
+        if btn_delete is not None:
+            btn_delete.set_visible(selected >= 1)
         btn_actions = self.app.get_widget('headerbar-button-actions')
         if btn_actions is not None:
             btn_actions.set_visible(narrow and selected >= 1)

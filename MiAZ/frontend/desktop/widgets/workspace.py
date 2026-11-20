@@ -7,6 +7,7 @@ import os
 from collections import namedtuple
 from datetime import datetime
 from gettext import gettext as _
+from gettext import ngettext
 
 # Minimal object for removing a store item by id (MiAZColumnView matches on .id).
 _ItemRef = namedtuple('_ItemRef', ['id'])
@@ -776,6 +777,7 @@ class MiAZWorkspace(Gtk.Box):
         self._view_toolbar = self.app.add_widget('workspace-toolbar', self._setup_view_toolbar())
         page_content.append(self._view_toolbar)
         page_content.append(self._content_stack)
+        page_content.append(self._setup_selection_bar())
         documents_page = self._stack.add_titled(page_content, 'workspace-default', _('Documents'))
         documents_page.set_icon_name('io.github.t00m.MiAZ')
         self._setup_drop_target(page_content)
@@ -905,6 +907,44 @@ class MiAZWorkspace(Gtk.Box):
         self.app.add_widget('workspace-toolbar-end', end)
         return bar
 
+    def _setup_selection_bar(self):
+        """The bar under the documents that acts on the selection.
+
+        Hidden until something is selected, so the toolbar above only has to
+        say what is on screen. The main window fills it with its buttons
+        (Open, Rename…, Copy names, More, Move to Trash), and plugin buttons
+        arrive through 'headerbar-right-box', which sits in the middle.
+        """
+        bar = Gtk.ActionBar()
+        bar.set_revealed(False)
+        start = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+        clear = Gtk.Button(label=_('Clear'))
+        clear.set_tooltip_text(_('Select nothing'))
+        clear.add_css_class('flat')
+        clear.connect('clicked', self._on_select_none)
+        start.append(clear)
+        label = Gtk.Label()
+        label.add_css_class('heading')
+        start.append(label)
+        bar.pack_start(start)
+        center = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+        bar.set_center_widget(center)
+        end = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+        bar.pack_end(end)
+        self.app.add_widget('workspace-selection-bar', bar)
+        self.app.add_widget('workspace-selection-clear', clear)
+        self.app.add_widget('workspace-selection-label', label)
+        self.app.add_widget('workspace-selection-center', center)
+        self.app.add_widget('workspace-selection-end', end)
+        return bar
+
+    def set_view_labels(self, show):
+        """Words next to the view icons when there is room, icons alone when not."""
+        for name, button in self._view_buttons.items():
+            content = button.get_child()
+            if isinstance(content, Adw.ButtonContent):
+                content.set_label(button.miaz_label if show else '')
+
     def _setup_columns_menu(self):
         """The View menu: which columns the document table shows.
 
@@ -1033,7 +1073,8 @@ class MiAZWorkspace(Gtk.Box):
             if remote and name in self._REMOTE_DISABLED_VIEWS:
                 continue
             button = Gtk.ToggleButton()
-            button.set_icon_name(icon_name)
+            button.set_child(Adw.ButtonContent(icon_name=icon_name, label=label))
+            button.miaz_label = label
             button.set_tooltip_text(label)
             if first is None:
                 first = button
@@ -1239,6 +1280,10 @@ class MiAZWorkspace(Gtk.Box):
             " background-image: image(alpha(currentColor, 0.08));"
             " outline: 2px dashed alpha(currentColor, 0.45);"
             " outline-offset: -4px; }"
+            # The Review toggle: amber, as work waiting, not red as an error.
+            " button.miaz-review { background-color: alpha(#e5a50a, 0.22);"
+            " color: #9c6e03; }"
+            " button.miaz-review:checked { background-color: alpha(#e5a50a, 0.42); }"
         )
         provider = Gtk.CssProvider()
         provider.load_from_data(css.encode('utf-8'))
@@ -1524,7 +1569,7 @@ class MiAZWorkspace(Gtk.Box):
         if togglebutton is None:
             return
         review = getattr(self, '_review_count', 0)
-        full = _("Review ({review})").format(review=review)
+        full = ngettext('{review} to review', '{review} to review', review).format(review=review)
         mainwindow = self.app.get_widget('mainwindow')
         narrow = mainwindow is not None and mainwindow.get_property('narrow')
         togglebutton.set_label(str(review) if narrow else full)
@@ -1681,11 +1726,13 @@ class MiAZWorkspace(Gtk.Box):
         togglebutton = self.app.get_widget('workspace-togglebutton-pending-docs')
         self._review_count = review
         self.update_review_button()
+        # Amber, not red: documents waiting for a field are work to do, not
+        # something broken.
         if show_pending:
-            togglebutton.add_css_class('destructive-action')
+            togglebutton.add_css_class('miaz-review')
             togglebutton.remove_css_class('flat')
         else:
-            togglebutton.remove_css_class('destructive-action')
+            togglebutton.remove_css_class('miaz-review')
             togglebutton.add_css_class('flat')
         if show_pending != self._was_pending:
             if show_pending:

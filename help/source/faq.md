@@ -32,7 +32,8 @@ switch in **Settings**. [Create and switch repositories](howto-repositories.md)
 
 It goes to the Trash of your desktop, so you can restore it from there. On a
 drive without a Trash, MiAZ asks before deleting it for good. Select documents
-and press <kbd>Delete</kbd>, or use `miaz delete`.
+and press **Move to Trash** in the bar under the list, or <kbd>Delete</kbd>, or
+use `miaz delete`.
 [Command line](reference-command-line.md#delete)
 
 ## Why is a document in the Review list? {#why-review}

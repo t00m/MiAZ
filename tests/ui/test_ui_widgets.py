@@ -383,7 +383,8 @@ def test_narrow_collapses_the_headerbar(clean_view):
         assert headerbar.get_show_start_title_buttons() is False
         # The four buttons become one menu holding the same actions.
         assert _visible_widget(clean_view, 'headerbar-button-rename') is False
-        assert _visible_widget(clean_view, 'headerbar-button-delete') is False
+        # Move to Trash stays a button: it is never hidden inside a menu.
+        assert _visible_widget(clean_view, 'headerbar-button-delete') is True
         actions = clean_view.widget('headerbar-button-actions')
         assert actions.get_visible() is True
         assert actions.get_menu_model().get_n_items() == 3
@@ -795,20 +796,43 @@ def _in_box(box, widget):
 
 
 def test_document_actions_live_on_the_workspace_toolbar(clean_view):
-    """What acts on documents belongs with the documents.
-
-    The buttons were in the header bar, away from the list they act on, and
-    they were most of what stopped the window fitting a narrow screen.
-    """
+    """Add and Preview sit on the toolbar above the documents."""
     center = clean_view.widget('workspace-toolbar-center')
     assert center is not None
-    for key in ('headerbar-button-add', 'headerbar-button-preview',
-                'headerbar-button-actions', 'headerbar-right-box'):
+    for key in ('headerbar-button-add', 'headerbar-button-preview'):
         widget = clean_view.widget(key)
         assert widget is not None, key
         assert _in_box(center, widget), f'{key} should sit on the workspace toolbar'
-    # Plugins add their buttons to this box, so they travel with it.
-    assert clean_view.widget('headerbar-right-box').get_parent() is center
+
+
+def test_selection_actions_live_in_a_bar_that_comes_with_the_selection(clean_view):
+    """Open, Rename…, Copy names, More and Move to Trash are under the list.
+
+    Plugins add their buttons to 'headerbar-right-box', so it travels with them.
+    """
+    bar = clean_view.widget('workspace-selection-bar')
+    center = clean_view.widget('workspace-selection-center')
+    for key in ('headerbar-button-view', 'headerbar-button-rename',
+                'headerbar-button-massrename', 'selection-button-copy-names',
+                'selection-button-more', 'headerbar-button-actions',
+                'headerbar-right-box'):
+        assert _in_box(center, clean_view.widget(key)), key
+    assert _in_box(clean_view.widget('workspace-selection-end'),
+                   clean_view.widget('headerbar-button-delete'))
+
+    clean_view.workspace.view.get_selection().unselect_all()
+    clean_view.pump(0.3)
+    assert bar.get_revealed() is False
+
+    clean_view.select_documents('20260612-ES-FIN-BANKX-INV-mortgage-JOHNDOE.pdf')
+    clean_view.pump(0.3)
+    assert bar.get_revealed() is True
+    assert clean_view.widget('workspace-selection-label').get_text() == '1 selected'
+    assert clean_view.widget('headerbar-button-rename').get_visible() is True
+
+    clean_view.widget('workspace-selection-clear').emit('clicked')
+    clean_view.pump(0.3)
+    assert bar.get_revealed() is False
 
 
 def test_toolbar_end_follows_the_view(clean_view):

@@ -41,8 +41,11 @@ A new document usually needs a better name. Select it and press
 <kbd>F2</kbd> to open the rename dialog.
 
 Fill in the seven fields, or use **Suggest > From this document** to let MiAZ read the date, country,
-sender and recipient from the document itself. Press **Preview** to check the
-new name, then **Rename**.
+sender and recipient from the document itself. The line at the top of the
+dialog shows the new name as you go. Press **Rename** when it is right.
+
+When documents are selected, a bar under the list offers what you can do with
+them: **Open**, **Rename…**, **Copy names**, **More** and **Move to Trash**.
 
 !!! tip
     Reuse the same Concept for documents that belong together, such as every
