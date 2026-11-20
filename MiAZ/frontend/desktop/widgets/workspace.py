@@ -918,6 +918,7 @@ class MiAZWorkspace(Gtk.Box):
         sits in the middle.
         """
         bar = Gtk.ActionBar()
+        bar.add_css_class('miaz-selection-bar')
         start = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
         clear = Gtk.Button(label=_('Clear'))
         clear.set_tooltip_text(_('Select nothing'))
@@ -1296,6 +1297,11 @@ class MiAZWorkspace(Gtk.Box):
             " button.miaz-review { background-color: alpha(#e5a50a, 0.22);"
             " color: #9c6e03; }"
             " button.miaz-review:checked { background-color: alpha(#e5a50a, 0.42); }"
+            # The bar under the documents sits flush with the list: no line
+            # on top of it. Adwaita draws that line as a border on some
+            # versions and as an inset shadow on others, so both go.
+            " actionbar.miaz-selection-bar > revealer > box {"
+            " border-top: none; box-shadow: none; }"
         )
         provider = Gtk.CssProvider()
         provider.load_from_data(css.encode('utf-8'))
