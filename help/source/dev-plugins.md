@@ -116,6 +116,21 @@ when the plugin is turned off, so `do_deactivate` has nothing to undo for them:
   `workspace.show_stack_page('workspace-browser')`, then
   `app.get_widget('workspace-browser').show_page('<PluginName>')`
 
+## Dialogs {#dialogs}
+
+Use the `dialogs` service so a plugin dialog looks like the rest of MiAZ:
+
+- A form or a view: `show_action(title, body, widget, callback)` (Cancel and
+  Apply) or `show_noop(...)` (closes from the header bar). Both return a
+  `MiAZFormDialog` with its actions in the header bar. `add_header_widget()`
+  puts a tool such as **New** there. `callback(dialog, response, data)` is
+  called on every way out, Escape included.
+- A message: `show_info`, `show_error`, `show_warning`, `show_question`.
+- Before deleting something: `show_confirmation`, the only dialog with a red
+  button.
+
+Do not colour Cancel, and do not tint a whole dialog.
+
 ## Following renames {#renames}
 
 A plugin that stores something per document name follows renames through the
