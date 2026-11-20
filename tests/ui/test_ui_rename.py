@@ -627,3 +627,23 @@ def test_cancel_and_rename_are_in_the_header_bar(rename_dialog):
             nxt = nxt.get_next_sibling()
     assert 'Cancel renaming' in labels and 'Rename' in labels, labels
     assert not dialog._action_bar.get_revealed()
+
+
+def test_a_change_is_tinted_at_once_over_the_whole_field(rename_dialog):
+    """The tint follows the change that made it, not the one before.
+
+    With set_markup the label drew the previous call's colour ranges over the
+    new text: one letter tinted, and the right field only after the next edit.
+    """
+    from gi.repository import Pango
+
+    driver, _dialog, widget = rename_dialog
+    widget.entry_concept.set_text('SOMETHING_ELSE')
+    driver.pump(0.2)
+    text = widget.lblFilenameNew.get_text()
+    start = text.encode('utf-8').index(b'SOMETHING_ELSE')
+    end = start + len(b'SOMETHING_ELSE')
+    ranges = [(a.start_index, a.end_index)
+              for a in widget.lblFilenameNew.get_attributes().get_attributes()
+              if a.klass.type == Pango.AttrType.BACKGROUND]
+    assert (start, end) in ranges, ranges

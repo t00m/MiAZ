@@ -436,6 +436,19 @@ class MiAZRenameDialog(Gtk.Box):
         self.boxMain.append(row)
         return row
 
+    def _set_filename_line(self, markup):
+        """Show the filename line: plain text plus colour ranges, set apart.
+
+        set_markup on this label drew the colour ranges of the previous call
+        over the new text, so a changed field was only tinted one change
+        later. Parsing the markup here and handing the label its text and its
+        attributes separately renders each update as it is.
+        """
+        _ok, attributes, text, _accel = Pango.parse_markup(markup, -1, '\0')
+        self.lblFilenameNew.set_attributes(None)
+        self.lblFilenameNew.set_text(text)
+        self.lblFilenameNew.set_attributes(attributes)
+
     @staticmethod
     def _show_problem(row, message):
         """Show `message` under the field, or hide the line when it is None."""
@@ -1038,7 +1051,7 @@ class MiAZRenameDialog(Gtk.Box):
             original = getattr(self, '_original_fields', fields)
             # Markup built from escaped values: '&', '<' and '>' are common in
             # AI-suggested values and would break a plain set_markup.
-            self.lblFilenameNew.set_markup(
+            self._set_filename_line(
                 filename_line_markup(fields, original, problems, aextension))
             self.lblFilenameNew.set_tooltip_text(self.result)
             count = changed_fields(fields, original)

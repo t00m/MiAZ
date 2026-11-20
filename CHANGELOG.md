@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **A changed field is tinted as soon as it changes.** The filename line in the rename dialog drew the colour ranges of the previous update over the new text, so a change showed one wrong letter tinted and the right field only after the next edit. The line now gets its text and its colour ranges set separately (`_set_filename_line`).
+
 ### Changed
 
 - **The rename dialog names both lines and fits its content.** The top shows the new filename followed by "(new name)" and, under it, the current filename followed by "(current name, N fields changed)". The dialog opens at the height of its fields instead of a fixed 700 px with empty space at the bottom.
