@@ -247,17 +247,15 @@ def test_the_menu_entries_are_actually_usable(clean_view):
         clean_view.pump(0.3)
 
 
-def test_cancel_moved_to_the_bottom_left(clean_view):
-    """Cancel is a dismissal, so it belongs with the responses at the bottom,
-    on the left, not in the header."""
+def test_cancel_is_on_the_left_of_the_header(clean_view):
+    """Cancel is a dismissal: on the left of the header bar, Rename on the
+    right, as in every MiAZ dialog that asks for something."""
     dialog = open_rename(clean_view)
     try:
         header = [w.get_tooltip_text() for w in walk(dialog.headerbar)
                   if isinstance(w, Gtk.Button)]
-        assert 'Cancel renaming' not in header, header
-        bottom = [w.get_tooltip_text() for w in walk(dialog._action_bar)
-                  if isinstance(w, Gtk.Button)]
-        assert 'Cancel renaming' in bottom, bottom
+        assert 'Cancel renaming' in header, header
+        assert not dialog._action_bar.get_revealed()
     finally:
         dialog.emit('response', 'cancel')
         clean_view.pump(0.3)

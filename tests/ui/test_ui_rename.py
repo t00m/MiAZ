@@ -5,6 +5,8 @@
 import os
 import pytest
 
+from MiAZ.frontend.desktop.widgets.configview import MiAZCountries
+
 from gi.repository import GLib
 from gi.repository import Gtk
 
@@ -272,10 +274,15 @@ def test_a_half_typed_date_does_not_become_a_real_one(rename_dialog):
 # 4.9: the manage button next to a restricted field
 # ---------------------------------------------------------------------------
 
-def open_manage(driver, widget, button):
-    """Click a field's manage button and return the window it opens."""
+def open_manage(driver, widget, view):
+    """Open a vocabulary's manage window and return it.
+
+    The rename dialog no longer has a manage button per field: "New …" at the
+    end of each list adds a value, and the vocabularies are managed in the
+    repository settings. The service call is what this test is about.
+    """
     driver.app.add_widget('dialog-manage-resource', None)
-    button.emit('clicked')
+    driver.service('actions').manage_resource(widget.dpdCountry, view)
     driver.wait_until(
         lambda: driver.widget('dialog-manage-resource') is not None,
         message='the manage window')
@@ -294,7 +301,7 @@ def test_the_manage_window_is_populated_every_time(rename_dialog):
     driver, _dialog, widget = rename_dialog
 
     for attempt in ('first', 'second'):
-        window = open_manage(driver, widget, widget.btnCountry)
+        window = open_manage(driver, widget, MiAZCountries)
         # The window holds the configuration view: it must have rows both times.
         views = [child for child in _walk(window) if hasattr(child, 'get_config_for')]
         assert views, f'{attempt} opening has no configuration view'
@@ -513,3 +520,77 @@ def test_closing_the_dialog_cancels_the_pending_popover_popdown(clean_view):
     clean_view.pump(0.5)
 
     assert fired == [], 'the popdown ran after the dialog was closed'
+
+
+# ---------------------------------------------------------------------------
+# Concept 6: the filename line, problem notes and "New …" in each list.
+# ---------------------------------------------------------------------------
+
+def test_the_filename_line_marks_what_changed(rename_dialog):
+    driver, _dialog, widget = rename_dialog
+    driver.pump(0.2)
+    # The test document's concept is lower case and a rename writes it in
+    # upper case, so the dialog already counts that one change.
+    widget.entry_concept.set_text(widget.util.get_fields(DOCUMENT)[5])
+    driver.pump(0.2)
+    baseline = widget.lblChanges.get_text()
+
+    widget.entry_concept.set_text('somethingelse')
+    widget.date_entry.entry.set_text('20200101')
+    driver.pump(0.2)
+    assert widget.lblChanges.get_text() != baseline
+    assert '2 fields changed' in widget.lblChanges.get_text()
+    assert 'SOMETHINGELSE' in widget.lblFilenameNew.get_text()
+    assert DOCUMENT.endswith(widget.lblFilenameCur.get_text().split('/')[-1])
+
+
+def test_a_missing_value_says_so_under_its_field(rename_dialog):
+    driver, _dialog, widget = rename_dialog
+    widget.entry_concept.set_text('')
+    driver.pump(0.2)
+    assert widget.rowConcept.problem_label.get_visible()
+    assert widget.rowConcept.problem_label.get_text()
+
+    widget.entry_concept.set_text('back')
+    driver.pump(0.2)
+    assert not widget.rowConcept.problem_label.get_visible()
+    # The rows are no longer painted as a whole.
+    for row in (widget.rowCountry, widget.rowConcept, widget.rowSentTo):
+        for css in ('success', 'error', 'warning'):
+            assert not row.has_css_class(css)
+
+
+def test_new_value_is_the_last_entry_and_never_stays_selected(rename_dialog, monkeypatch):
+    from MiAZ.frontend.desktop.widgets.rename import NEW_VALUE_ID
+
+    driver, _dialog, widget = rename_dialog
+    dropdown = widget.dpdSentBy
+    model = dropdown.get_model()
+    last = model.get_item(model.get_n_items() - 1)
+    assert last.id == NEW_VALUE_ID
+
+    opened = []
+    monkeypatch.setattr(widget, '_on_inline_add_value',
+                        lambda *args: opened.append(args))
+    before = dropdown.get_selected()
+    dropdown.set_selected(model.get_n_items() - 1)
+    driver.pump(0.3)
+    assert dropdown.get_selected() == before
+    assert opened, 'choosing "New sender…" did not open the add dialog'
+
+
+def test_cancel_and_rename_are_in_the_header_bar(rename_dialog):
+    driver, dialog, _widget = rename_dialog
+    labels = []
+    child = dialog.headerbar
+    stack = [child]
+    while stack:
+        widget = stack.pop()
+        if isinstance(widget, Gtk.Button):
+            labels.append(widget.get_label() or widget.get_tooltip_text() or '')
+        nxt = widget.get_first_child()
+        while nxt is not None:
+            stack.append(nxt)
+            nxt = nxt.get_next_sibling()
+    assert 'Cancel renaming' in labels and 'Rename' in labels, labels
+    assert not dialog._action_bar.get_revealed()

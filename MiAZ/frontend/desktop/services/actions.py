@@ -546,14 +546,14 @@ class MiAZActions(GObject.GObject):
         dialog.connect('closed', lambda *_a: window.set_sensitive(True))
         self.app.add_widget('dialog-rename', dialog)
 
-        # "Cancel" lives on the left of the action bar. Neutral: cancelling
-        # loses nothing that was saved, and red is kept for what does.
+        # "Cancel" on the left of the header bar, Rename on the right. Neutral:
+        # cancelling loses nothing that was saved, and red is kept for what does.
         btn_cancel = self.factory.create_button(
             title=_('Cancel'),
             tooltip=_('Cancel renaming'),
         )
         btn_cancel.connect('clicked', lambda *_a: dialog.emit('response', 'cancel'))
-        dialog.pack_action_start(btn_cancel)
+        dialog.pack_header_start(btn_cancel)
 
         # One button for everything that proposes field values, in sections so
         # a local guess reads differently from one sent to a model.
@@ -598,7 +598,7 @@ class MiAZActions(GObject.GObject):
                 rename_widget.stack.get_visible_child_name() == 'fields')
         rename_widget.stack.connect('notify::visible-child', _suggest_visible)
         _suggest_visible()
-        dialog.pack_action_end(btn_preview)
+        dialog.pack_header_end(btn_preview)
 
         def _update_suggest_sensitive(*_a):
             # The menu button stays usable: a plugin entry may not need a

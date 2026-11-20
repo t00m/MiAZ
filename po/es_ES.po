@@ -8618,3 +8618,49 @@ msgid "{count} selected"
 msgid_plural "{count} selected"
 msgstr[0] "{count} seleccionado"
 msgstr[1] "{count} seleccionados"
+
+#: MiAZ/frontend/desktop/widgets/rename.py
+msgid "New country…"
+msgstr "Nuevo país…"
+
+#: MiAZ/frontend/desktop/widgets/rename.py
+msgid "New group…"
+msgstr "Nuevo grupo…"
+
+#: MiAZ/frontend/desktop/widgets/rename.py
+msgid "New sender…"
+msgstr "Nuevo remitente…"
+
+#: MiAZ/frontend/desktop/widgets/rename.py
+msgid "New purpose…"
+msgstr "Nuevo propósito…"
+
+#: MiAZ/frontend/desktop/widgets/rename.py
+msgid "New recipient…"
+msgstr "Nuevo destinatario…"
+
+#: MiAZ/frontend/desktop/widgets/rename.py
+msgid "Type the date as YYYYMMDD, or pick it in the calendar."
+msgstr "Escribe la fecha como AAAAMMDD, o elígela en el calendario."
+
+#: MiAZ/frontend/desktop/widgets/rename.py
+msgid "Choose one from the list, or add a new one. Rename waits for it."
+msgstr "Elige uno de la lista, o añade uno nuevo. Renombrar espera a que lo hagas."
+
+#: MiAZ/frontend/desktop/widgets/rename.py
+msgid "Not set. The document will wait in Review until it is."
+msgstr "Sin valor. El documento esperará en Revisar hasta que lo tenga."
+
+#: MiAZ/frontend/desktop/widgets/rename.py
+msgid "Type a few words that say what the document is."
+msgstr "Escribe unas palabras que digan qué es el documento."
+
+#: MiAZ/frontend/desktop/widgets/rename.py
+msgid "{count} field changed · was"
+msgid_plural "{count} fields changed · was"
+msgstr[0] "{count} campo cambiado · antes"
+msgstr[1] "{count} campos cambiados · antes"
+
+#: MiAZ/frontend/desktop/widgets/rename.py
+msgid "No changes · current name"
+msgstr "Sin cambios · nombre actual"

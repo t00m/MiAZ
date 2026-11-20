@@ -11,9 +11,18 @@ Summary: Rename a single document with the rename dialog, and let MiAZ detect fi
 # Rename a document
 
 1. Select the document and press <kbd>F2</kbd>.
-2. Fill in or correct the seven fields.
-3. Press **Preview** to see the new name.
-4. Press **Rename**.
+2. Fill in or correct the seven fields. The line at the top shows the new name
+   as you go: a field you changed is tinted blue, a field that still needs a
+   value is tinted amber and says why under its row.
+3. Optionally press **Preview** to see the document's first page.
+4. Press **Rename**, or <kbd>Ctrl</kbd>+<kbd>Enter</kbd>.
+
+## Add a value that is not in the list {#new-value}
+
+Each list ends with **New country…**, **New group…**, **New sender…**,
+**New purpose…** or **New recipient…**. Choose it, type the code and its
+description, and the new value is selected. To edit or remove values, use
+[Repository settings](reference-repository-settings.md).
 
 ## Let MiAZ detect fields {#detect}
 

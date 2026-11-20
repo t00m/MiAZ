@@ -10,6 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **The rename dialog puts the filename first.** The new name is one line at the top, its segments tinted blue where a field changed and amber where one still needs a value, with the count of changes and the current name beneath. It replaced a "Current filename" row in red and a "New filename" row in green. Each field is a plain row with one control: the "+" and manage buttons are gone, and every list ends with **New country…**, **New sender…** and so on, which opens the add dialog. A field that needs attention says why under its name instead of colouring the whole row. Cancel, Preview, Suggest and Rename are all in the header bar, and the extension closes the filename line instead of taking a row.
+
 - **Dialogs share one look, and Cancel is no longer red.** Forms and views (`show_action`, `show_noop`) are a new `MiAZFormDialog` (`services/dialogs.py`): title and actions in a header bar, Cancel on the left, the action on the right in the accent colour, content below; a view closes from the header bar. It keeps the slice of the `Adw.AlertDialog` API the callers use, and like it answers `response` on every way out. Messages and confirmations stay `Adw.AlertDialog`. Cancel and No were drawn as destructive in every form and in the rename dialog; red is now kept for what deletes or loses something. Dialogs are no longer tinted green, yellow or red as a whole, and a lone Close is neutral. The Contacts tools (New, Import, Export) moved into its header bar.
 
 - **The sidebar counter says what it counts.** `1 / 1291 / 1322` became "1,291 of 1,322 documents", with "1 selected" below when there is a selection (`document_count_text` in `widgets/mainwindow.py`).

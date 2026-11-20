@@ -5,6 +5,13 @@
 
 import os
 from gettext import gettext as _
+from gettext import ngettext
+
+
+def N_(message):
+    """Mark a string for translation without translating it yet."""
+    return message
+
 
 from gi.repository import Adw
 from gi.repository import Gdk
@@ -20,10 +27,72 @@ from MiAZ.backend.tasks import run_in_background
 from MiAZ.backend.util import UNKNOWN_DATE, date_is_valid, humanize_value
 from MiAZ.backend.models import MiAZItem, Group, Country, Purpose, Concept, SentBy, SentTo
 from MiAZ.frontend.desktop.services.dialogs import MiAZDialogAdd
-from MiAZ.frontend.desktop.widgets.configview import MiAZCountries, MiAZGroups, MiAZPurposes, MiAZPeopleSentBy, MiAZPeopleSentTo
 from MiAZ.frontend.desktop.widgets.dateentry import MiAZDateEntry
 from MiAZ.frontend.desktop.widgets.views import MiAZColumnViewConcept
 from MiAZ.frontend.desktop.widgets.views import MiAZColumnViewSuggestion
+
+
+# The last entry of every vocabulary list in the rename dialog: choosing it
+# opens the dialog that adds a value, instead of a "+" button beside the list.
+NEW_VALUE_ID = '__miaz_new_value__'
+NEW_VALUE_LABELS = {
+    'Country': N_('New country…'),
+    'Group': N_('New group…'),
+    'SentBy': N_('New sender…'),
+    'Purpose': N_('New purpose…'),
+    'SentTo': N_('New recipient…'),
+}
+
+# Highlights in the filename line: a field that changed, and a field whose
+# value is not usable yet. Translucent, so they read on light and dark themes.
+SEGMENT_CHANGED = 'background="#3584e4" bgalpha="22%"'
+SEGMENT_PROBLEM = 'background="#e5a50a" bgalpha="35%"'
+
+_CSS_INSTALLED = False
+
+
+def _install_css():
+    """The rename dialog's own styles, installed once per process."""
+    global _CSS_INSTALLED
+    if _CSS_INSTALLED:
+        return
+    display = Gdk.Display.get_default()
+    if display is None:
+        return
+    provider = Gtk.CssProvider()
+    provider.load_from_string(
+        '.miaz-filename-line { font-size: 1.15em; padding: 6px 0; }'
+        '.miaz-field-problem { font-size: 0.85em; }')
+    Gtk.StyleContext.add_provider_for_display(
+        display, provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+    _CSS_INSTALLED = True
+
+
+def filename_line_markup(fields, original, problems, extension):
+    """Pango markup for the new filename, one segment per field.
+
+    `fields` are the seven new values, `original` the seven values of the
+    current name, `problems` seven booleans. A changed field is tinted in the
+    accent colour and a field with a problem in amber, so the line says at a
+    glance what the rename will do and what is still missing.
+    """
+    parts = []
+    for index, value in enumerate(fields):
+        text = GLib.markup_escape_text(value or '?')
+        if problems[index]:
+            parts.append(f'<span {SEGMENT_PROBLEM}>{text}</span>')
+        elif value != original[index]:
+            parts.append(f'<span {SEGMENT_CHANGED}>{text}</span>')
+        else:
+            parts.append(text)
+    separator = '<span alpha="55%">-</span>'
+    tail = f'<span alpha="55%">.{GLib.markup_escape_text(extension)}</span>' if extension else ''
+    return separator.join(parts) + tail
+
+
+def changed_fields(fields, original) -> int:
+    """How many of the seven fields differ from the current name."""
+    return sum(1 for new, old in zip(fields, original) if new != old)
 
 
 class MiAZRenameDialog(Gtk.Box):
@@ -55,9 +124,14 @@ class MiAZRenameDialog(Gtk.Box):
         self._cfg_purpose = self.app.get_config('Purpose')
         self._cfg_sentto = self.app.get_config('SentTo')
 
+        _install_css()
+        self._last_selected = {}
+
         # Box to be inserted as contents
         self.boxMain = Gtk.ListBox.new()
-        self.boxMain.set_vexpand(True)
+        self.boxMain.set_selection_mode(Gtk.SelectionMode.NONE)
+        self.boxMain.add_css_class('boxed-list')
+        self.boxMain.set_valign(Gtk.Align.START)
         self.boxMain.set_hexpand(True)
 
         # Filename format: {timestamp}-{country}-{group}-{sentby}-{purpose}-{concept}-{sentto}.{extension}
@@ -68,14 +142,23 @@ class MiAZRenameDialog(Gtk.Box):
         self.__create_field_5_purpose() # Field 5. Purpose
         self.__create_field_6_concept() # Field 6. Concept
         self.__create_field_7_sentto() # Field 7. Sent to
-        self.__create_field_8_extension() # Field 8. Extension
+        # The extension is not a field you choose: it closes the filename line.
+        self.lblExt = Gtk.Label()
 
-        frmMain = Gtk.Frame()
-        frmMain.set_margin_top(margin=6)
-        frmMain.set_margin_end(margin=6)
-        frmMain.set_margin_bottom(margin=6)
-        frmMain.set_margin_start(margin=6)
-        frmMain.set_child(self.boxMain)
+        frmMain = Gtk.ScrolledWindow()
+        frmMain.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        frmMain.set_vexpand(True)
+        fields_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        fields_box.set_margin_top(6)
+        fields_box.set_margin_bottom(12)
+        fields_box.set_margin_start(12)
+        fields_box.set_margin_end(12)
+        fields_box.append(self.boxMain)
+        frmMain.set_child(fields_box)
+
+        # The new filename is what the dialog produces, so it comes first and
+        # stays visible whatever tab is open.
+        self.__create_filename_header()
 
         # The fields are the first page of a view stack. Plugins contribute the
         # rest through the 'document-tabs' registry; with none registered the
@@ -93,10 +176,6 @@ class MiAZRenameDialog(Gtk.Box):
         self._page_action = None
         self._page_label = None
         self.__create_plugin_tabs()
-
-        # The filename preview is the outcome of the dialog, so it sits under
-        # the stack and stays visible whatever tab is open.
-        self.__create_filename_footer()
 
         repository = self.app.get_service('repo')
         self._signal_handler_ids = [
@@ -120,14 +199,38 @@ class MiAZRenameDialog(Gtk.Box):
         for item_type in [Country, Group, SentBy, Purpose, SentTo]:
             i_type = item_type.__gtype_name__
             config = self.config[i_type]
-            self.actions.dropdown_populate(config, self.dropdown[i_type], item_type, False, False)
+            self._populate(config, self.dropdown[i_type], item_type, False, False)
 
     def update_dropdown(self, config, changed, item_type):
         # 'changed' is the key set the config signal carries. Repopulating reads
         # the whole file, so it is not needed here.
         title = item_type.__gtype_name__
-        self.actions.dropdown_populate(config, self.dropdown[title], item_type)
+        self._populate(config, self.dropdown[title], item_type)
         self._on_changed_entry()
+
+    def _populate(self, config, dropdown, item_type, any_value=True, none_value=False):
+        """Fill a vocabulary list and end it with its "New …" entry."""
+        self.actions.dropdown_populate(config, dropdown, item_type, any_value, none_value)
+        label = NEW_VALUE_LABELS.get(item_type.__gtype_name__)
+        if label is None:
+            return
+        model = dropdown.get_model().get_model().get_model()
+        model.append(item_type(id=NEW_VALUE_ID, title=_(label)))
+
+    def _on_dropdown_selected(self, dropdown, _pspec, item_type, conf_obj):
+        """Open the add dialog when "New …" is chosen; remember anything else."""
+        key = item_type.__gtype_name__
+        item = dropdown.get_selected_item()
+        if item is None or item.id != NEW_VALUE_ID:
+            self._last_selected[key] = dropdown.get_selected()
+            return
+        # Never leave "New …" selected: go back to what was there, then ask.
+        dropdown.set_selected(self._last_selected.get(key, 0))
+        GLib.idle_add(self._open_inline_add, item_type, conf_obj)
+
+    def _open_inline_add(self, item_type, conf_obj):
+        self._on_inline_add_value(None, item_type, conf_obj)
+        return GLib.SOURCE_REMOVE
 
     def set_data(self, doc):
         self.doc = doc
@@ -158,9 +261,8 @@ class MiAZRenameDialog(Gtk.Box):
         self._set_suggestion(self.dpdSentTo, self.suggested[6])
         self.lblExt.set_text(self.extension)
         self.lblFilenameCur.set_text(os.path.basename(self.doc))
-        self.lblFilenameCur.set_selectable(True)
-        self.lblFilenameNew.set_text(self.result)
-        self.lblFilenameNew.set_selectable(True)
+        self.lblFilenameCur.set_tooltip_text(os.path.basename(self.doc))
+        self._original_fields = (self.util.get_fields(self.doc) + [''] * 7)[:7]
         self._on_changed_entry()
         # The dialog opens showing what it thinks of the date it was given.
         self.validate_date(self.entry_date.get_text())
@@ -260,29 +362,64 @@ class MiAZRenameDialog(Gtk.Box):
         button.connect('clicked', choose_concept, widget, self)
         return button
 
+    def _field_row(self, title, icon_name, suffix):
+        """One field: icon, name, the control on the right, a problem line.
+
+        The problem line stays hidden while the value is fine. The name is
+        plain text: a field name is not a link, and colouring the whole row
+        made every valid field look like one.
+        """
+        row = Gtk.ListBoxRow()
+        row.set_activatable(False)
+        box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
+        box.set_margin_top(8)
+        box.set_margin_bottom(8)
+        box.set_margin_start(12)
+        box.set_margin_end(12)
+        icon = self.icons.get_image_by_name(name=icon_name)
+        icon.add_css_class('dim-label')
+        icon.set_valign(Gtk.Align.CENTER)
+        box.append(icon)
+        texts = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+        texts.set_hexpand(True)
+        texts.set_valign(Gtk.Align.CENTER)
+        label = Gtk.Label(label=title, xalign=0)
+        texts.append(label)
+        problem = Gtk.Label(xalign=0, wrap=True)
+        problem.add_css_class('warning')
+        problem.add_css_class('miaz-field-problem')
+        problem.set_visible(False)
+        texts.append(problem)
+        box.append(texts)
+        suffix.set_valign(Gtk.Align.CENTER)
+        box.append(suffix)
+        row.set_child(box)
+        row.problem_label = problem
+        self.boxMain.append(row)
+        return row
+
+    @staticmethod
+    def _show_problem(row, message):
+        """Show `message` under the field, or hide the line when it is None."""
+        label = getattr(row, 'problem_label', None)
+        if label is None:
+            return
+        label.set_text(message or '')
+        label.set_visible(bool(message))
+
     def __create_actionrow(self, title, item_type, conf, conf_obj=None) -> Gtk.Widget:
         i_title = item_type.__config_name__
         icon_name = f"io.github.t00m.MiAZ-res-{i_title.lower().replace(' ', '')}"
-        icon = self.icons.get_image_by_name(name=icon_name)
         boxValue = self.__create_box_value()
-        btn_add = self.factory.create_button(
-            icon_name='list-add-symbolic',
-            tooltip=_('Add a new {title} to this repository').format(title=i_title.lower()),
-            css_classes=['flat'],
-        )
+        dropdown = self.factory.create_dropdown_generic(item_type, ellipsize=False)
+        dropdown.set_size_request(260, -1)
+        self._populate(conf, dropdown, item_type)
         if conf_obj is not None:
-            btn_add.connect('clicked', self._on_inline_add_value, item_type, conf_obj)
-        else:
-            btn_add.set_sensitive(False)
-        button = self.factory.create_button(icon_name=icon_name, title='')
-        dropdown = self.factory.create_dropdown_generic(item_type, ellipsize=False) #, item)
-        self.actions.dropdown_populate(conf, dropdown, item_type)
+            dropdown.connect('notify::selected-item', self._on_dropdown_selected,
+                             item_type, conf_obj)
         boxValue.append(dropdown)
-        boxValue.append(btn_add)
-        boxValue.append(button)
-        row = self.factory.create_actionrow(title, prefix=icon, suffix=boxValue)
-        self.boxMain.append(row)
-        return row, button, dropdown
+        row = self._field_row(title, icon_name, boxValue)
+        return row, dropdown
 
     def _set_suggestion(self, dropdown, suggestion):
         if suggestion:
@@ -386,15 +523,9 @@ class MiAZRenameDialog(Gtk.Box):
 
     def __create_field_0_date(self):
         """Field 0. Date"""
-        icm = self.app.get_service('icons')
-        title = _('Date')
-        icon_name = 'io.github.t00m.MiAZ-res-date'
-        prefix = icm.get_image_by_name(icon_name)
         boxValue = self.__create_box_value()
         boxValue.set_hexpand(False)
-        boxValue.set_valign(Gtk.Align.CENTER)
-        self.rowDate = self.factory.create_actionrow(title=title, prefix=prefix, suffix=boxValue)
-        self.boxMain.append(self.rowDate)
+        self.rowDate = self._field_row(_('Date'), 'io.github.t00m.MiAZ-res-date', boxValue)
         self.date_entry = MiAZDateEntry(self.app)
         # Kept as attributes: many call sites and the UI tests read them.
         self.entry_date = self.date_entry.entry
@@ -404,7 +535,8 @@ class MiAZRenameDialog(Gtk.Box):
         self.date_entry.connect('date-validated', self._on_date_validated)
 
     def _on_date_validated(self, widget, valid):
-        self._success_or_error(self.rowDate, valid)
+        self._show_problem(self.rowDate, None if valid else
+                           _('Type the date as YYYYMMDD, or pick it in the calendar.'))
 
     def guess_date_if_empty(self, concept: str, filepath: str):
         return self.util.filename_guess_date(filepath, concept_hint=concept)
@@ -575,38 +707,29 @@ class MiAZRenameDialog(Gtk.Box):
         self.srvdlg.show_error(title=title, body=body, parent=self.get_root())
 
     def __create_field_1_country(self):
-        self.rowCountry, self.btnCountry, self.dpdCountry = self.__create_actionrow(_(Country.__title__), Country, 'countries', self._cfg_country)
+        self.rowCountry, self.dpdCountry = self.__create_actionrow(_(Country.__title__), Country, 'countries', self._cfg_country)
         self.dropdown['Country'] = self.dpdCountry
-        self.btnCountry.connect('clicked', self.actions.manage_resource, MiAZCountries)
         self.dpdCountry.connect("notify::selected-item", self._on_changed_entry)
 
     def __create_field_2_group(self):
-        self.rowGroup, self.btnGroup, self.dpdGroup = self.__create_actionrow(_(Group.__title__), Group, 'groups', self._cfg_group)
+        self.rowGroup, self.dpdGroup = self.__create_actionrow(_(Group.__title__), Group, 'groups', self._cfg_group)
         self.dropdown['Group'] = self.dpdGroup
-        self.btnGroup.connect('clicked', self.actions.manage_resource, MiAZGroups)
         self.dpdGroup.connect("notify::selected-item", self._on_changed_entry)
 
     def __create_field_4_sentby(self):
-        self.rowSentBy, self.btnSentBy, self.dpdSentBy = self.__create_actionrow(_(SentBy.__title__), SentBy, 'Sentby', self._cfg_sentby)
+        self.rowSentBy, self.dpdSentBy = self.__create_actionrow(_(SentBy.__title__), SentBy, 'Sentby', self._cfg_sentby)
         self.dropdown['SentBy'] = self.dpdSentBy
-        self.btnSentBy.connect('clicked', self.actions.manage_resource, MiAZPeopleSentBy)
         self.dpdSentBy.connect("notify::selected-item", self._on_changed_entry)
 
     def __create_field_5_purpose(self):
-        self.rowPurpose, self.btnPurpose, self.dpdPurpose = self.__create_actionrow(_(Purpose.__title__), Purpose, 'purposes', self._cfg_purpose)
-        self.btnPurpose.connect('clicked', self.actions.manage_resource, MiAZPurposes)
+        self.rowPurpose, self.dpdPurpose = self.__create_actionrow(_(Purpose.__title__), Purpose, 'purposes', self._cfg_purpose)
         self.dropdown['Purpose'] = self.dpdPurpose
         self.dpdPurpose.connect("notify::selected-item", self._on_changed_entry)
 
     def __create_field_6_concept(self):
         """Field 6. Concept"""
-        title = _(Concept.__title__)
-        icm = self.app.get_service('icons')
-        icon_name = 'io.github.t00m.MiAZ-res-concept'
-        prefix = icm.get_image_by_name(icon_name)
         boxValue = self.__create_box_value()
-        self.rowConcept = self.factory.create_actionrow(title=title, prefix=prefix, suffix= boxValue)
-        self.boxMain.append(self.rowConcept)
+        self.rowConcept = self._field_row(_(Concept.__title__), 'io.github.t00m.MiAZ-res-concept', boxValue)
         button = self.__setup_button_suggest_concept()
         self.entry_concept = Gtk.Entry()
         self.entry_concept.set_activates_default(True)
@@ -666,60 +789,45 @@ class MiAZRenameDialog(Gtk.Box):
         self.entry_concept.add_controller(focus_ctrl)
 
     def __create_field_7_sentto(self):
-        self.rowSentTo, self.btnSentTo, self.dpdSentTo = self.__create_actionrow(_(SentTo.__title__), SentTo, 'SentTo', self._cfg_sentto)
+        self.rowSentTo, self.dpdSentTo = self.__create_actionrow(_(SentTo.__title__), SentTo, 'SentTo', self._cfg_sentto)
         self.dropdown['SentTo'] = self.dpdSentTo
-        self.btnSentTo.connect('clicked', self.actions.manage_resource, MiAZPeopleSentTo)
         self.dpdSentTo.connect("notify::selected-item", self._on_changed_entry)
 
-    def __create_field_8_extension(self):
-        """Field 7. extension"""
+    def __create_filename_header(self):
+        """The new filename as one line of segments, and what it replaces.
 
-        title = _('Extension')
-        icon_name = 'io.github.t00m.MiAZ-res-extension'
-        icon = self.icons.get_image_by_name(name=icon_name)
-        boxValue = self.__create_box_value()
-        self.rowExt = self.factory.create_actionrow(title=title, prefix=icon, suffix=boxValue)
-        self.boxMain.append(self.rowExt)
-        button = self.factory.create_button('', '', css_classes=['flat'])
-        button.set_sensitive(False)
-        button.set_has_frame(False)
-        self.lblExt = Gtk.Label()
-        boxValue.append(self.lblExt)
-        boxValue.append(button)
+        A changed field is tinted in the accent colour and a missing one in
+        amber. Below it, how many fields changed and the current name. This
+        replaced a "Current filename" row in red and a "New filename" row in
+        green, which read as an error and a success whatever the fields held.
+        """
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+        box.set_margin_top(12)
+        box.set_margin_start(18)
+        box.set_margin_end(18)
+        box.set_margin_bottom(6)
 
-    def __create_filename_footer(self, *args):
-        """Current and new filename, shown under every tab."""
-        listbox = Gtk.ListBox.new()
-        listbox.set_hexpand(True)
-
-        # Current filename
-        title = _('Current filename')
-        self.lblFilenameCur = Gtk.Label()
-        self.lblFilenameCur.add_css_class('monospace')
-        self.lblFilenameCur.add_css_class('error')
-        self.row_cur_filename = self.factory.create_actionrow(title=title, suffix=self.lblFilenameCur)
-        listbox.append(self.row_cur_filename)
-        self.lblFilenameCur.set_ellipsize(True)
-        self.lblFilenameCur.set_property('ellipsize', Pango.EllipsizeMode.MIDDLE)
-
-        # New filename
-        title = _('New filename')
-        self.lblFilenameNew = Gtk.Label()
+        self.lblFilenameNew = Gtk.Label(xalign=0, wrap=True, selectable=True)
+        self.lblFilenameNew.set_wrap_mode(Pango.WrapMode.CHAR)
         self.lblFilenameNew.add_css_class('monospace')
-        self.lblFilenameNew.add_css_class('success')
-        self.lblFilenameNew.set_ellipsize(True)
-        self.lblFilenameNew.set_property('ellipsize', Pango.EllipsizeMode.MIDDLE)
+        self.lblFilenameNew.add_css_class('miaz-filename-line')
+        self.app.add_widget('rename-filename-line', self.lblFilenameNew)
+        box.append(self.lblFilenameNew)
 
-        self.row_new_filename = self.factory.create_actionrow(title=title, suffix=self.lblFilenameNew)
-        listbox.append(self.row_new_filename)
-
-        frame = Gtk.Frame()
-        frame.set_margin_top(margin=0)
-        frame.set_margin_end(margin=6)
-        frame.set_margin_bottom(margin=6)
-        frame.set_margin_start(margin=6)
-        frame.set_child(listbox)
-        self.append(frame)
+        caption = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+        self.lblChanges = Gtk.Label(xalign=0)
+        self.lblChanges.add_css_class('caption')
+        self.lblChanges.add_css_class('dim-label')
+        caption.append(self.lblChanges)
+        self.lblFilenameCur = Gtk.Label(xalign=0, selectable=True)
+        self.lblFilenameCur.add_css_class('caption')
+        self.lblFilenameCur.add_css_class('monospace')
+        self.lblFilenameCur.add_css_class('dim-label')
+        self.lblFilenameCur.set_ellipsize(Pango.EllipsizeMode.MIDDLE)
+        self.lblFilenameCur.set_hexpand(True)
+        caption.append(self.lblFilenameCur)
+        box.append(caption)
+        self.append(box)
 
     # Plugin tabs
     def __create_plugin_tabs(self):
@@ -850,27 +958,6 @@ class MiAZRenameDialog(Gtk.Box):
             pass
 
     @staticmethod
-    def _success_or_error(widget, valid):
-        widget.remove_css_class('warning')
-        if valid:
-            widget.remove_css_class('error')
-            widget.add_css_class('success')
-        else:
-            widget.remove_css_class('success')
-            widget.add_css_class('error')
-
-    @staticmethod
-    def _success_or_warning(widget, valid):
-        if valid:
-            widget.remove_css_class('warning')
-            widget.remove_css_class('error')
-            widget.add_css_class('success')
-        else:
-            widget.remove_css_class('error')
-            widget.remove_css_class('success')
-            widget.add_css_class('warning')
-
-    @staticmethod
     def _dropdown_get_id(dropdown):
         item = dropdown.get_selected_item()
         return item.id if item is not None else 'Any'
@@ -887,11 +974,6 @@ class MiAZRenameDialog(Gtk.Box):
             aextension = self.lblExt.get_text()
 
             self.result = f"{adate}-{acountry}-{agroup}-{asentby}-{apurpose}-{aconcept}-{asentto}.{aextension}"
-            # The result is a plain filename, not markup. set_markup would parse
-            # '&', '<' and '>' (common in AI-suggested values) and raise, which
-            # left the preview stale.
-            self.lblFilenameNew.set_text(self.result)
-            self.lblFilenameNew.set_tooltip_text(self.result)
 
             # Asks without showing: the label waits until the field is left.
             # The Rename button still needs the answer.
@@ -903,12 +985,31 @@ class MiAZRenameDialog(Gtk.Box):
             v_cnpt = len(aconcept) > 0
             v_sentto = self._cfg_sentto.exists_used(asentto)
 
-            self._success_or_error(self.rowCountry, v_cty)
-            self._success_or_warning(self.rowGroup, v_group)
-            self._success_or_error(self.rowSentBy, v_sentby)
-            self._success_or_warning(self.rowPurpose, v_purp)
-            self._success_or_error(self.rowConcept, v_cnpt)
-            self._success_or_error(self.rowSentTo, v_sentto)
+            required = _('Choose one from the list, or add a new one. Rename waits for it.')
+            advisory = _('Not set. The document will wait in Review until it is.')
+            self._show_problem(self.rowCountry, None if v_cty else required)
+            self._show_problem(self.rowGroup, None if v_group else advisory)
+            self._show_problem(self.rowSentBy, None if v_sentby else required)
+            self._show_problem(self.rowPurpose, None if v_purp else advisory)
+            self._show_problem(self.rowConcept, None if v_cnpt else _('Type a few words that say what the document is.'))
+            self._show_problem(self.rowSentTo, None if v_sentto else required)
+
+            fields = [adate, acountry, agroup, asentby, apurpose, aconcept, asentto]
+            problems = [not v_date, not v_cty, not v_group, not v_sentby,
+                        not v_purp, not v_cnpt, not v_sentto]
+            original = getattr(self, '_original_fields', fields)
+            # Markup built from escaped values: '&', '<' and '>' are common in
+            # AI-suggested values and would break a plain set_markup.
+            self.lblFilenameNew.set_markup(
+                filename_line_markup(fields, original, problems, aextension))
+            self.lblFilenameNew.set_tooltip_text(self.result)
+            count = changed_fields(fields, original)
+            if count:
+                self.lblChanges.set_text(ngettext(
+                    '{count} field changed · was', '{count} fields changed · was',
+                    count).format(count=count))
+            else:
+                self.lblChanges.set_text(_('No changes · current name'))
         except Exception as error:
             # Never re-raise from the live-preview handler: it is driven by
             # signals and by the AI suggestion flow, and a crash here left the

@@ -559,12 +559,12 @@ class MiAZWindowDialog(Adw.Window):
         button = Gtk.Button(label=label)
         button.connect('clicked', self._on_button_clicked, response_id)
         self._buttons[response_id] = button
-        # Dismiss-style actions on the left, affirmative ones on the right.
+        # In the header bar, as in MiAZFormDialog and every GNOME dialog that
+        # asks for something: dismissal on the left, the action on the right.
         if response_id in ('cancel', 'no', 'close'):
-            self._action_bar.pack_start(button)
+            self.headerbar.pack_start(button)
         else:
-            self._action_bar.pack_end(button)
-        self._action_bar.set_revealed(True)
+            self.headerbar.pack_end(button)
         return button
 
     def pack_header_end(self, widget):
