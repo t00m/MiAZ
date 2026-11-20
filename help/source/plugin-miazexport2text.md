@@ -15,6 +15,8 @@ Summary: Open the names of the selected documents in your text editor.
 
 3. Choose where to save the file. MiAZ suggests `miaz-<today>.txt`.
 
+The file chooser opens in the folder you chose last in any MiAZ file chooser; the first time, in your Downloads folder.
+
 The names, one per line, open in your default text editor. To put them on the
 clipboard instead, use **Copy document names**
 (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>C</kbd>).

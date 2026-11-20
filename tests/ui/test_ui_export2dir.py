@@ -200,3 +200,35 @@ def test_the_folder_and_the_pattern_are_remembered(miaz, export2dir, tmp_path):
     export2dir._on_dialog_response(None, 'cancel', None)
     miaz.pump(0.3)
     dialogs_closed(miaz)
+
+
+def test_the_target_folder_comes_first_and_the_rest_waits_in_options(miaz, export2dir, tmp_path):
+    """The folder is what every export needs; the layout options are optional."""
+    export2dir.export()
+    miaz.pump(0.3)
+
+    listbox = export2dir.row_target.get_parent()
+    assert listbox.get_first_child() is export2dir.row_target
+    assert export2dir.row_target.get_next_sibling() is export2dir.row_options
+    for row in (export2dir.row_date, export2dir.row_field,
+                export2dir.row_readable, export2dir.row_example):
+        assert row.get_ancestor(type(export2dir.row_options)) is export2dir.row_options
+
+    # The collapsed row says what the export will do.
+    tick(export2dir, '')
+    export2dir.chkReadable.set_active(False)
+    miaz.pump(0.2)
+    flat = export2dir.row_options.get_subtitle()
+    tick(export2dir, 'G')
+    export2dir.chkReadable.set_active(True)
+    miaz.pump(0.2)
+    assert export2dir.row_options.get_subtitle() != flat
+    assert export2dir.row_options.get_subtitle() == export2dir.options_summary('G', True)
+
+    # The readable names tooltip shows the first document both ways.
+    first = os.path.basename(miaz.workspace.get_selected_items()[0].id)
+    assert first in export2dir.row_readable.get_tooltip_text()
+
+    export2dir._on_dialog_response(None, 'cancel', None)
+    miaz.pump(0.3)
+    dialogs_closed(miaz)

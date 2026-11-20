@@ -15,5 +15,7 @@ Summary: Open the selected documents as a table in your spreadsheet application.
 
 3. Choose where to save the file. MiAZ suggests `miaz-<today>.csv`.
 
+The file chooser opens in the folder you chose last in any MiAZ file chooser; the first time, in your Downloads folder.
+
 MiAZ writes one row per document, with a column per field and one for the
 extension, and opens the file in your default spreadsheet application.

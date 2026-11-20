@@ -159,8 +159,8 @@ class MiAZImportFromZipPlugin(MiAZExtension):
 
     def select_zip_file(self, *args):
         parent = self.app.get_widget('window')
-        dirpath = GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DOCUMENTS)
-        initial_folder = Gio.File.new_for_path(dirpath)
+        factory = self.app.get_service('factory')
+        initial_folder = Gio.File.new_for_path(factory.last_directory())
         dialog = Gtk.FileDialog.new()
         dialog.set_title(_('Select a ZIP file'))
         dialog.set_initial_folder(initial_folder)
@@ -179,6 +179,7 @@ class MiAZImportFromZipPlugin(MiAZExtension):
             return
 
         zip_path = file.get_path()
+        self.app.get_service('factory').remember_directory(zip_path)
         try:
             documents, junk = documents_in_zip(zip_path)
         except (zipfile.BadZipFile, OSError) as error:

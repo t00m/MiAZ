@@ -27,6 +27,9 @@ moved or changed.
 3. MiAZ asks whether to **Include subfolders** and shows how many files each
    choice would add. Choose and confirm.
 
+Both choosers open in the folder you chose last in any MiAZ file chooser; the
+first time, in your Downloads folder.
+
 ## Drag and drop {#drop}
 
 Drag files or folders from your file manager onto the document list. Dropping a

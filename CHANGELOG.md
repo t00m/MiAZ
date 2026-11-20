@@ -10,6 +10,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **File choosers open in the folder you chose last.** Export to CSV, text, directory and ZIP, Import from ZIP, the Contacts vCard import and export, and **Add documents** all start in the folder chosen last in any of them, kept at application scope (App config `last-directory`); the first time, in Downloads, or the home folder when the desktop defines none. It was the Documents folder, and Export to ZIP and Import from ZIP crashed with a `TypeError` when the desktop defined no Documents folder. `MiAZFactory.last_directory()` and `remember_directory(path)` are the helpers; the factory's choosers use the first by default.
+
+- **The Export to directory dialog asks for the folder first.** **Select target folder** is the top row; **Folders by date**, **Folders by field**, **Use readable names** and the example wait in an **Options** row that opens on demand, and whose subtitle says what the export will do while it is closed. The tooltip of **Use readable names** shows the first selected document under its original and its readable name.
+
 - **Spanish is complete again.** The catalogue was merged with the current sources and every string translated: 1433, none fuzzy. 417 were new or stale, from this round and from earlier work: the command line, Doctor, Contacts, the views, the release notes and the plugins changed in this release.
 
 - **Project, periodicity and amount follow a document renamed while their plugin was off.** A plugin that was turned off heard no `filename-renamed`, so a document renamed meanwhile came back without its project (MiAZProjectMgt then dropped the assignment as gone), with the default periodicity, or with its amount left on the old name. The repository now records every rename in `.conf/renames.json` (`backend/renames.py`), from the window or the command line, and `MiAZPlugin.follow_renames(callback)` replays the ones a plugin missed when it is turned on again. MiAZProjectMgt, MiAZPeriodicity and MiAZOikos use it.

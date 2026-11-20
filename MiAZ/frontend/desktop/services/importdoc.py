@@ -114,6 +114,7 @@ class MiAZImportDoc(GObject.GObject):
         path = folder.get_path() if folder is not None else None
         if not path:
             return
+        self.factory.remember_directory(path)
         # Straight through the drop path: a chosen folder and a dropped one
         # raise the same question about subfolders, and answer it once.
         self.import_dropped([path])
@@ -141,7 +142,9 @@ class MiAZImportDoc(GObject.GObject):
         if not files:
             return
 
-        self.import_paths([file.get_path() for file in files])
+        paths = [file.get_path() for file in files]
+        self.factory.remember_directory(paths[0])
+        self.import_paths(paths)
 
     def import_paths(self, paths):
         """Copy files into the repository and report how it went.

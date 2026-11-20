@@ -17,6 +17,8 @@ Summary: Add every document inside a ZIP file in one step.
 4. MiAZ says how many documents it holds. Press the apply button to import
    them.
 
+The file chooser opens in the folder you chose last in any MiAZ file chooser; the first time, in your Downloads folder.
+
 System files such as `Thumbs.db`, `desktop.ini`, `.DS_Store` and the
 `__MACOSX` folder are left out. A file whose content is already a document in
 the repository is skipped, so importing the same ZIP twice adds nothing; the

@@ -3,6 +3,7 @@
 # License: GPL v3
 # Description: Custom widgets widely used
 
+import os
 from gettext import gettext as _
 
 from gi.repository import Gio
@@ -29,6 +30,32 @@ def get_children(obj: Gtk.Widget) -> list[Gtk.Widget]:
     return children
 
 from typing import Callable
+
+# App config key holding the folder the user last chose in a file chooser.
+# App scope, not per repository: it is about where the user keeps files
+# outside MiAZ, which does not change with the repository on screen.
+LAST_DIRECTORY_KEY = 'last-directory'
+
+
+def default_directory() -> str:
+    """Where a file chooser opens when the user has not chosen a folder yet.
+
+    The Downloads folder, or the home folder when the desktop defines none.
+    """
+    for path in (GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DOWNLOAD),
+                 GLib.get_home_dir()):
+        if path and os.path.isdir(path):
+            return path
+    return GLib.get_home_dir()
+
+
+def chosen_directory(path: str) -> str:
+    """The folder to remember for a chosen path: itself, or the folder holding it."""
+    if not path:
+        return ''
+    if os.path.isdir(path):
+        return path
+    return os.path.dirname(path)
 
 
 class MiAZBox(Gtk.Box):
@@ -75,6 +102,30 @@ class MiAZFactory:
         self.log = MiAZLog('MiAZ.Factory')
         self.icons = self.app.get_service('icons')
 
+    def last_directory(self) -> str:
+        """The folder a file chooser opens in: the one chosen last, else Downloads."""
+        appconf = self.app.get_config('App')
+        saved = appconf.get(LAST_DIRECTORY_KEY) if appconf is not None else None
+        if isinstance(saved, str) and os.path.isdir(saved):
+            return saved
+        return default_directory()
+
+    def remember_directory(self, path) -> None:
+        """Remember where the user just chose a file or folder.
+
+        `path` is a path or a Gio.File, a file or a folder; for a file its
+        folder is remembered. Call it from the chooser's response handler, once
+        the choice is known.
+        """
+        if isinstance(path, Gio.File):
+            path = path.get_path()
+        folder = chosen_directory(path or '')
+        if not folder:
+            return
+        appconf = self.app.get_config('App')
+        if appconf is not None and appconf.get(LAST_DIRECTORY_KEY) != folder:
+            appconf.set(LAST_DIRECTORY_KEY, folder)
+
     def get_children(self, obj: Gtk.Widget) -> list[Gtk.Widget]:
         """
         Get list of widget's children
@@ -93,8 +144,8 @@ class MiAZFactory:
         """
         # FIXME: Integrate this widget in service dialogs
         # Set default values
-        if len(dirpath) == 0:
-            dirpath = GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DOCUMENTS)
+        if not dirpath or not os.path.isdir(dirpath):
+            dirpath = self.last_directory()
         initial_folder = Gio.File.new_for_path(dirpath)
         if parent is None:
             parent = self.app.get_widget('window')
@@ -116,14 +167,13 @@ class MiAZFactory:
     def create_filechooser_for_saving(self, callback, initial_name: str,
                                       dirpath: str = '', parent: Gtk.Widget = None) -> Gtk.FileDialog:
         """Ask where to save a new file. The callback finishes it with save_finish."""
-        if len(dirpath) == 0:
-            dirpath = GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DOCUMENTS)
+        if not dirpath or not os.path.isdir(dirpath):
+            dirpath = self.last_directory()
         if parent is None:
             parent = self.app.get_widget('window')
         dialog = Gtk.FileDialog.new()
         dialog.set_title(_('Save as'))
-        if dirpath:
-            dialog.set_initial_folder(Gio.File.new_for_path(dirpath))
+        dialog.set_initial_folder(Gio.File.new_for_path(dirpath))
         dialog.set_initial_name(initial_name)
         dialog.set_modal(True)
         dialog.save(parent, None, callback)
@@ -135,8 +185,8 @@ class MiAZFactory:
         """
         # FIXME: Integrate this widget in service dialogs
         # Set default values
-        if len(dirpath) == 0:
-            dirpath = GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DOCUMENTS)
+        if not dirpath or not os.path.isdir(dirpath):
+            dirpath = self.last_directory()
         initial_folder = Gio.File.new_for_path(dirpath)
         if parent is None:
             parent = self.app.get_widget('window')

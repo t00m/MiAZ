@@ -8564,3 +8564,35 @@ msgstr "Restablecer"
 
 #~ msgid "Repository target folder updated"
 #~ msgstr "Se ha actualizado el directorio destino para el repositorio "
+
+#: data/resources/plugins/MiAZExport2Dir/export2dir.py
+msgid "Options"
+msgstr "Opciones"
+
+#: data/resources/plugins/MiAZExport2Dir/export2dir.py
+msgid ""
+"For example:\n"
+"{original}\n"
+"is exported as\n"
+"{readable}"
+msgstr ""
+"Por ejemplo:\n"
+"{original}\n"
+"se exporta como\n"
+"{readable}"
+
+#: data/resources/plugins/MiAZExport2Dir/export2dir.py
+msgid "Folders by {fields}"
+msgstr "Carpetas por {fields}"
+
+#: data/resources/plugins/MiAZExport2Dir/export2dir.py
+msgid "No subfolders"
+msgstr "Sin subcarpetas"
+
+#: data/resources/plugins/MiAZExport2Dir/export2dir.py
+msgid "readable names"
+msgstr "nombres legibles"
+
+#: data/resources/plugins/MiAZExport2Dir/export2dir.py
+msgid "original names"
+msgstr "nombres originales"

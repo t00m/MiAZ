@@ -95,6 +95,7 @@ class Export2Text(MiAZExtension):
         except GLib.Error as error:
             self.log.debug(f"No file was chosen: {error.message}")
             return
+        self.factory.remember_directory(gfile)
         self.save(gfile.get_path())
 
     def save(self, filepath):

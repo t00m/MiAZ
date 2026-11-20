@@ -9,6 +9,7 @@ from gettext import gettext as _
 from gettext import ngettext
 
 from gi.repository import Adw
+from gi.repository import Gio
 from gi.repository import GLib
 from gi.repository import Gtk
 
@@ -181,14 +182,17 @@ class ContactManager:
 
     def _pick_import(self, *args):
         window = self.app.get_widget('window')
+        factory = self.app.get_service('factory')
         dialog = Gtk.FileDialog()
         dialog.set_title(_('Import contacts'))
+        dialog.set_initial_folder(Gio.File.new_for_path(factory.last_directory()))
 
         def chosen(source, result, data=None):
             try:
                 gfile = source.open_finish(result)
             except Exception:
                 return
+            factory.remember_directory(gfile)
             outcome = self.import_path(gfile.get_path())
             self.refresh()
             self.plugin.refresh_view()
@@ -203,8 +207,10 @@ class ContactManager:
         repository = self.app.get_service('repo')
         name = os.path.basename(repository.docs.rstrip(os.sep)) or 'miaz'
         stamp = datetime.now().strftime('%Y%m%d')
+        factory = self.app.get_service('factory')
         dialog = Gtk.FileDialog()
         dialog.set_title(_('Export contacts'))
+        dialog.set_initial_folder(Gio.File.new_for_path(factory.last_directory()))
         dialog.set_initial_name(f'contacts-{name}-{stamp}.vcf')
 
         def chosen(source, result, data=None):
@@ -212,6 +218,7 @@ class ContactManager:
                 gfile = source.save_finish(result)
             except Exception:
                 return
+            factory.remember_directory(gfile)
             try:
                 written = self.export_path(gfile.get_path())
             except OSError as error:

@@ -32,4 +32,4 @@ whatever the filters were showing.
 ## Import and export {#vcard}
 
 **Import** reads contacts from a vCard file; **Export** writes them to one, for
-your address book or phone.
+your address book or phone. The file chooser opens in the folder you chose last in any MiAZ file chooser; the first time, in your Downloads folder.

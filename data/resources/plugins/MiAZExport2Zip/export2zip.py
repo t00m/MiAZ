@@ -125,6 +125,7 @@ class Export2Zip(MiAZExtension):
             return
 
         self.target_dir = folder.get_path()
+        self.factory.remember_directory(self.target_dir)
         if not self.target_dir or not os.path.exists(self.target_dir):
             self.srvdlg.show_error(
                 title=_('Export error'),
