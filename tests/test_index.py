@@ -736,3 +736,11 @@ def test_field_used_does_not_raise_on_a_model_it_does_not_index(tmp_path, index)
     touch(tmp_path, VALID)
     index.reload()
     assert index.field_used(object(), 'anything') == (False, [])
+
+
+def test_build_item_says_unknown_date_instead_of_the_placeholder(index):
+    """99991231 is a real date for sorting, but it is not shown as one."""
+    item = index.build_item('99991231-ES-HOU-BANK-INV-Q1invoice-JOHNDOE.pdf')
+    assert item.date == '99991231'
+    assert item.date_dsc == 'Unknown date'
+    assert item.active is True

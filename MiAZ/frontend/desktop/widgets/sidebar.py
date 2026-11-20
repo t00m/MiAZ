@@ -161,14 +161,16 @@ class MiAZSidebar(Adw.Bin):
 
         # Document-count label at the bottom centre of the sidebar. box_frame
         # already carries vexpand=True, so it claims the slack and the label
-        # stays pinned to the bottom edge regardless of window height. It shows
-        # "selected / in view / total" and is updated from
+        # stays pinned to the bottom edge regardless of window height. It says
+        # "N of M documents" and "K selected" (document_count_text), updated from
         # _on_workspace_menu_update (formerly the headerbar menu button label).
         self.title_label.set_margin_top(6)
         main_box.append(self.title_label)
 
         doc_count_label = Gtk.Label()
-        doc_count_label.add_css_class('title-1')
+        doc_count_label.add_css_class('dim-label')
+        doc_count_label.add_css_class('numeric')
+        doc_count_label.set_justify(Gtk.Justification.CENTER)
         doc_count_label.set_halign(Gtk.Align.CENTER)
         doc_count_label.set_margin_top(6)
         doc_count_label.set_margin_bottom(12)

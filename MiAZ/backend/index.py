@@ -8,6 +8,7 @@
 
 import os
 import threading
+from gettext import gettext as _
 
 from gi.repository import GLib
 from gi.repository import GObject
@@ -15,7 +16,7 @@ from gi.repository import GObject
 from MiAZ.backend.duplicates import find_duplicates
 from MiAZ.backend.log import MiAZLog
 from MiAZ.backend.models import Field, MiAZItem
-from MiAZ.backend.util import humanize_value
+from MiAZ.backend.util import UNKNOWN_DATE, humanize_value
 
 # Config name and position in the 7-field filename. Concept has no controlled
 # vocabulary, so it is parsed but never validated against a config.
@@ -403,7 +404,15 @@ class MiAZDocumentIndex(GObject.GObject):
             valid=valid)
 
     def _describe_date(self, desc, name, key):
-        """Fill the human date. Returns False when the date cannot be parsed."""
+        """Fill the human date. Returns False when the date cannot be parsed.
+
+        UNKNOWN_DATE is a real date so that it sorts last and passes every
+        check, but shown as one it read "31/12/9999", which looks like data.
+        The key stays; only the label says what it means.
+        """
+        if key == UNKNOWN_DATE:
+            desc[name] = _('Unknown date')
+            return True
         try:
             desc[name] = self.cache[name][key]
             return True

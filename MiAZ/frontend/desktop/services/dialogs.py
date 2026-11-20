@@ -19,22 +19,22 @@ miaz_dialog = {
     'action': {
         'icon': 'io.github.t00m.MiAZ-document-edit-symbolic',
         'responses': [('cancel', _('Cancel')), ('apply', _('Apply'))],
-        'class_name': 'accent'
+        'class_name': ''
         },
     'info': {
         'icon': 'dialog-information-symbolic',
         'responses': [('close', _('Close'))],
-        'class_name': 'accent'
+        'class_name': ''
         },
     'warning': {
         'icon': 'dialog-warning-symbolic',
         'responses': [('close', _('Close'))],
-        'class_name': 'warning'
+        'class_name': ''
         },
     'error': {
         'icon': 'io.github.t00m.MiAZ-dialog-error-symbolic',
         'responses': [('close', _('Close'))],
-        'class_name': 'error'
+        'class_name': ''
         },
     'question': {
         'icon': 'dialog-question-symbolic',
@@ -44,7 +44,7 @@ miaz_dialog = {
     'noop': {
         'icon': '',
         'responses': [('close', _('Close'))],
-        'class_name': 'accent'
+        'class_name': ''
         }
 }
 
@@ -67,6 +67,30 @@ class MiAZDialog:
                 width: int = -1,
                 height: int = -1,
         ):
+
+        if dtype in FORM_DIALOG_TYPES:
+            # A form, or a view of something, is not an alert: it gets a header
+            # bar with its actions in it, like every other GNOME dialog of the
+            # kind, instead of a row of full-width buttons under the content.
+            dialog = MiAZFormDialog(title=title, body=body, widget=widget,
+                                    width=width, height=height)
+            for respid, label in miaz_dialog[dtype]['responses']:
+                if respid == 'close':
+                    # A view has nothing to confirm: the header bar's own close
+                    # button is the way out, and it answers 'close'.
+                    dialog.set_close_response('close')
+                    continue
+                dialog.add_response(respid, label)
+                if respid == 'apply':
+                    dialog.set_response_appearance(respid, Adw.ResponseAppearance.SUGGESTED)
+                    dialog.set_default_response(respid)
+                elif respid in ('cancel', 'no'):
+                    dialog.set_close_response(respid)
+            if callback is None:
+                dialog.connect('response', self.close)
+            else:
+                dialog.connect('response', callback, data)
+            return dialog
 
         dialog = Adw.AlertDialog.new()
         dialog.set_body_use_markup(True)
@@ -111,10 +135,10 @@ class MiAZDialog:
         for response in responses:
             respid, label = response
             dialog.add_response(respid, label)
-            if respid in ['apply', 'close']:
+            # Only the action is coloured. Cancel, No and a lone Close keep the
+            # neutral look: red is for what deletes or loses something.
+            if respid == 'apply':
                 dialog.set_response_appearance(respid, Adw.ResponseAppearance.SUGGESTED)
-            elif respid in ['cancel', 'no']:
-                dialog.set_response_appearance(respid, Adw.ResponseAppearance.DESTRUCTIVE)
 
         # Enter triggers the primary action, Escape/dismiss the cancel one, so
         # add/edit/delete dialogs can be confirmed from the keyboard.
@@ -162,7 +186,6 @@ class MiAZDialog:
                 ):
         """Create a new dialog of type info"""
         dialog = self.create(title=title, body=body, dtype='noop', widget=widget, callback=callback, data=data, width=width, height=height)
-        dialog.add_css_class('success')
         return dialog
 
     def show_toast(self, message: str, timeout: int = 3,
@@ -200,7 +223,6 @@ class MiAZDialog:
                 ):
         """Create a new dialog of type info"""
         dialog = self.create(title=title, body=body, dtype='info', widget=widget, callback=callback, data=data, width=width, height=height)
-        dialog.add_css_class('success')
         dialog.present(parent)
         return dialog
 
@@ -218,7 +240,6 @@ class MiAZDialog:
         if parent is None:
             parent = self.app.get_widget('window')
         dialog = self.create(title=title, body=body, dtype='error', widget=widget, callback=callback, data=data, width=width, height=height)
-        dialog.add_css_class('error')
         dialog.set_default_response('close')
         dialog.set_close_response('close')
         dialog.present(parent)
@@ -250,7 +271,6 @@ class MiAZDialog:
                 ):
         """Create a new dialog of type error"""
         dialog = self.create(title=title, body=body, dtype='warning', widget=widget, callback=callback, data=data, width=width, height=height)
-        dialog.add_css_class('warning')
         dialog.present(parent)
 
     def show_question(self,
@@ -300,6 +320,150 @@ class MiAZDialog:
         if callback is not None:
             dialog.connect('response', callback, data)
         return dialog
+
+
+# Dialog types shown as a form or a view rather than as an alert.
+FORM_DIALOG_TYPES = ('action', 'noop')
+
+
+def _plain_text(markup: str) -> str:
+    """The text of a Pango markup string, for a title that cannot show markup."""
+    try:
+        return Pango.parse_markup(markup, -1, '\0')[2]
+    except GLib.Error:
+        return markup
+
+
+class MiAZFormDialog(Adw.Dialog):
+    """A dialog holding a form or a view, with its actions in a header bar.
+
+    Messages and confirmations stay Adw.AlertDialog. Everything that asks the
+    user to fill something in, or shows something to look at, uses this one, so
+    every such dialog in MiAZ and its plugins looks the same: title in the
+    header bar, Cancel on the left, the action on the right in the accent
+    colour, the content below.
+
+    It mirrors the part of the Adw.AlertDialog API the callers use
+    (add_response, set_response_appearance, set_response_enabled,
+    set_default_response, set_close_response and the 'response' signal), and
+    like Adw.AlertDialog it emits 'response' on every way out, Escape and the
+    close button included, with the close response. A caller that releases
+    something in its response handler can rely on it.
+    """
+
+    __gtype_name__ = 'MiAZFormDialog'
+    __gsignals__ = {
+        'response': (GObject.SignalFlags.RUN_LAST, None, (str,)),
+    }
+
+    def __init__(self, title: str = '', body: str = '', widget: Gtk.Widget = None,
+                 width: int = -1, height: int = -1):
+        super().__init__()
+        self._buttons = {}
+        self._close_response = 'close'
+        self._responded = False
+        self.set_title(_plain_text(title))
+        if width > 0:
+            self.set_content_width(width)
+        if height > 0:
+            self.set_content_height(height)
+
+        self._header = Adw.HeaderBar()
+        toolbar = Adw.ToolbarView()
+        toolbar.add_top_bar(self._header)
+
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+        box.set_margin_top(6)
+        box.set_margin_bottom(18)
+        box.set_margin_start(18)
+        box.set_margin_end(18)
+        if body:
+            label = Gtk.Label(xalign=0, wrap=True, use_markup=True)
+            label.set_wrap_mode(Pango.WrapMode.WORD_CHAR)
+            label.set_markup(body)
+            label.add_css_class('dim-label')
+            box.append(label)
+        self._extra = box
+        if widget is not None:
+            widget.set_vexpand(True)
+            box.append(widget)
+        toolbar.set_content(box)
+        self.set_child(toolbar)
+        self.connect('closed', self._on_closed)
+
+    def add_response(self, response_id: str, label: str) -> Gtk.Button:
+        button = Gtk.Button(label=label, use_underline=True)
+        button.connect('clicked', lambda *_a: self._respond(response_id))
+        if response_id in ('cancel', 'no'):
+            self._header.pack_start(button)
+        else:
+            self._header.pack_end(button)
+        # The header bar's own buttons would offer a second way out next to
+        # Cancel: with explicit responses, they are the only controls.
+        self._header.set_show_start_title_buttons(False)
+        self._header.set_show_end_title_buttons(False)
+        self._buttons[response_id] = button
+        return button
+
+    def add_header_widget(self, widget: Gtk.Widget, start: bool = True) -> None:
+        """Put a tool of the view (New, Import...) in the header bar."""
+        if start:
+            self._header.pack_start(widget)
+        else:
+            self._header.pack_end(widget)
+
+    def get_response_button(self, response_id: str):
+        return self._buttons.get(response_id)
+
+    def set_response_appearance(self, response_id: str, appearance) -> None:
+        button = self._buttons.get(response_id)
+        if button is None:
+            return
+        button.remove_css_class('suggested-action')
+        button.remove_css_class('destructive-action')
+        if appearance == Adw.ResponseAppearance.SUGGESTED:
+            button.add_css_class('suggested-action')
+        elif appearance == Adw.ResponseAppearance.DESTRUCTIVE:
+            button.add_css_class('destructive-action')
+
+    def set_response_enabled(self, response_id: str, enabled: bool) -> None:
+        button = self._buttons.get(response_id)
+        if button is not None:
+            button.set_sensitive(enabled)
+
+    def get_response_enabled(self, response_id: str) -> bool:
+        button = self._buttons.get(response_id)
+        return button is not None and button.get_sensitive()
+
+    def set_default_response(self, response_id: str) -> None:
+        button = self._buttons.get(response_id)
+        if button is not None:
+            self.set_default_widget(button)
+
+    def set_close_response(self, response_id: str) -> None:
+        self._close_response = response_id
+
+    def get_close_response(self) -> str:
+        return self._close_response
+
+    def set_heading(self, heading: str) -> None:
+        self.set_title(_plain_text(heading))
+
+    def get_extra_child(self) -> Gtk.Widget:
+        return self._extra
+
+    def _respond(self, response_id: str) -> None:
+        button = self._buttons.get(response_id)
+        if button is not None and not button.get_sensitive():
+            return
+        self._responded = True
+        self.emit('response', response_id)
+        self.close()
+
+    def _on_closed(self, *args) -> None:
+        if not self._responded:
+            self._responded = True
+            self.emit('response', self._close_response)
 
 
 class MiAZWindowDialog(Adw.Window):

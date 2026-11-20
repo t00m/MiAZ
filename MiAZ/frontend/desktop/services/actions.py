@@ -546,11 +546,11 @@ class MiAZActions(GObject.GObject):
         dialog.connect('closed', lambda *_a: window.set_sensitive(True))
         self.app.add_widget('dialog-rename', dialog)
 
-        # "Cancel" lives on the left of the header bar, styled as destructive.
+        # "Cancel" lives on the left of the action bar. Neutral: cancelling
+        # loses nothing that was saved, and red is kept for what does.
         btn_cancel = self.factory.create_button(
             title=_('Cancel'),
             tooltip=_('Cancel renaming'),
-            css_classes=['destructive-action'],
         )
         btn_cancel.connect('clicked', lambda *_a: dialog.emit('response', 'cancel'))
         dialog.pack_action_start(btn_cancel)

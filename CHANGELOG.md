@@ -10,6 +10,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Dialogs share one look, and Cancel is no longer red.** Forms and views (`show_action`, `show_noop`) are a new `MiAZFormDialog` (`services/dialogs.py`): title and actions in a header bar, Cancel on the left, the action on the right in the accent colour, content below; a view closes from the header bar. It keeps the slice of the `Adw.AlertDialog` API the callers use, and like it answers `response` on every way out. Messages and confirmations stay `Adw.AlertDialog`. Cancel and No were drawn as destructive in every form and in the rename dialog; red is now kept for what deletes or loses something. Dialogs are no longer tinted green, yellow or red as a whole, and a lone Close is neutral. The Contacts tools (New, Import, Export) moved into its header bar.
+
+- **The sidebar counter says what it counts.** `1 / 1291 / 1322` became "1,291 of 1,322 documents", with "1 selected" below when there is a selection (`document_count_text` in `widgets/mainwindow.py`).
+
+- **An unknown date reads "Unknown date".** The placeholder `99991231` was shown as `31/12/9999` in the list, the timeline, the pills and the command line. The index now describes it as "Unknown date"; the key, and so the sort order, is unchanged.
+
 - **File choosers open in the folder you chose last.** Export to CSV, text, directory and ZIP, Import from ZIP, the Contacts vCard import and export, and **Add documents** all start in the folder chosen last in any of them, kept at application scope (App config `last-directory`); the first time, in Downloads, or the home folder when the desktop defines none. It was the Documents folder, and Export to ZIP and Import from ZIP crashed with a `TypeError` when the desktop defined no Documents folder. `MiAZFactory.last_directory()` and `remember_directory(path)` are the helpers; the factory's choosers use the first by default.
 
 - **The Export to directory dialog asks for the folder first.** **Select target folder** is the top row; **Folders by date**, **Folders by field**, **Use readable names** and the example wait in an **Options** row that opens on demand, and whose subtitle says what the export will do while it is closed. The tooltip of **Use readable names** shows the first selected document under its original and its readable name.

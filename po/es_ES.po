@@ -8596,3 +8596,25 @@ msgstr "nombres legibles"
 #: data/resources/plugins/MiAZExport2Dir/export2dir.py
 msgid "original names"
 msgstr "nombres originales"
+
+#: MiAZ/backend/index.py
+msgid "Unknown date"
+msgstr "Fecha desconocida"
+
+#: MiAZ/frontend/desktop/widgets/mainwindow.py
+msgid "{total} document"
+msgid_plural "{total} documents"
+msgstr[0] "{total} documento"
+msgstr[1] "{total} documentos"
+
+#: MiAZ/frontend/desktop/widgets/mainwindow.py
+msgid "{shown} of {total} document"
+msgid_plural "{shown} of {total} documents"
+msgstr[0] "{shown} de {total} documento"
+msgstr[1] "{shown} de {total} documentos"
+
+#: MiAZ/frontend/desktop/widgets/mainwindow.py
+msgid "{count} selected"
+msgid_plural "{count} selected"
+msgstr[0] "{count} seleccionado"
+msgstr[1] "{count} seleccionados"

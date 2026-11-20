@@ -42,7 +42,8 @@ repository. [Fix documents waiting for review](howto-review-documents.md)
 
 ## Why does a document have the date 99991231? {#unknown-date}
 
-MiAZ could not read a date from it and did not guess.
+MiAZ could not read a date from it and did not guess. The list shows it as
+**Unknown date**.
 [Unknown dates](explanation-filename-convention.md#unknown-date)
 
 ## Where did my documents go? {#hidden}

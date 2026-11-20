@@ -48,4 +48,6 @@ Each active filter shows as a tag above the documents, plugin filters such as
 a project or a periodicity included. Click a tag to remove that filter. To remove them all, press **Clear all filters** in the header bar,
 or <kbd>Esc</kbd> while the document list has focus.
 
-The number under the sidebar is how many documents are shown.
+The bottom of the sidebar says how many documents are shown out of the
+repository total, such as **1,291 of 1,322 documents**, and how many are
+selected.

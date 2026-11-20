@@ -4,6 +4,7 @@
 # Description: Setup widget for the main window
 
 from gettext import gettext as _
+from gettext import ngettext
 
 from gi.repository import Adw
 from gi.repository import Gio
@@ -17,6 +18,26 @@ from MiAZ.frontend.desktop.widgets.webbrowser import MiAZWebBrowser
 from MiAZ.frontend.desktop.widgets.sidebar import MiAZSidebar
 from MiAZ.frontend.desktop.widgets.workspace import MiAZWorkspace
 from MiAZ.frontend.desktop.widgets.jobindicator import MiAZJobIndicator
+
+
+def document_count_text(selected: int, shown: int, total: int) -> str:
+    """The sidebar counter, in words: what is shown, out of what, and the selection.
+
+    "1,291 of 1,322 documents" when a filter hides some, "1,322 documents" when
+    it hides none, with "3 selected" on a second line when there is a selection.
+    It replaced three bare numbers ("1 / 1291 / 1322") whose meaning was only in
+    a tooltip.
+    """
+    if shown == total:
+        line = ngettext('{total} document', '{total} documents', total).format(
+            total=f'{total:n}')
+    else:
+        line = ngettext('{shown} of {total} document', '{shown} of {total} documents',
+                        total).format(shown=f'{shown:n}', total=f'{total:n}')
+    if selected:
+        line += '\n' + ngettext('{count} selected', '{count} selected', selected).format(
+            count=f'{selected:n}')
+    return line
 
 
 class MiAZMainWindow(Gtk.Box):
@@ -574,14 +595,8 @@ class MiAZMainWindow(Gtk.Box):
 
         # Document count is shown at the bottom centre of the sidebar
         label = self.app.get_widget('sidebar-doc-count-label')
-        label_text = f"<small>{s}</small> / {v} / <big>{t}</big>"
-        tooltip = ""
-        tooltip += _('{ns} documents selected\n').format(ns=s)
-        tooltip += _('{nv} documents in this view\n').format(nv=v)
-        tooltip += _('{nr} documents in this repository').format(nr=t)
         if label is not None:
-            label.set_markup(label_text)
-            label.set_tooltip_markup(tooltip)
+            label.set_text(document_count_text(s, v, t))
 
         self._selected_count = s
         self._update_selection_widgets()

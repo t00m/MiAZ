@@ -241,26 +241,19 @@ class ContactManager:
         window.set_vexpand(True)
         window.set_child(self.page)
 
-        bar = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
-        bar.set_halign(Gtk.Align.CENTER)
-        bar.set_margin_top(6)
+        dialog = self.srvdlg.show_noop(
+            title=_('Contacts'),
+            body=ngettext('{count} contact', '{count} contacts',
+                          len(self.store.keys())).format(count=len(self.store.keys())),
+            widget=window, width=780, height=660)
+        # The tools of the list go in the header bar, as in any GNOME dialog
+        # showing a collection: New first, Import and Export after it.
         for label, handler in ((_('New'), self._pick_new),
                                (_('Import'), self._pick_import),
                                (_('Export'), self._pick_export)):
             button = Gtk.Button(label=label)
             button.connect('clicked', handler)
-            bar.append(button)
-        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
-        box.set_hexpand(True)
-        box.set_vexpand(True)
-        box.append(window)
-        box.append(bar)
-
-        dialog = self.srvdlg.show_noop(
-            title=_('Contacts'),
-            body=ngettext('{count} contact', '{count} contacts',
-                          len(self.store.keys())).format(count=len(self.store.keys())),
-            widget=box, width=780, height=660)
+            dialog.add_header_widget(button, start=True)
         self.app.add_widget('contacts-dialog', dialog)
         dialog.present(parent)
         return dialog

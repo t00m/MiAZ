@@ -72,5 +72,5 @@ every value is known, it leaves the list.
 ## Unknown dates {#unknown-date}
 
 When MiAZ cannot read a date from a document, it uses `99991231` instead of
-guessing. These documents sort at the end of the list, so they are easy to find
-and fix.
+guessing. The list shows it as **Unknown date**. These documents sort at the
+end of the list, so they are easy to find and fix.
