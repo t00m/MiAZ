@@ -42,19 +42,20 @@ class MiAZDateEntry(Gtk.Box):
         factory = self.app.get_service('factory')
         button_content = factory.create_button_content(icon_name='io.github.t00m.MiAZ-res-date')
         self.button = Gtk.MenuButton(child=button_content)
-        popover = Gtk.Popover()
-        popover.set_child(self.calendar)
-        self.button.set_popover(popover)
-        # Back to today in one click. Without it, a date that was not known
-        # (99991231) had to be typed over or reached in a calendar that opened
-        # in December 9999.
+        # Back to today in one click, under the calendar. Without it, a date
+        # that was not known (99991231) had to be typed over.
         self.button_today = Gtk.Button(label=_('Today'))
         self.button_today.set_tooltip_text(_("Set today's date"))
-        self.button_today.set_valign(Gtk.Align.CENTER)
-        self.button_today.connect('clicked', lambda *_a: self.set_today())
+        self.button_today.connect('clicked', self._on_today_clicked)
+        popover_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        popover_box.append(self.calendar)
+        popover_box.append(self.button_today)
+        popover = Gtk.Popover()
+        popover.set_child(popover_box)
+        self.popover = popover
+        self.button.set_popover(popover)
         self.append(self.label)
         self.append(self.entry)
-        self.append(self.button_today)
         self.append(self.button)
         self.entry.connect('changed', lambda *_a: self.emit('date-changed'))
         # The date is judged when the user is done with the field, not while
@@ -70,6 +71,10 @@ class MiAZDateEntry(Gtk.Box):
         self.entry.set_text(sdate)
         if validate:
             self.validate()
+
+    def _on_today_clicked(self, *_args):
+        self.set_today()
+        self.popover.popdown()
 
     def set_today(self):
         """Put today's date in the field and judge it, as a calendar pick does."""

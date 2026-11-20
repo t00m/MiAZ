@@ -530,6 +530,9 @@ class MiAZActions(GObject.GObject):
         # work in it, and re-enable it when the dialog closes.
         dialog = MiAZWindowDialog(self.app, title=_('Rename document'),
                                   widget=content, width=1024, height=700)
+        # Height from the content: the fields decide it, not a fixed 700px
+        # that left empty space under the list.
+        dialog.set_default_size(1024, -1)
         # "Rename" is the primary action and must be the first button on the
         btn_rename = dialog.add_response('apply', _('Rename'))
         dialog.set_response_appearance('apply', Adw.ResponseAppearance.SUGGESTED)

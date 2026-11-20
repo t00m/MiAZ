@@ -8706,3 +8706,13 @@ msgstr "Hoy"
 #: MiAZ/frontend/desktop/widgets/dateentry.py
 msgid "Set today's date"
 msgstr "Poner la fecha de hoy"
+
+#: MiAZ/frontend/desktop/widgets/rename.py
+msgid "new name"
+msgstr "nombre nuevo"
+
+#: MiAZ/frontend/desktop/widgets/rename.py
+msgid "current name, {count} field changed"
+msgid_plural "current name, {count} fields changed"
+msgstr[0] "nombre actual, {count} campo cambiado"
+msgstr[1] "nombre actual, {count} campos cambiados"

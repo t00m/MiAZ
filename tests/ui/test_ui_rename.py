@@ -539,7 +539,8 @@ def test_the_filename_line_marks_what_changed(rename_dialog):
     widget.date_entry.entry.set_text('20200101')
     driver.pump(0.2)
     assert widget.lblChanges.get_text() != baseline
-    assert '2 fields changed' in widget.lblChanges.get_text()
+    assert widget.lblChanges.get_text() == '(current name, 2 fields changed)'
+    assert widget.lblNewTag.get_text() == '(new name)'
     assert 'SOMETHINGELSE' in widget.lblFilenameNew.get_text()
     assert DOCUMENT.endswith(widget.lblFilenameCur.get_text().split('/')[-1])
 
@@ -603,6 +604,8 @@ def test_today_replaces_an_unknown_date(rename_dialog):
     # The calendar waits on this month, not on December 9999.
     assert widget.calendar.get_date().get_year() == datetime.now().year
 
+    # Today lives in the calendar popup, not beside the entry.
+    assert widget.date_entry.button_today.get_ancestor(Gtk.Popover) is widget.date_entry.popover
     widget.date_entry.button_today.emit('clicked')
     driver.pump(0.2)
     assert widget.entry_date.get_text() == datetime.now().strftime('%Y%m%d')

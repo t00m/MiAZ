@@ -151,6 +151,9 @@ class MiAZRenameDialog(Gtk.Box):
 
         frmMain = Gtk.ScrolledWindow()
         frmMain.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        # As tall as the fields, so the dialog opens at the size of its
+        # content instead of a fixed height with empty space under the list.
+        frmMain.set_propagate_natural_height(True)
         frmMain.set_vexpand(True)
         fields_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         fields_box.set_margin_top(6)
@@ -823,39 +826,45 @@ class MiAZRenameDialog(Gtk.Box):
         self.dpdSentTo.connect("notify::selected-item", self._on_changed_entry)
 
     def __create_filename_header(self):
-        """The new filename as one line of segments, and what it replaces.
+        """The new name and the current name, one line each, filename first.
 
-        A changed field is tinted in the accent colour and a missing one in
-        amber. Below it, how many fields changed and the current name. This
-        replaced a "Current filename" row in red and a "New filename" row in
-        green, which read as an error and a success whatever the fields held.
+        "<new name>  (new name)" with its segments tinted: blue where a field
+        changed, amber where one still needs a value. Under it
+        "<current name>  (current name, N fields changed)". This replaced a
+        "Current filename" row in red and a "New filename" row in green, which
+        read as an error and a success whatever the fields held.
         """
-        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
         box.set_margin_top(12)
         box.set_margin_start(18)
         box.set_margin_end(18)
         box.set_margin_bottom(6)
 
-        self.lblFilenameNew = Gtk.Label(xalign=0, wrap=True, selectable=True)
-        self.lblFilenameNew.set_wrap_mode(Pango.WrapMode.CHAR)
-        self.lblFilenameNew.add_css_class('monospace')
-        self.lblFilenameNew.add_css_class('miaz-filename-line')
-        self.app.add_widget('rename-filename-line', self.lblFilenameNew)
-        box.append(self.lblFilenameNew)
+        def name_line(name_label, tag_label):
+            line = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
+            name_label.set_xalign(0)
+            name_label.set_selectable(True)
+            name_label.add_css_class('monospace')
+            name_label.add_css_class('miaz-filename-line')
+            name_label.set_ellipsize(Pango.EllipsizeMode.MIDDLE)
+            name_label.set_hexpand(False)
+            line.append(name_label)
+            tag_label.set_xalign(0)
+            tag_label.set_valign(Gtk.Align.CENTER)
+            tag_label.add_css_class('caption')
+            tag_label.add_css_class('dim-label')
+            line.append(tag_label)
+            box.append(line)
 
-        caption = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
-        self.lblChanges = Gtk.Label(xalign=0)
-        self.lblChanges.add_css_class('caption')
-        self.lblChanges.add_css_class('dim-label')
-        caption.append(self.lblChanges)
-        self.lblFilenameCur = Gtk.Label(xalign=0, selectable=True)
-        self.lblFilenameCur.add_css_class('caption')
-        self.lblFilenameCur.add_css_class('monospace')
+        self.lblFilenameNew = Gtk.Label()
+        self.lblNewTag = Gtk.Label(label='(' + _('new name') + ')')
+        name_line(self.lblFilenameNew, self.lblNewTag)
+        self.app.add_widget('rename-filename-line', self.lblFilenameNew)
+
+        self.lblFilenameCur = Gtk.Label()
         self.lblFilenameCur.add_css_class('dim-label')
-        self.lblFilenameCur.set_ellipsize(Pango.EllipsizeMode.MIDDLE)
-        self.lblFilenameCur.set_hexpand(True)
-        caption.append(self.lblFilenameCur)
-        box.append(caption)
+        self.lblChanges = Gtk.Label()
+        name_line(self.lblFilenameCur, self.lblChanges)
         self.append(box)
 
     # Plugin tabs
@@ -1033,12 +1042,10 @@ class MiAZRenameDialog(Gtk.Box):
                 filename_line_markup(fields, original, problems, aextension))
             self.lblFilenameNew.set_tooltip_text(self.result)
             count = changed_fields(fields, original)
-            if count:
-                self.lblChanges.set_text(ngettext(
-                    '{count} field changed · was', '{count} fields changed · was',
-                    count).format(count=count))
-            else:
-                self.lblChanges.set_text(_('No changes · current name'))
+            self.lblChanges.set_text('(' + ngettext(
+                'current name, {count} field changed',
+                'current name, {count} fields changed',
+                count).format(count=count) + ')')
         except Exception as error:
             # Never re-raise from the live-preview handler: it is driven by
             # signals and by the AI suggestion flow, and a crash here left the
