@@ -15,7 +15,7 @@ moved or changed.
 
 ## Add one or more files {#files}
 
-1. Press **Add** in the header bar and choose **Add new document(s)**, or press
+1. Press **Add** at the bottom left of the document list and choose **Add new document(s)**, or press
    <kbd>Ctrl</kbd>+<kbd>I</kbd>.
 2. Select the files and confirm.
 

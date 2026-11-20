@@ -213,9 +213,6 @@ class MiAZMainWindow(Gtk.Box):
         headerbar.set_title_widget(center_box)
 
     def _setup_headerbar_end(self):
-        # Filled by pack() below, moved onto the workspace toolbar as soon as
-        # there is one: the header bar is built before the workspace exists.
-        self._document_actions = []
         factory = self.app.get_service('factory')
         actions = self.app.get_service('actions')
         headerbar = self.app.get_widget('headerbar')
@@ -230,12 +227,9 @@ class MiAZMainWindow(Gtk.Box):
         self.app.add_widget('headerbar-widget-jobs', jobs)
         headerbar.pack_end(jobs)
 
-        # What acts on documents belongs with the documents, not up in the
-        # header bar: the toolbar above the list is where the user is looking.
-        # It falls back to the header bar if there is no workspace yet.
-        def pack(widget):
-            headerbar.pack_end(widget)
-            self._document_actions.append(widget)
+        # What acts on documents belongs with the documents, in the bar under
+        # them. The workspace does not exist yet, so the buttons are built here
+        # and placed by _move_document_actions_to_toolbar.
 
         # "Add" menu. Aggregates every Import-category plugin actions
         add_menu = self.app.add_widget('headerbar-add-menu', Gio.Menu.new())
@@ -245,15 +239,16 @@ class MiAZMainWindow(Gtk.Box):
         btn_add.set_menu_model(add_menu)
         btn_add.set_visible(False)
         self.app.add_widget('headerbar-button-add', btn_add)
-        pack(btn_add)
 
-        # Document preview, off by default. It comes up from the bottom.
-        btn_preview = factory.create_button_toggle(
-            icon_name='image-x-generic-symbolic',
-            tooltip=_('Show the document page'),
-            callback=self._on_toggle_preview)
+        # Document preview, off by default. It comes up from the bottom. It
+        # acts on the selected document, so it lives in the bottom bar with
+        # the other actions (placed by _move_document_actions_to_toolbar).
+        btn_preview = Gtk.ToggleButton(label=_('Preview'))
+        btn_preview.add_css_class('flat')
+        btn_preview.set_tooltip_text(_('Show the document page'))
+        btn_preview.connect('toggled', self._on_toggle_preview)
+        btn_preview.set_visible(False)
         self.app.add_widget('headerbar-button-preview', btn_preview)
-        pack(btn_preview)
 
         # What acts on the selection lives in a bar under the documents that
         # appears with the selection, as in Files: the toolbar above keeps to
@@ -286,6 +281,7 @@ class MiAZMainWindow(Gtk.Box):
         btn_view.set_visible(False)
         self.app.add_widget('headerbar-button-view', btn_view)
         bar(btn_view)
+        bar(btn_preview)
 
         # Rename… (exactly one document)
         btn_rename = factory.create_button(
@@ -485,15 +481,14 @@ class MiAZMainWindow(Gtk.Box):
         They are created with the header bar, which is built before there is a
         workspace to hold them, so they start there and move across.
         """
-        center = self.app.get_widget('workspace-toolbar-center')
         headerbar = self.app.get_widget('headerbar')
-        if center is None or headerbar is None:
+        if headerbar is None:
             return
-        for widget in getattr(self, '_document_actions', []):
-            if widget.get_parent() is center:
-                continue
-            headerbar.remove(widget)
-            center.append(widget)
+        # Add opens the bar: it is the one action that needs no selection.
+        selection_start = self.app.get_widget('workspace-selection-start')
+        btn_add = self.app.get_widget('headerbar-button-add')
+        if selection_start is not None and btn_add is not None and btn_add.get_parent() is None:
+            selection_start.prepend(btn_add)
         # The selection actions go in the bar under the documents.
         selection_center = self.app.get_widget('workspace-selection-center')
         selection_end = self.app.get_widget('workspace-selection-end')
@@ -651,13 +646,25 @@ class MiAZMainWindow(Gtk.Box):
         selected = getattr(self, '_selected_count', 0)
         narrow = self.get_property('narrow')
         wide = not narrow
+        # The bar is always there: Add needs no selection. What does need one
+        # comes and goes with it.
         bar = self.app.get_widget('workspace-selection-bar')
         if bar is not None:
-            bar.set_revealed(selected >= 1)
+            bar.set_revealed(True)
         label = self.app.get_widget('workspace-selection-label')
         if label is not None:
             label.set_text(ngettext('{count} selected', '{count} selected',
                                     selected).format(count=f'{selected:n}'))
+            label.set_visible(selected >= 1)
+        clear = self.app.get_widget('workspace-selection-clear')
+        if clear is not None:
+            clear.set_visible(selected >= 1)
+        btn_preview = self.app.get_widget('headerbar-button-preview')
+        if btn_preview is not None:
+            btn_preview.set_visible(selected >= 1)
+            if selected == 0 and btn_preview.get_active():
+                # Nothing left to show: close the page with its button.
+                btn_preview.set_active(False)
         for key, visible in (
             ('headerbar-button-view', selected == 1),
             ('headerbar-button-rename', selected == 1),

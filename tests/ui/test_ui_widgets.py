@@ -795,44 +795,60 @@ def _in_box(box, widget):
     return False
 
 
-def test_document_actions_live_on_the_workspace_toolbar(clean_view):
-    """Add and Preview sit on the toolbar above the documents."""
-    center = clean_view.widget('workspace-toolbar-center')
-    assert center is not None
-    for key in ('headerbar-button-add', 'headerbar-button-preview'):
-        widget = clean_view.widget(key)
-        assert widget is not None, key
-        assert _in_box(center, widget), f'{key} should sit on the workspace toolbar'
+def test_every_document_action_lives_in_the_bottom_bar(clean_view):
+    """Add, Preview and the selection actions share the bar under the list.
 
-
-def test_selection_actions_live_in_a_bar_that_comes_with_the_selection(clean_view):
-    """Open, Rename…, Copy names, More and Move to Trash are under the list.
-
-    Plugins add their buttons to 'headerbar-right-box', so it travels with them.
+    Add needs no selection, so the bar is always shown; what needs one comes
+    and goes with it. Plugins add their buttons to 'headerbar-right-box', so
+    it travels with them.
     """
     bar = clean_view.widget('workspace-selection-bar')
     center = clean_view.widget('workspace-selection-center')
-    for key in ('headerbar-button-view', 'headerbar-button-rename',
-                'headerbar-button-massrename', 'selection-button-copy-names',
-                'selection-button-more', 'headerbar-button-actions',
-                'headerbar-right-box'):
+    assert _in_box(clean_view.widget('workspace-selection-start'),
+                   clean_view.widget('headerbar-button-add'))
+    for key in ('headerbar-button-view', 'headerbar-button-preview',
+                'headerbar-button-rename', 'headerbar-button-massrename',
+                'selection-button-copy-names', 'selection-button-more',
+                'headerbar-button-actions', 'headerbar-right-box'):
         assert _in_box(center, clean_view.widget(key)), key
     assert _in_box(clean_view.widget('workspace-selection-end'),
                    clean_view.widget('headerbar-button-delete'))
 
     clean_view.workspace.view.get_selection().unselect_all()
     clean_view.pump(0.3)
-    assert bar.get_revealed() is False
+    assert bar.get_revealed() is True
+    assert clean_view.widget('headerbar-button-add').get_visible() is True
+    for key in ('workspace-selection-label', 'workspace-selection-clear',
+                'headerbar-button-preview', 'headerbar-button-rename',
+                'headerbar-button-delete'):
+        assert clean_view.widget(key).get_visible() is False, key
 
     clean_view.select_documents('20260612-ES-FIN-BANKX-INV-mortgage-JOHNDOE.pdf')
     clean_view.pump(0.3)
-    assert bar.get_revealed() is True
     assert clean_view.widget('workspace-selection-label').get_text() == '1 selected'
-    assert clean_view.widget('headerbar-button-rename').get_visible() is True
+    for key in ('workspace-selection-label', 'workspace-selection-clear',
+                'headerbar-button-preview', 'headerbar-button-rename',
+                'headerbar-button-delete'):
+        assert clean_view.widget(key).get_visible() is True, key
 
     clean_view.widget('workspace-selection-clear').emit('clicked')
     clean_view.pump(0.3)
-    assert bar.get_revealed() is False
+    assert clean_view.widget('headerbar-button-rename').get_visible() is False
+    assert bar.get_revealed() is True
+
+
+def test_plugin_views_are_named_like_the_built_in_ones(clean_view):
+    """A view a plugin adds shows its name next to its icon."""
+    from gi.repository import Adw, Gtk as _Gtk
+
+    workspace = clean_view.workspace
+    workspace.add_view('probe', 'view-list-symbolic', 'Probe view', _Gtk.Label())
+    try:
+        content = workspace._view_buttons['probe'].get_child()
+        assert isinstance(content, Adw.ButtonContent)
+        assert content.get_label() == 'Probe view'
+    finally:
+        workspace.remove_view('probe')
 
 
 def test_toolbar_end_follows_the_view(clean_view):

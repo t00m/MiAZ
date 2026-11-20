@@ -10,9 +10,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Plugin views have names.** Contacts and Income and expenses showed only an icon in the view toolbar, because views added by plugins built their button apart from the built-in ones. Every view button now comes from one helper (`_make_view_button`).
+
 - **A changed field is tinted as soon as it changes.** The filename line in the rename dialog drew the colour ranges of the previous update over the new text, so a change showed one wrong letter tinted and the right field only after the next edit. The line now gets its text and its colour ranges set separately (`_set_filename_line`).
 
 ### Changed
+
+- **Every document action is in the bar under the list.** Add and Preview joined the selection actions there, so the bar is always shown: Add on the left needs no selection, and Clear, the count, Open, Preview, Rename…, Copy names, More and Move to Trash appear with a selection. Preview is a labelled toggle and closes when the selection empties. The toolbar above the documents keeps only the views, Review and the view's own controls.
 
 - **The rename dialog names both lines and fits its content.** The top shows the new filename followed by "(new name)" and, under it, the current filename followed by "(current name, N fields changed)". The dialog opens at the height of its fields instead of a fixed 700 px with empty space at the bottom.
 

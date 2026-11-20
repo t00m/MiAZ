@@ -908,15 +908,16 @@ class MiAZWorkspace(Gtk.Box):
         return bar
 
     def _setup_selection_bar(self):
-        """The bar under the documents that acts on the selection.
+        """The bar under the documents that holds every document action.
 
-        Hidden until something is selected, so the toolbar above only has to
-        say what is on screen. The main window fills it with its buttons
-        (Open, Rename…, Copy names, More, Move to Trash), and plugin buttons
-        arrive through 'headerbar-right-box', which sits in the middle.
+        Always shown. Add is on the left and needs no selection; the count,
+        Clear and the actions on the selection (Open, Preview, Rename…, Copy
+        names, More, Move to Trash) show only while something is selected.
+        The toolbar above only says what is on screen. The main window fills
+        the bar, and plugin buttons arrive through 'headerbar-right-box', which
+        sits in the middle.
         """
         bar = Gtk.ActionBar()
-        bar.set_revealed(False)
         start = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
         clear = Gtk.Button(label=_('Clear'))
         clear.set_tooltip_text(_('Select nothing'))
@@ -932,11 +933,27 @@ class MiAZWorkspace(Gtk.Box):
         end = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
         bar.pack_end(end)
         self.app.add_widget('workspace-selection-bar', bar)
+        self.app.add_widget('workspace-selection-start', start)
         self.app.add_widget('workspace-selection-clear', clear)
         self.app.add_widget('workspace-selection-label', label)
         self.app.add_widget('workspace-selection-center', center)
         self.app.add_widget('workspace-selection-end', end)
         return bar
+
+    def _make_view_button(self, icon_name, label):
+        """One view toggle: icon and name, or the icon alone when narrow.
+
+        Built-in views and the ones plugins add (Contacts, Income and
+        expenses) go through here, so every view is named the same way.
+        """
+        mainwindow = self.app.get_widget('mainwindow')
+        narrow = mainwindow is not None and mainwindow.get_property('narrow')
+        button = Gtk.ToggleButton()
+        button.set_child(Adw.ButtonContent(icon_name=icon_name,
+                                           label='' if narrow else label))
+        button.miaz_label = label
+        button.set_tooltip_text(label)
+        return button
 
     def set_view_labels(self, show):
         """Words next to the view icons when there is room, icons alone when not."""
@@ -1072,10 +1089,7 @@ class MiAZWorkspace(Gtk.Box):
         for name, icon_name, label in definitions:
             if remote and name in self._REMOTE_DISABLED_VIEWS:
                 continue
-            button = Gtk.ToggleButton()
-            button.set_child(Adw.ButtonContent(icon_name=icon_name, label=label))
-            button.miaz_label = label
-            button.set_tooltip_text(label)
+            button = self._make_view_button(icon_name, label)
             if first is None:
                 first = button
             else:
@@ -1127,9 +1141,7 @@ class MiAZWorkspace(Gtk.Box):
         """
         if name in self._views:
             self.remove_view(name)
-        button = Gtk.ToggleButton()
-        button.set_icon_name(icon_name)
-        button.set_tooltip_text(label)
+        button = self._make_view_button(icon_name, label)
         button.set_group(self._view_button_group)
         button.connect('toggled', self._on_view_button_toggled, name)
         self._view_buttons[name] = button

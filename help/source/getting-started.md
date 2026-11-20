@@ -30,7 +30,7 @@ can file a document straight away.
 
 ## Add a document {#add-document}
 
-Press **Add** in the header bar, or <kbd>Ctrl</kbd>+<kbd>I</kbd>, and pick a
+Press **Add** at the bottom left of the document list, or <kbd>Ctrl</kbd>+<kbd>I</kbd>, and pick a
 file. You can also drag files from your file manager onto the document list.
 
 MiAZ copies the file into the repository. Your original stays where it was.
@@ -44,8 +44,9 @@ Fill in the seven fields, or use **Suggest > From this document** to let MiAZ re
 sender and recipient from the document itself. The line at the top of the
 dialog shows the new name as you go. Press **Rename** when it is right.
 
-When documents are selected, a bar under the list offers what you can do with
-them: **Open**, **Rename…**, **Copy names**, **More** and **Move to Trash**.
+The bar under the list holds every action on documents. **Add** is always
+there. When documents are selected, it also offers **Open**, **Preview**,
+**Rename…**, **Copy names**, **More** and **Move to Trash**.
 
 !!! tip
     Reuse the same Concept for documents that belong together, such as every
