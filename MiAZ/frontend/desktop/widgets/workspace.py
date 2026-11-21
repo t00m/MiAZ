@@ -922,6 +922,7 @@ class MiAZWorkspace(Gtk.Box):
         start = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
         clear = Gtk.Button(label=_('Clear'))
         clear.set_tooltip_text(_('Select nothing'))
+        # Escape clears the filters, not the selection, so Clear has no key.
         clear.add_css_class('flat')
         clear.connect('clicked', self._on_select_none)
         start.append(clear)
@@ -941,7 +942,7 @@ class MiAZWorkspace(Gtk.Box):
         self.app.add_widget('workspace-selection-end', end)
         return bar
 
-    def _make_view_button(self, icon_name, label):
+    def _make_view_button(self, icon_name, label, name=None):
         """One view toggle: icon and name, or the icon alone when narrow.
 
         Built-in views and the ones plugins add (Contacts, Income and
@@ -953,7 +954,10 @@ class MiAZWorkspace(Gtk.Box):
         button.set_child(Adw.ButtonContent(icon_name=icon_name,
                                            label='' if narrow else label))
         button.miaz_label = label
-        button.set_tooltip_text(label)
+        # Built-in views have Ctrl+1 to Ctrl+5; a plugin view has no key.
+        srvsct = self.app.get_service('shortcuts')
+        tooltip = srvsct.tooltip(label, f'view-{name}') if (srvsct and name) else label
+        button.set_tooltip_text(tooltip)
         return button
 
     def set_view_labels(self, show):
@@ -989,7 +993,9 @@ class MiAZWorkspace(Gtk.Box):
             menu.append(title, f'app.column-{name}')
         button = Gtk.MenuButton()
         button.set_icon_name('view-more-symbolic')
-        button.set_tooltip_text(_('Choose the columns to show'))
+        srvsct = self.app.get_service('shortcuts')
+        text = _('Choose the columns to show')
+        button.set_tooltip_text(srvsct.tooltip(text, 'columns-choose') if srvsct else text)
         button.add_css_class('flat')
         button.set_menu_model(menu)
         self.app.add_widget('workspace-button-columns', button)
@@ -1090,7 +1096,7 @@ class MiAZWorkspace(Gtk.Box):
         for name, icon_name, label in definitions:
             if remote and name in self._REMOTE_DISABLED_VIEWS:
                 continue
-            button = self._make_view_button(icon_name, label)
+            button = self._make_view_button(icon_name, label, name)
             if first is None:
                 first = button
             else:
@@ -1142,7 +1148,7 @@ class MiAZWorkspace(Gtk.Box):
         """
         if name in self._views:
             self.remove_view(name)
-        button = self._make_view_button(icon_name, label)
+        button = self._make_view_button(icon_name, label, name)
         button.set_group(self._view_button_group)
         button.connect('toggled', self._on_view_button_toggled, name)
         self._view_buttons[name] = button

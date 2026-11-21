@@ -170,10 +170,7 @@ class MiAZMainWindow(Gtk.Box):
         sidebar_toggle = Gtk.ToggleButton(
             icon_name='io.github.t00m.MiAZ-sidebar-show-left-symbolic')
         sidebar_toggle.add_css_class('flat')
-        sidebar_toggle.set_tooltip_text(_(
-            'Show or hide the sidebar.\n'
-            'Press F9 to toggle it.\n'
-            'You can hide this button in Settings ▸ User Interface.'))
+        self._set_tooltip(sidebar_toggle, _('Show or hide the sidebar'), 'sidebar-toggle')
         split_view.bind_property(
             'show-sidebar', sidebar_toggle, 'active',
             GObject.BindingFlags.SYNC_CREATE | GObject.BindingFlags.BIDIRECTIONAL)
@@ -234,7 +231,8 @@ class MiAZMainWindow(Gtk.Box):
         # "Add" menu. Aggregates every Import-category plugin actions
         add_menu = self.app.add_widget('headerbar-add-menu', Gio.Menu.new())
         btn_add = Gtk.MenuButton()
-        btn_add.set_tooltip_text(_('Add or import documents'))
+        self._set_tooltip(btn_add, _('Add or import documents'),
+                          ('import-doc', _('files')), ('import-dir', _('folder')))
         btn_add.set_child(Adw.ButtonContent(icon_name='list-add-symbolic', label=_('Add')))
         btn_add.set_menu_model(add_menu)
         btn_add.set_visible(False)
@@ -245,7 +243,7 @@ class MiAZMainWindow(Gtk.Box):
         # the other actions (placed by _move_document_actions_to_toolbar).
         btn_preview = Gtk.ToggleButton(label=_('Preview'))
         btn_preview.add_css_class('flat')
-        btn_preview.set_tooltip_text(_('Show the document page'))
+        self._set_tooltip(btn_preview, _('Show the document page'), 'preview-toggle')
         btn_preview.connect('toggled', self._on_toggle_preview)
         btn_preview.set_visible(False)
         self.app.add_widget('headerbar-button-preview', btn_preview)
@@ -278,6 +276,7 @@ class MiAZMainWindow(Gtk.Box):
             tooltip=_('Open the document in its application'),
             callback=actions.document_display_selected,
             css_classes=['flat'])
+        self._set_tooltip(btn_view, _('Open the document in its application'), 'document-open')
         btn_view.set_visible(False)
         self.app.add_widget('headerbar-button-view', btn_view)
         bar(btn_view)
@@ -289,6 +288,7 @@ class MiAZMainWindow(Gtk.Box):
             tooltip=_('Rename document'),
             callback=actions.document_rename,
             css_classes=['flat'])
+        self._set_tooltip(btn_rename, _('Rename document'), 'document-rename')
         btn_rename.set_visible(False)
         self.app.add_widget('headerbar-button-rename', btn_rename)
         bar(btn_rename)
@@ -296,7 +296,7 @@ class MiAZMainWindow(Gtk.Box):
         # Rename… for two or more: the same word, the mass-rename menu.
         btn_massrename = Gtk.MenuButton()
         btn_massrename.set_label(_('Rename…'))
-        btn_massrename.set_tooltip_text(_('Mass rename documents'))
+        self._set_tooltip(btn_massrename, _('Mass rename documents'), 'massrename-open')
         massrename_menu = self.app.get_widget('massrename-menu')
         if massrename_menu is not None:
             btn_massrename.set_menu_model(massrename_menu)
@@ -308,7 +308,7 @@ class MiAZMainWindow(Gtk.Box):
         btn_copy = Gtk.Button(label=_('Copy names'))
         btn_copy.add_css_class('flat')
         btn_copy.set_action_name('app.copy-document-names')
-        btn_copy.set_tooltip_text(_('Copy the names of the selected documents'))
+        self._set_tooltip(btn_copy, _('Copy the names of the selected documents'), 'copy-document-names')
         self.app.add_widget('selection-button-copy-names', btn_copy)
         bar(btn_copy)
 
@@ -330,6 +330,7 @@ class MiAZMainWindow(Gtk.Box):
             title=_('Move to Trash'),
             tooltip=_('Delete documents'),
             callback=actions.document_delete)
+        self._set_tooltip(btn_delete, _('Delete documents'), 'document-delete')
         btn_delete.add_css_class('destructive-action')
         btn_delete.add_css_class('flat')
         btn_delete.set_visible(False)
@@ -376,6 +377,11 @@ class MiAZMainWindow(Gtk.Box):
             headerbar.set_show_start_title_buttons(not narrow)
 
         self._update_selection_widgets()
+
+    def _set_tooltip(self, widget, text, *actions):
+        """A tooltip with the keys of `actions` on a second line."""
+        srvsct = self.app.get_service('shortcuts')
+        widget.set_tooltip_text(srvsct.tooltip(text, *actions) if srvsct is not None else text)
 
     @classmethod
     def _button_label(cls, widget):

@@ -213,6 +213,37 @@ class MiAZShortcuts:
         """Every refusal, as dicts naming both sides. Empty is the goal."""
         return list(self._conflicts)
 
+    def accelerator_label(self, action: str) -> str:
+        """The keys of an action as the user reads them ("Ctrl+I"), or ''.
+
+        Every scope: a tooltip says which key does it, whether the key is held
+        by the window or by the document list.
+        """
+        labels = []
+        for binding in self._held.values():
+            if binding.action != action:
+                continue
+            parsed = self._parse(binding.accelerator)
+            if parsed is not None:
+                labels.append(Gtk.accelerator_get_label(*parsed))
+        return ', '.join(labels)
+
+    def tooltip(self, text: str, *actions) -> str:
+        """`text`, with the keys of `actions` on a line of their own.
+
+        An action is a name, or a (name, what) pair when one button does
+        several things: ('import-dir', _('folder')) reads "Ctrl+Shift+I folder".
+        Actions without a key add nothing, so the tooltip never shows an empty
+        line.
+        """
+        keys = []
+        for action in actions:
+            name, what = action if isinstance(action, tuple) else (action, '')
+            label = self.accelerator_label(name)
+            if label:
+                keys.append(f'{label} {what}'.strip())
+        return f'{text}\n{" · ".join(keys)}' if keys else text
+
     @staticmethod
     def _parse(accelerator: str):
         """(keyval, mods), or None when GTK cannot read it."""

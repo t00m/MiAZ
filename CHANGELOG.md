@@ -16,6 +16,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Toolbar tooltips name their keys.** Every button above and under the document list that has a shortcut shows it on a second line of its tooltip: F2 for Rename, Delete for Move to Trash, F8 for Preview, Ctrl+1 to Ctrl+5 for the views, Ctrl+I and Ctrl+Shift+I for Add, F9 for the sidebar. `MiAZShortcuts.tooltip(text, *actions)` builds them from the shortcut registry, so a tooltip cannot name a key the registry does not hold.
+
 - **Every document action is in the bar under the list.** Add and Preview joined the selection actions there, so the bar is always shown: Add on the left needs no selection, and Clear, the count, Open, Preview, Rename…, Copy names, More and Move to Trash appear with a selection. Preview is a labelled toggle and closes when the selection empties. The toolbar above the documents keeps only the views, Review and the view's own controls. The bar has no line on top, so it sits flush with the list.
 
 - **The rename dialog names both lines and fits its content.** The top shows the new filename followed by "(new name)" and, under it, the current filename followed by "(current name, N fields changed)". The dialog opens at the height of its fields instead of a fixed 700 px with empty space at the bottom.

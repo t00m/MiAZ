@@ -1240,3 +1240,22 @@ def test_set_query_reports_lifted_checks_it_cannot_hold(clean_view):
     assert 'ignore_active' in unrepresented
     workspace.clear_filters()
     clean_view.pump(0.2)
+
+
+def test_toolbar_tooltips_show_their_keys(clean_view):
+    """Every button with a key says which, on a second line."""
+    srvsct = clean_view.service('shortcuts')
+    for key, action in (('headerbar-button-preview', 'preview-toggle'),
+                        ('headerbar-button-view', 'document-open'),
+                        ('headerbar-button-rename', 'document-rename'),
+                        ('headerbar-button-massrename', 'massrename-open'),
+                        ('selection-button-copy-names', 'copy-document-names'),
+                        ('headerbar-button-delete', 'document-delete'),
+                        ('headerbar-button-add', 'import-doc'),
+                        ('headerbar-button-sidebar-toggle', 'sidebar-toggle'),
+                        ('workspace-button-columns', 'columns-choose')):
+        tooltip = clean_view.widget(key).get_tooltip_text()
+        assert '\n' in tooltip, key
+        assert srvsct.accelerator_label(action) in tooltip.split('\n')[1], key
+    details = clean_view.workspace._view_buttons['details'].get_tooltip_text()
+    assert srvsct.accelerator_label('view-details') in details

@@ -14,6 +14,13 @@ Press <kbd>Ctrl</kbd>+<kbd>?</kbd> in MiAZ to see this list in the
 application. Shortcuts marked *list* work only while the document list has
 focus, so they never fire while you type in a search box.
 
+The buttons above and under the document list show their shortcut on the
+second line of their tooltip.
+
+<kbd>Esc</kbd> clears the filters while the document list has focus. It used
+to show or hide the sidebar; that is <kbd>F9</kbd> now, so <kbd>Esc</kbd> can
+close dialogs, menus and search boxes as GNOME applications expect.
+
 ## Application {#application}
 
 | Action | Shortcut |

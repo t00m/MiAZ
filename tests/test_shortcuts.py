@@ -393,3 +393,25 @@ def test_no_accelerator_is_written_outside_the_table():
             offenders[path] = literals
     assert offenders == {}, (
         f"these files hold accelerators the registry never sees: {offenders}")
+
+
+def test_a_tooltip_puts_the_key_on_its_own_line():
+    registry = make()
+    registry.register_core()
+    expected = Gtk.accelerator_get_label(*parsed('F2'))
+    assert registry.tooltip('Rename document', 'document-rename') == f'Rename document\n{expected}'
+
+
+def test_a_tooltip_names_each_key_of_a_button_that_does_several_things():
+    registry = make()
+    registry.register_core()
+    text = registry.tooltip('Add', ('import-doc', 'files'), ('import-dir', 'folder'))
+    first, second = text.split('\n')
+    assert first == 'Add'
+    assert 'files' in second and 'folder' in second and ' · ' in second
+
+
+def test_a_tooltip_without_a_key_has_no_second_line():
+    registry = make()
+    registry.register_core()
+    assert registry.tooltip('More', 'no-such-action') == 'More'

@@ -8716,3 +8716,15 @@ msgid "current name, {count} field changed"
 msgid_plural "current name, {count} fields changed"
 msgstr[0] "nombre actual, {count} campo cambiado"
 msgstr[1] "nombre actual, {count} campos cambiados"
+
+#: MiAZ/frontend/desktop/widgets/mainwindow.py
+msgid "files"
+msgstr "archivos"
+
+#: MiAZ/frontend/desktop/widgets/mainwindow.py
+msgid "folder"
+msgstr "carpeta"
+
+#: MiAZ/frontend/desktop/widgets/mainwindow.py
+msgid "Show or hide the sidebar"
+msgstr "Mostrar u ocultar la barra lateral"
