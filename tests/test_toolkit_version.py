@@ -47,6 +47,12 @@ VERSION_GUARDED = {
         'ADW_SHORTCUTS_DIALOG', 'part of Adw.ShortcutsDialog, same guard'),
     'Adw.ShortcutsItem': (
         'ADW_SHORTCUTS_DIALOG', 'part of Adw.ShortcutsDialog, same guard'),
+    'Gtk.InterfaceColorScheme': (
+        'GTK_CSS_COLOR_SCHEME',
+        'The palette tells its CSS provider which scheme is in use through '
+        'GtkCssProvider:prefers-color-scheme, GTK 4.20. Below that, '
+        'palette._sync_scheme loads only the rules of the scheme in use and '
+        'reloads them on a switch.'),
 }
 
 

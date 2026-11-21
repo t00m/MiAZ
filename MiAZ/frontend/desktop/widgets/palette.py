@@ -180,8 +180,9 @@ def _rules(t):
         f"{('#ffface', '#665b17')[t]} 0%, {('#fff093', '#7a6b1c')[t]} 100%);"
         f" box-shadow: 0 3px 9px {('rgba(0,0,0,0.34)', 'rgba(0,0,0,0.65)')[t]}; }}",
         f".miaz-postit-pin {{ color: {('#c0392b', '#ff7b6b')[t]}; }}",
-        f".miaz-postit-prio-high {{ border-top: 3px solid {('#e08600', '#f0a030')[t]}; }}",
-        f".miaz-postit-prio-critical {{ border-top: 3px solid {('#c0392b', '#ff7b6b')[t]}; }}",
+        # Colour only: the stripe's width is shape, in services/notes.py.
+        f".miaz-postit-prio-high {{ border-top-color: {('#e08600', '#f0a030')[t]}; }}",
+        f".miaz-postit-prio-critical {{ border-top-color: {('#c0392b', '#ff7b6b')[t]}; }}",
     ]
     return rules
 
@@ -204,6 +205,10 @@ def stylesheet() -> str:
     return f"{light}\n@media (prefers-color-scheme: dark) {{\n{dark}\n}}\n"
 
 
+# GtkCssProvider:prefers-color-scheme and Gtk.InterfaceColorScheme arrived
+# in GTK 4.20; below that the provider gets one theme's rules at a time.
+GTK_CSS_COLOR_SCHEME = (4, 20)
+
 # Display id to the provider installed on it. Kept so the provider lives as
 # long as the display does, and so a second install is a no-op.
 _providers = {}
@@ -221,7 +226,7 @@ def _sync_scheme(provider):
     """
     from gi.repository import Gtk
     dark = is_dark()
-    if provider.find_property('prefers-color-scheme') is not None:
+    if (Gtk.MAJOR_VERSION, Gtk.MINOR_VERSION) >= GTK_CSS_COLOR_SCHEME:
         wanted = (Gtk.InterfaceColorScheme.DARK if dark
                   else Gtk.InterfaceColorScheme.LIGHT)
         if provider.props.prefers_color_scheme != wanted:

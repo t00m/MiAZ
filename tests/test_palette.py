@@ -83,3 +83,100 @@ def test_no_widget_module_defines_colours_outside_the_palette():
                 if COLOUR.search(text):
                     offenders.append(f'{os.path.relpath(path, ROOT)}:{line}')
     assert offenders == []
+
+
+# ── The cascade between the palette and the shape stylesheets ───────────────
+#
+# GTK picks between providers before it compares specificity: at equal
+# priority the provider added later wins. Each widget installs the palette and
+# then its own shape provider, so the shape rules always win. A shape rule
+# that sets, even through a shorthand, a property the palette colours on the
+# same element throws the palette's value away (`border: 1px solid` resets the
+# border colour to currentColor). Shape rules must stay off those properties.
+
+RULE = re.compile(r'([^{}]+)\{([^{}]*)\}')
+CLASS = re.compile(r'\.([A-Za-z_][A-Za-z0-9_-]*)')
+SIDES = ('top', 'right', 'bottom', 'left')
+
+
+def _longhands(prop):
+    """The longhand properties a CSS property sets."""
+    prop = prop.strip().lower()
+    if prop == 'border':
+        return {f'border-{s}-{p}' for s in SIDES for p in ('width', 'style', 'color')}
+    if prop in {f'border-{s}' for s in SIDES}:
+        return {f'{prop}-{p}' for p in ('width', 'style', 'color')}
+    if prop in ('border-width', 'border-style', 'border-color'):
+        part = prop.split('-')[1]
+        return {f'border-{s}-{part}' for s in SIDES}
+    if prop == 'background':
+        return {'background-color', 'background-image', 'background-position',
+                'background-size', 'background-repeat', 'background-clip',
+                'background-origin', 'background-blend-mode'}
+    if prop == 'outline':
+        return {'outline-width', 'outline-style', 'outline-color'}
+    return {prop}
+
+
+def _rules(css):
+    """(classes, longhands) for each rule of a stylesheet."""
+    for selector, body in RULE.findall(css):
+        classes = set(CLASS.findall(selector))
+        if not classes:
+            continue
+        props = set()
+        for declaration in body.split(';'):
+            if ':' in declaration:
+                props |= _longhands(declaration.split(':', 1)[0])
+        yield classes, props
+
+
+def _related(a, b):
+    """Two classes that land on one element: the same, or one a variant of
+    the other (.miaz-timeline-head and .miaz-timeline-head-a)."""
+    return a == b or a.startswith(b + '-') or b.startswith(a + '-')
+
+
+def _shape_stylesheets():
+    import ast
+    folders = [os.path.join(DESKTOP, 'widgets'), os.path.join(DESKTOP, 'services')]
+    for folder in folders:
+        for name in sorted(os.listdir(folder)):
+            if not name.endswith('.py') or name == 'palette.py':
+                continue
+            path = os.path.join(folder, name)
+            with open(path, encoding='utf-8') as handle:
+                tree = ast.parse(handle.read())
+            for node in ast.walk(tree):
+                if isinstance(node, ast.Constant) and isinstance(node.value, (str, bytes)):
+                    value = node.value
+                    if isinstance(value, bytes):
+                        value = value.decode('utf-8', 'replace')
+                    if '{' in value and '.miaz' in value:
+                        yield f'{os.path.relpath(path, ROOT)}:{node.lineno}', value
+
+
+def test_the_rule_reader_sees_a_shorthand_reset():
+    palette_rules = list(_rules('.miaz-x-a { border-color: #cfcf7a; }'))
+    shape_rules = list(_rules('.miaz-x { border: 1px solid; }'))
+    (pclasses, pprops), = palette_rules
+    (sclasses, sprops), = shape_rules
+    assert any(_related(a, b) for a in pclasses for b in sclasses)
+    assert pprops & sprops
+
+
+def test_no_shape_rule_overrides_a_palette_colour():
+    coloured = list(_rules(stylesheet()))
+    offenders = []
+    for where, css in _shape_stylesheets():
+        for sclasses, sprops in _rules(css):
+            for pclasses, pprops in coloured:
+                if not any(_related(a, b) for a in sclasses for b in pclasses):
+                    continue
+                clash = sprops & pprops
+                if clash:
+                    offenders.append(
+                        f'{where}: .{"/.".join(sorted(sclasses))} sets '
+                        f'{", ".join(sorted(clash))} which the palette colours on '
+                        f'.{"/.".join(sorted(pclasses))}')
+    assert sorted(set(offenders)) == []

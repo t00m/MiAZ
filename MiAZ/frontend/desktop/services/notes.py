@@ -39,10 +39,13 @@ from MiAZ.frontend.desktop.widgets.notespostit import NotesPostItBoard
 
 
 # The shape of the post-it notes. Their colours, light and dark, are in the
-# palette (widgets/palette.py).
+# palette (widgets/palette.py). This provider comes after the palette's, so it
+# writes border widths and styles only, never a `border` shorthand, which
+# would reset the colour of the priority stripe.
 NOTES_CSS = b"""
 .miaz-postit {
-  border: none;
+  border-width: 0;
+  border-style: solid;
   border-radius: 3px;
   padding: 10px;
   min-width: 165px;
@@ -50,6 +53,7 @@ NOTES_CSS = b"""
 }
 .miaz-postit-summary { font-weight: bold; }
 .miaz-postit-meta { font-size: 0.84em; opacity: 0.7; }
+.miaz-postit-prio-high, .miaz-postit-prio-critical { border-top-width: 3px; }
 .miaz-note-count { font-size: 0.72em; font-weight: bold; }
 """
 

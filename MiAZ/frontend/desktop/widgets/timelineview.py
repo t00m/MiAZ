@@ -420,17 +420,20 @@ class MiAZTimelineView(Gtk.Box):
         css = (
             ".miaz-timeline-half { padding: 4px 14px; }"
             ".miaz-timeline-spine { min-width: 4px; }"
+            # Longhands only: the palette's provider comes first and a later
+            # `border` shorthand would reset its border colours.
             ".miaz-timeline-head {"
             " padding: 8px 14px;"
-            " border: 1px solid;"
+            " border-width: 1px;"
+            " border-style: solid;"
             " border-radius: 4px; }"
             ".miaz-timeline-title { font-weight: bold; }"
             ".miaz-timeline-date { font-size: 0.85em; }"
             ".miaz-timeline-body {"
             " padding: 8px 14px;"
             " margin-bottom: 10px;"
-            " border: 1px solid;"
-            " border-top: none;"
+            " border-width: 0 1px 1px 1px;"
+            " border-style: solid;"
             " border-radius: 0 0 4px 4px; }"
             # The head is rounded away from the spine, square towards it.
             ".miaz-timeline-head-left { border-radius: 4px 4px 0 0; }"
