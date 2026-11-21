@@ -397,6 +397,34 @@ def test_narrow_collapses_the_headerbar(clean_view):
     assert headerbar.get_show_end_title_buttons() is True
 
 
+def test_narrow_keeps_the_sidebar_and_the_pages_reachable(clean_view):
+    """Narrow, the sidebar toggle and a page switcher must exist.
+
+    The page switcher leaves the header bar when narrow and the toggle
+    follows a setting that may be off, so a phone had no way to the sidebar
+    or to the Browser and Notes pages.
+    """
+    mainwindow = clean_view.widget('mainwindow')
+    appconf = clean_view.app.get_config('App')
+    original = appconf.get('sidebar-button-visible')
+    try:
+        appconf.set('sidebar-button-visible', False)
+        mainwindow.set_property('narrow', False)
+        clean_view.pump(0.3)
+        mainwindow.set_property('narrow', True)
+        clean_view.pump(0.3)
+        assert clean_view.widget('headerbar-button-sidebar-toggle').get_visible()
+        assert clean_view.widget('window-view-switcher-bar').get_reveal()
+        mainwindow.set_property('narrow', False)
+        clean_view.pump(0.3)
+        assert not clean_view.widget('headerbar-button-sidebar-toggle').get_visible()
+        assert not clean_view.widget('window-view-switcher-bar').get_reveal()
+    finally:
+        appconf.set('sidebar-button-visible', original)
+        mainwindow.set_property('narrow', False)
+        clean_view.pump(0.3)
+
+
 def test_workspace_stack_does_not_size_to_its_widest_page(clean_view):
     """One wide page must not set the floor for the whole window.
 

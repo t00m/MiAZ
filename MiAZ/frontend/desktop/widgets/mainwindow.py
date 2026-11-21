@@ -108,6 +108,13 @@ class MiAZMainWindow(Gtk.Box):
         toolbar_view = Adw.ToolbarView()
         toolbar_view.add_top_bar(headerbar)
         toolbar_view.set_content(split_view)
+        # The page switcher of a narrow window: the header bar has no room for
+        # it, so the same pages are offered at the bottom. Its stack is bound
+        # once the workspace exists (_setup_page_workspace).
+        switcher_bar = Adw.ViewSwitcherBar()
+        switcher_bar.set_reveal(False)
+        self.app.add_widget('window-view-switcher-bar', switcher_bar)
+        toolbar_view.add_bottom_bar(switcher_bar)
 
         toast_overlay = self.app.add_widget('toast-overlay', Adw.ToastOverlay())
         toast_overlay.set_child(toolbar_view)
@@ -180,9 +187,9 @@ class MiAZMainWindow(Gtk.Box):
             button_visible = True
             if appconf is not None:
                 appconf.set('sidebar-button-visible', True)
-        sidebar_toggle.set_visible(bool(button_visible))
         self.app.add_widget('headerbar-button-sidebar-toggle', sidebar_toggle)
         headerbar.pack_start(sidebar_toggle)
+        self.update_sidebar_button()
 
         # Plugin/workspace controls box (plugins append their buttons here)
         hbox = factory.create_box_horizontal(margin=0, spacing=6)
@@ -336,6 +343,22 @@ class MiAZMainWindow(Gtk.Box):
         btn_delete.set_visible(False)
         self.app.add_widget('headerbar-button-delete', btn_delete)
 
+    def update_sidebar_button(self):
+        """Show the sidebar toggle: always when narrow, else as configured.
+
+        The one place that decides, used by the window and by the settings
+        switch. A narrow window has no other way to open the sidebar without
+        a keyboard.
+        """
+        button = self.app.get_widget('headerbar-button-sidebar-toggle')
+        if button is None:
+            return
+        appconf = self.app.get_config('App')
+        configured = appconf.get('sidebar-button-visible') if appconf is not None else None
+        if configured is None:
+            configured = True
+        button.set_visible(bool(self.get_property('narrow') or configured))
+
     def _on_narrow_changed(self, *args):
         """Strip the header bar down to what fits when the window is narrow.
 
@@ -375,6 +398,11 @@ class MiAZMainWindow(Gtk.Box):
         if headerbar is not None:
             headerbar.set_show_end_title_buttons(not narrow)
             headerbar.set_show_start_title_buttons(not narrow)
+
+        self.update_sidebar_button()
+        switcher_bar = self.app.get_widget('window-view-switcher-bar')
+        if switcher_bar is not None:
+            switcher_bar.set_reveal(bool(narrow))
 
         self._update_selection_widgets()
 
@@ -479,6 +507,9 @@ class MiAZMainWindow(Gtk.Box):
             if view is not None and hasattr(view, 'cv'):
                 view.cv.connect('activate', lambda cv, pos: actions.document_display_selected())
             self._move_document_actions_to_toolbar()
+            switcher_bar = self.app.get_widget('window-view-switcher-bar')
+            if switcher_bar is not None:
+                switcher_bar.set_stack(widget_workspace.get_stack())
         return widget_workspace
 
     def _move_document_actions_to_toolbar(self):

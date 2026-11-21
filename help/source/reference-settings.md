@@ -19,7 +19,7 @@ settings](reference-repository-settings.md).
 | Item | Meaning |
 |---|---|
 | Active repository | the repository on screen; picking another switches to it, see [Create and switch repositories](howto-repositories.md#switch) |
-| Display sidebar toggle button | shows the header bar button that hides or reveals the sidebar; <kbd>Esc</kbd> in the document list works either way |
+| Display sidebar toggle button | shows the header bar button that hides or reveals the sidebar; <kbd>Esc</kbd> in the document list works either way. In a narrow window the button always shows, whatever this says |
 
 ## External libraries {#libraries}
 

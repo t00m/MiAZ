@@ -277,9 +277,9 @@ class MiAZAppSettings(Adw.PreferencesDialog):
         appconf = self.app.get_config('App')
         if appconf is not None:
             appconf.set('sidebar-button-visible', visible)
-        button = self.app.get_widget('headerbar-button-sidebar-toggle')
-        if button is not None:
-            button.set_visible(visible)
+        window = self.app.get_widget('mainwindow')
+        if window is not None:
+            window.update_sidebar_button()
 
     def _create_widget_for_repositories(self):
         box = self.factory.create_box_vertical(hexpand=True, vexpand=True)
