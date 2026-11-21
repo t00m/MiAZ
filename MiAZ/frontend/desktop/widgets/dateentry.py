@@ -40,7 +40,7 @@ class MiAZDateEntry(Gtk.Box):
         self.calendar = Gtk.Calendar()
         self.calendar.connect('day-selected', self._on_calendar_day_selected)
         factory = self.app.get_service('factory')
-        button_content = factory.create_button_content(icon_name='io.github.t00m.MiAZ-res-date')
+        button_content = factory.create_button_content(icon_name='io.github.t00m.MiAZ-res-date-symbolic')
         self.button = Gtk.MenuButton(child=button_content)
         # Back to today in one click, under the calendar. Without it, a date
         # that was not known (99991231) had to be typed over.

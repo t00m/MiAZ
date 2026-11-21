@@ -700,7 +700,7 @@ def test_a_bogus_icon_name_does_not_show_a_broken_image(repo_settings, clean_vie
     assert isinstance(icon, Gtk.Image)
     assert icon.get_icon_name() != bogus, \
         'the bogus name reached the widget unchanged'
-    assert icon.get_icon_name() == 'io.github.t00m.MiAZ-res-plugins'
+    assert icon.get_icon_name() == 'io.github.t00m.MiAZ-res-plugins-symbolic'
 
 
 def test_the_manage_menu_entry_opens_the_metadata_tab(clean_view):

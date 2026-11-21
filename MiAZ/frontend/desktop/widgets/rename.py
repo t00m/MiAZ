@@ -22,6 +22,7 @@ from gi.repository import GLib
 from gi.repository import Pango
 
 from MiAZ.env import ENV
+from MiAZ.backend.icons import resource_icon
 from MiAZ.backend.log import MiAZLog
 from MiAZ.backend.tasks import run_in_background
 from MiAZ.backend.util import UNKNOWN_DATE, date_is_valid, humanize_value
@@ -459,8 +460,7 @@ class MiAZRenameDialog(Gtk.Box):
         label.set_visible(bool(message))
 
     def __create_actionrow(self, title, item_type, conf, conf_obj=None) -> Gtk.Widget:
-        i_title = item_type.__config_name__
-        icon_name = f"io.github.t00m.MiAZ-res-{i_title.lower().replace(' ', '')}"
+        icon_name = resource_icon(item_type.__config_name__)
         boxValue = self.__create_box_value()
         dropdown = self.factory.create_dropdown_generic(item_type, ellipsize=False)
         dropdown.set_size_request(260, -1)
@@ -570,7 +570,7 @@ class MiAZRenameDialog(Gtk.Box):
         """Field 0. Date"""
         boxValue = self.__create_box_value()
         boxValue.set_hexpand(False)
-        self.rowDate = self._field_row(_('Date'), 'io.github.t00m.MiAZ-res-date', boxValue)
+        self.rowDate = self._field_row(_('Date'), 'io.github.t00m.MiAZ-res-date-symbolic', boxValue)
         self.date_entry = MiAZDateEntry(self.app)
         # Kept as attributes: many call sites and the UI tests read them.
         self.entry_date = self.date_entry.entry
@@ -774,7 +774,7 @@ class MiAZRenameDialog(Gtk.Box):
     def __create_field_6_concept(self):
         """Field 6. Concept"""
         boxValue = self.__create_box_value()
-        self.rowConcept = self._field_row(_(Concept.__title__), 'io.github.t00m.MiAZ-res-concept', boxValue)
+        self.rowConcept = self._field_row(_(Concept.__title__), 'io.github.t00m.MiAZ-res-concept-symbolic', boxValue)
         button = self.__setup_button_suggest_concept()
         self.entry_concept = Gtk.Entry()
         self.entry_concept.set_activates_default(True)

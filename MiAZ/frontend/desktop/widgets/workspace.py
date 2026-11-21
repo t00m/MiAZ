@@ -786,7 +786,7 @@ class MiAZWorkspace(Gtk.Box):
         # page to load, so only the Documents tab shows in that case.
         browser_widget = MiAZBrowserPage(self.app)
         browser_page = self._stack.add_titled(browser_widget, 'workspace-browser', _('Browser'))
-        browser_page.set_icon_name('io.github.t00m.MiAZ-webbrowser')
+        browser_page.set_icon_name('io.github.t00m.MiAZ-webbrowser-symbolic')
         self.app.add_widget('workspace-browser', browser_widget)
         self._browser_page = browser_page
         browser_page.set_visible(browser_widget.has_pages())

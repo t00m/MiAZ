@@ -10,6 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Single-colour icons follow the theme.** Twenty icons drawn in one dark grey (the field icons of the rename dialog and of Repository settings, the selector arrows, the plugin and browser icons, among others) were installed without the `-symbolic` suffix, so GTK never recoloured them and they nearly vanished in dark mode. They are now installed as `-symbolic` and the code asks for them under that name. `MiAZ.backend.icons.is_single_colour` decides which icons qualify, and `tests/test_icons.py` fails when a new single-colour icon or a reference to one misses the suffix. The mass rename dialog also took the icon name from the translated plural of the field, so its button could lose its icon in a translated interface; it now uses the field's configuration name.
+
 - **The help opened from Repository settings can be used.** Repository settings is a modal window, and a modal GTK window blocks every window of its window group: the help came up on screen but took no click and no key, not even its close button. The help window now has a window group of its own.
 
 - **Plugin views have names.** Contacts and Income and expenses showed only an icon in the view toolbar, because views added by plugins built their button apart from the built-in ones. Every view button now comes from one helper (`_make_view_button`).

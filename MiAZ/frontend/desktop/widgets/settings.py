@@ -10,6 +10,7 @@ from gi.repository import Gio
 from gi.repository import Gtk
 from gi.repository import GObject
 
+from MiAZ.backend.icons import resource_icon
 from MiAZ.backend.log import MiAZLog
 from MiAZ.backend.config import MiAZConfigRepositories
 from MiAZ.backend.models import Repository
@@ -97,7 +98,7 @@ class MiAZAppSettings(Adw.PreferencesDialog):
     def _build_ui_page_aspect(self):
         # Create preferences page
         page_title = _("Aspect")
-        page_icon = "io.github.t00m.MiAZ-preferences-ui"
+        page_icon = "io.github.t00m.MiAZ-preferences-ui-symbolic"
         page = Adw.PreferencesPage(title=page_title, icon_name=page_icon)
         self.add(page)
         self.app.add_widget('window-preferences-page-aspect', page)
@@ -423,7 +424,7 @@ class MiAZRepoSettings(MiAZCustomWindow):
 
         metadata = MiAZMetadataPage(self.app)
         for item_type in [Country, Group, Purpose, SentBy, SentTo]:
-            icon_name = f"io.github.t00m.MiAZ-res-{item_type.__config_name__.lower()}"
+            icon_name = resource_icon(item_type.__config_name__)
             metadata.add_view(item_type.__gtype_name__,
                               _(item_type.__title_plural__),
                               icon_name,
@@ -453,7 +454,7 @@ class MiAZRepoSettings(MiAZCustomWindow):
                              metadata.get_page_title(name), metadata.get_page_icon(name)))
             plugins = _('Plugins')
             rows.append((plugins, 'plugins', None, _('Turn plugins on and off'),
-                         'io.github.t00m.MiAZ-res-plugins'))
+                         'io.github.t00m.MiAZ-res-plugins-symbolic'))
             for name in settings_page.get_page_names():
                 if name == REPOSITORY_PAGE:
                     continue

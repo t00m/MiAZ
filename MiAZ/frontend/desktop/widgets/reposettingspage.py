@@ -31,10 +31,10 @@ LEGACY_PAGE = 'Other'
 # is used, so a missing one degrades rather than showing a broken glyph.
 CATEGORY_ICONS = {
     REPOSITORY_PAGE: 'io.github.t00m.MiAZ-emblem-system-symbolic',
-    LEGACY_PAGE:     'io.github.t00m.MiAZ-res-plugins',
-    'Documents':     'io.github.t00m.MiAZ-res-concept',
+    LEGACY_PAGE:     'io.github.t00m.MiAZ-res-plugins-symbolic',
+    'Documents':     'io.github.t00m.MiAZ-res-concept-symbolic',
     'Interface':     'io.github.t00m.MiAZ-config-symbolic',
-    'Help':          'io.github.t00m.MiAZ-res-plugins',
+    'Help':          'io.github.t00m.MiAZ-res-plugins-symbolic',
 }
 
 

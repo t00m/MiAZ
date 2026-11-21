@@ -458,7 +458,7 @@ class MiAZMainWindow(Gtk.Box):
             widget_webbrowser = self.app.add_widget('webbrowser', MiAZWebBrowser(self.app))
             page_webbrowser = stack.add_titled(widget_webbrowser, 'page-webbrowser', 'MiAZ')
             self.app.add_widget('page-webbrowser', page_webbrowser)
-            page_webbrowser.set_icon_name('io.github.t00m.MiAZ-webbrowser')
+            page_webbrowser.set_icon_name('io.github.t00m.MiAZ-webbrowser-symbolic')
             page_webbrowser.set_visible(True)
 
     def _setup_page_workspace(self):

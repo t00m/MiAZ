@@ -13,6 +13,7 @@ from gi.repository import Gio
 from gi.repository import GObject
 from gi.repository import Gtk
 
+from MiAZ.backend.icons import resource_icon
 from MiAZ.backend.log import MiAZLog
 from MiAZ.backend.models import File, Group, Country, Purpose, SentBy, SentTo, Date, Concept
 from MiAZ.backend.util import date_is_valid, UNKNOWN_DATE
@@ -240,7 +241,6 @@ class MiAZMassRename(GObject.GObject):
 
         i_type = item_type.__gtype_name__
         i_title = item_type.__title__
-        i_title_plural = item_type.__title_plural__
         box = self.factory.create_box_vertical(spacing=6, vexpand=True, hexpand=True)
         label = self.factory.create_label(
             ngettext('Rename {count} file by setting the field <b>{field}</b> to:\n',
@@ -248,7 +248,7 @@ class MiAZMassRename(GObject.GObject):
                      len(items))
             .format(count=len(items), field=i_title))
         dropdown = self.factory.create_dropdown_generic(item_type)
-        icon_name = f'io.github.t00m.MiAZ-res-{i_title_plural.lower()}'
+        icon_name = resource_icon(item_type.__config_name__)
         btnManage = self.factory.create_button(icon_name=icon_name, title='')
         btnManage.connect('clicked', self.actions.manage_resource,
                           Configview[i_type])

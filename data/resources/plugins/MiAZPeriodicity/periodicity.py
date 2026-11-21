@@ -172,7 +172,7 @@ class MiAZPeriodicityTab(Gtk.Box):
 
         listbox = Gtk.ListBox.new()
         icm = self.app.get_service('icons')
-        icon = icm.get_image_by_name('io.github.t00m.MiAZ-res-date')
+        icon = icm.get_image_by_name('io.github.t00m.MiAZ-res-date-symbolic')
         row = self.factory.create_actionrow(title=i_title, prefix=icon, suffix=self.dropdown)
         listbox.append(row)
         frame = Gtk.Frame()
@@ -279,7 +279,7 @@ class MiAZPeriodicityPlugin(MiAZExtension):
             # built-in ones, rather than behind its own dialog.
             self.plugin.install_metadata_view(
                 'Periodicity', _('Periodicity'),
-                'io.github.t00m.MiAZ-res-date',
+                'io.github.t00m.MiAZ-res-date-symbolic',
                 self._build_metadata_view)
 
             # One-time setup guarded by the dropdown widget sentinel

@@ -117,7 +117,7 @@ def validate_category(category: str, subcategory: str):
 
 
 # Shown for a plugin that ships no icon of its own, so every plugin has one.
-PLUGIN_DEFAULT_ICON = 'io.github.t00m.MiAZ-res-plugins'
+PLUGIN_DEFAULT_ICON = 'io.github.t00m.MiAZ-res-plugins-symbolic'
 
 
 def plugin_config_dir(repo_docs: str, name: str) -> str:

@@ -95,8 +95,8 @@ class MiAZSelector(Gtk.Box):
         boxControls = factory.create_box_vertical(margin=6, spacing=0, hexpand=False, vexpand=True)
         boxControls.add_css_class('linked')
         boxControls.set_valign(Gtk.Align.CENTER)
-        self.btnAddToUsed = factory.create_button('io.github.t00m.MiAZ-selector-add', tooltip=_('Enable'), callback=self._on_item_used_add)
-        self.btnRemoveFromUsed = factory.create_button('io.github.t00m.MiAZ-selector-remove', tooltip=_('Disable'), callback=self._on_item_used_remove)
+        self.btnAddToUsed = factory.create_button('io.github.t00m.MiAZ-selector-add-symbolic', tooltip=_('Enable'), callback=self._on_item_used_add)
+        self.btnRemoveFromUsed = factory.create_button('io.github.t00m.MiAZ-selector-remove-symbolic', tooltip=_('Disable'), callback=self._on_item_used_remove)
         boxControls.append(self.btnAddToUsed)
         boxControls.append(self.btnRemoveFromUsed)
 
