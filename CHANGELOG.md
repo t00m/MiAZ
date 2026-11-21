@@ -10,6 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **The help opened from Repository settings can be used.** Repository settings is a modal window, and a modal GTK window blocks every window of its window group: the help came up on screen but took no click and no key, not even its close button. The help window now has a window group of its own.
+
 - **Plugin views have names.** Contacts and Income and expenses showed only an icon in the view toolbar, because views added by plugins built their button apart from the built-in ones. Every view button now comes from one helper (`_make_view_button`).
 
 - **A changed field is tinted as soon as it changes.** The filename line in the rename dialog drew the colour ranges of the previous update over the new text, so a change showed one wrong letter tinted and the right field only after the next edit. The line now gets its text and its colour ranges set separately (`_set_filename_line`).

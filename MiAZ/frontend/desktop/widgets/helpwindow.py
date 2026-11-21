@@ -31,6 +31,13 @@ class MiAZHelpWindow(Adw.Window):
         self.set_title(_('MiAZ Help'))
         self.set_default_size(960, 720)
         self.set_hide_on_close(True)
+        # A window group of its own. A modal window (Repository settings is
+        # one) blocks input to every window in its group, and the help is
+        # often opened from inside one: it came up on screen but took no
+        # click and no key, not even its own close button. Its own group is
+        # what keeps another window's modality from reaching it.
+        self._group = Gtk.WindowGroup()
+        self._group.add_window(self)
 
         self.webview = WebKit.WebView()
         self.webview.set_vexpand(True)

@@ -114,3 +114,24 @@ def test_a_plugin_page_asked_for_early_is_shown_when_it_appears(clean_view):
         shutil.rmtree(folder, ignore_errors=True)
         page._refresh_pages()
         clean_view.pump(0.3)
+
+
+def test_the_help_is_not_blocked_by_a_modal_window(miaz):
+    """Opened from Repository settings, which is modal, the help came up but
+    took no click and no key. A modal window blocks every window of its
+    window group, so the help keeps a group of its own."""
+    actions = miaz.service('actions')
+    settings = actions.show_repository_settings()
+    miaz.pump(0.5)
+    try:
+        assert settings.get_modal()
+        actions.open_help('plugin-export2csv')
+        miaz.pump(0.5)
+        help_window = miaz.widget('help-window')
+        assert help_window.get_visible()
+        assert help_window.get_group() is not settings.get_group()
+        assert help_window.get_group() is not miaz.widget('window').get_group()
+    finally:
+        miaz.widget('help-window').close()
+        settings.close()
+        miaz.pump(0.4)
