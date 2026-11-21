@@ -1259,3 +1259,111 @@ def test_toolbar_tooltips_show_their_keys(clean_view):
         assert srvsct.accelerator_label(action) in tooltip.split('\n')[1], key
     details = clean_view.workspace._view_buttons['details'].get_tooltip_text()
     assert srvsct.accelerator_label('view-details') in details
+
+
+def _force_scheme(driver, scheme):
+    from gi.repository import Adw
+    Adw.StyleManager.get_default().set_color_scheme(scheme)
+    driver.pump(0.4)
+
+
+def _rgba(label):
+    colour = label.get_color()
+    return (round(colour.red, 3), round(colour.green, 3), round(colour.blue, 3))
+
+
+def test_pills_follow_a_theme_switch(clean_view):
+    """The pills are styled by one stylesheet with a dark block, so GTK
+    restyles them when the scheme changes; nothing has to repaint them."""
+    from gi.repository import Adw
+    from MiAZ.frontend.desktop.widgets.pills import MiAZFieldPills
+    pills = MiAZFieldPills()
+    pills.set_fields(['20260612', 'ES', 'FIN', 'BANKX', 'INV', 'mortgage', 'JOHNDOE'])
+    window = Gtk.Window()
+    window.set_child(pills)
+    window.present()
+    try:
+        _force_scheme(clean_view, Adw.ColorScheme.FORCE_LIGHT)
+        light = _rgba(pills.get_first_child())
+        _force_scheme(clean_view, Adw.ColorScheme.FORCE_DARK)
+        dark = _rgba(pills.get_first_child())
+        assert light != dark
+        assert sum(dark) > sum(light), 'dark pills carry light text'
+    finally:
+        _force_scheme(clean_view, Adw.ColorScheme.DEFAULT)
+        window.destroy()
+        clean_view.pump(0.2)
+
+
+def test_filename_segments_follow_a_theme_switch(clean_view):
+    """The filename row is Pango markup, which no stylesheet reaches: the
+    view has to paint it again when the scheme changes."""
+    from gi.repository import Adw
+    from MiAZ.frontend.desktop.widgets.palette import FIELD_COLOURS
+    workspace = clean_view.workspace
+    _force_scheme(clean_view, Adw.ColorScheme.FORCE_LIGHT)
+    workspace.show_view('filenames')
+    clean_view.pump(0.5)
+    try:
+        view = clean_view.widget('workspace-filenames')
+        row = next(r for r in view._rows if r.label.get_text())
+        light_hex, dark_hex = FIELD_COLOURS['Date']
+        assert light_hex in row.markup
+        _force_scheme(clean_view, Adw.ColorScheme.FORCE_DARK)
+        assert dark_hex in row.markup
+    finally:
+        _force_scheme(clean_view, Adw.ColorScheme.DEFAULT)
+        workspace.show_view('details')
+        clean_view.pump(0.3)
+
+
+def _evaluate(driver, webview, script):
+    result = {}
+
+    def done(view, task):
+        try:
+            result['value'] = view.evaluate_javascript_finish(task).to_int32()
+        except Exception as error:   # noqa: BLE001, reported below
+            result['error'] = error
+    webview.evaluate_javascript(script, -1, None, None, None, done)
+    driver.wait_until(lambda: result, message=f'javascript {script}')
+    if 'error' in result:
+        raise AssertionError(result['error'])
+    return result['value']
+
+
+def test_insights_renders_in_dark(clean_view):
+    """A dark tour once caught the Insights page with its header and nothing
+    under it. The page builds in dark: #view has its content. What the tour
+    caught was #view's 220 ms fade-in held at opacity 0, which WebKit does
+    while the page is not visible (document.visibilityState 'hidden'), in
+    either theme."""
+    from gi.repository import Adw
+    system = clean_view.service('plugin-system')
+    info = next((i for i in system.plugins if i.get_name() == 'MiAZInsights'), None)
+    assert info is not None
+    was_loaded = system.is_plugin_loaded(info)
+    _force_scheme(clean_view, Adw.ColorScheme.FORCE_DARK)
+    try:
+        if not was_loaded and not system.load_plugin(info):
+            pytest.skip('MiAZInsights cannot load here')
+        clean_view.pump(0.5)
+        clean_view.app.activate_action('plugin-menuitem-MiAZInsights-open', None)
+        browser = clean_view.widget('workspace-browser')
+        clean_view.wait_until(lambda: browser._loaded_key == 'MiAZInsights',
+                              timeout=30, message='the Insights page is chosen')
+        webview = browser._webview
+        clean_view.wait_until(lambda: not webview.is_loading(), timeout=30,
+                              message='the Insights page to load')
+        assert _evaluate(clean_view, webview,
+                         "window.matchMedia('(prefers-color-scheme: dark)').matches ? 1 : 0") == 1
+        clean_view.wait_until(
+            lambda: _evaluate(clean_view, webview,
+                              "document.querySelector('#view').children.length") > 0,
+            timeout=15, message='the Insights view to be built')
+    finally:
+        if not was_loaded:
+            system.unload_plugin(info)
+        _force_scheme(clean_view, Adw.ColorScheme.DEFAULT)
+        clean_view.workspace.show_stack_page('workspace-default')
+        clean_view.pump(0.3)

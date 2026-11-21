@@ -32,31 +32,24 @@ from gi.repository import Gtk
 from MiAZ.backend.log import MiAZLog
 from MiAZ.backend.notes import (CategoryStore, NotesBackup, NotesStore,
                                 notes_dir)
+from MiAZ.frontend.desktop.widgets import palette
 from MiAZ.frontend.desktop.widgets.notesallview import NotesAllView
 from MiAZ.frontend.desktop.widgets.noteslistview import NotesListView
 from MiAZ.frontend.desktop.widgets.notespostit import NotesPostItBoard
 
 
+# The shape of the post-it notes. Their colours, light and dark, are in the
+# palette (widgets/palette.py).
 NOTES_CSS = b"""
 .miaz-postit {
-  background-image: linear-gradient(160deg, #fff7bd 0%, #ffe97a 100%);
-  color: #3a3208;
   border: none;
   border-radius: 3px;
   padding: 10px;
-  box-shadow: 0 2px 5px rgba(0,0,0,0.28);
   min-width: 165px;
   min-height: 118px;
 }
-.miaz-postit:hover {
-  background-image: linear-gradient(160deg, #ffface 0%, #fff093 100%);
-  box-shadow: 0 3px 9px rgba(0,0,0,0.34);
-}
 .miaz-postit-summary { font-weight: bold; }
 .miaz-postit-meta { font-size: 0.84em; opacity: 0.7; }
-.miaz-postit-pin { color: #c0392b; }
-.miaz-postit-prio-high { border-top: 3px solid #e08600; }
-.miaz-postit-prio-critical { border-top: 3px solid #c0392b; }
 .miaz-note-count { font-size: 0.72em; font-weight: bold; }
 """
 
@@ -441,6 +434,7 @@ class MiAZNotes(GObject.GObject):
             provider.load_from_data(NOTES_CSS)
             display = Gdk.Display.get_default()
             if display is not None:
+                palette.install_css(display)
                 Gtk.StyleContext.add_provider_for_display(
                     display, provider,
                     Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)

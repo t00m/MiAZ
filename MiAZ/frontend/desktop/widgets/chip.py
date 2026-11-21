@@ -8,6 +8,8 @@ from gi.repository import GObject
 from gi.repository import Gtk
 from gi.repository import Pango
 
+from MiAZ.frontend.desktop.widgets import palette
+
 
 class MiAZChip(Gtk.Button):
     """Label plus optional close icon; clicking a closable chip emits 'closed'."""
@@ -47,12 +49,12 @@ class MiAZChip(Gtk.Button):
         display = Gdk.Display.get_default()
         if display is None:
             return
+        palette.install_css(display)
         css = (
             ".miaz-chip {"
             " min-height: 0;"
             " padding: 2px 4px 2px 12px;"
-            " border-radius: 999px;"
-            " color: #2b2b2b; }"
+            " border-radius: 999px; }"
             ".miaz-chip:hover {"
             " background-image: image(alpha(currentColor, 0.10)); }"
         )

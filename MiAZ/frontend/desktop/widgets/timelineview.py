@@ -19,6 +19,7 @@ from MiAZ.frontend.desktop.widgets.thumbnailcache import set_thumbnail
 from MiAZ.backend.util import date_is_valid, UNKNOWN_DATE
 from MiAZ.frontend.desktop.widgets.filetypebadge import MiAZFileTypeBadge
 from MiAZ.frontend.desktop.widgets.pills import MiAZFieldTable
+from MiAZ.frontend.desktop.widgets import palette
 
 log = MiAZLog('MiAZ.Timeline')
 
@@ -413,19 +414,16 @@ class MiAZTimelineView(Gtk.Box):
         if display is None:
             return
         # Two tones alternating down the page, a rule between the columns and
-        # an arrow from each headline back to it. The colours are written out
-        # rather than taken from the theme, the way the pills and the filter
-        # tags already are.
+        # an arrow from each headline back to it. The colours, light and dark,
+        # come from the palette; this is the shape.
+        palette.install_css(display)
         css = (
             ".miaz-timeline-half { padding: 4px 14px; }"
-            ".miaz-timeline-spine {"
-            " min-width: 4px;"
-            " background-color: #2b2b2b; }"
+            ".miaz-timeline-spine { min-width: 4px; }"
             ".miaz-timeline-head {"
             " padding: 8px 14px;"
             " border: 1px solid;"
-            " border-radius: 4px;"
-            " color: #2b2b2b; }"
+            " border-radius: 4px; }"
             ".miaz-timeline-title { font-weight: bold; }"
             ".miaz-timeline-date { font-size: 0.85em; }"
             ".miaz-timeline-body {"
@@ -433,19 +431,7 @@ class MiAZTimelineView(Gtk.Box):
             " margin-bottom: 10px;"
             " border: 1px solid;"
             " border-top: none;"
-            " border-radius: 0 0 4px 4px;"
-            " background-color: #ffffff; }"
-            # The lit tone and the quiet one.
-            ".miaz-timeline-head-a {"
-            " background-color: #f4f4c3;"
-            " border-color: #cfcf7a; }"
-            ".miaz-timeline-body-a { border-color: #cfcf7a; }"
-            ".miaz-timeline-arrow-a { color: #c5d92b; }"
-            ".miaz-timeline-head-b {"
-            " background-color: #efefef;"
-            " border-color: #cfcfcf; }"
-            ".miaz-timeline-body-b { border-color: #cfcfcf; }"
-            ".miaz-timeline-arrow-b { color: #b8b8b8; }"
+            " border-radius: 0 0 4px 4px; }"
             # The head is rounded away from the spine, square towards it.
             ".miaz-timeline-head-left { border-radius: 4px 4px 0 0; }"
             ".miaz-timeline-head-right { border-radius: 4px 4px 0 0; }"

@@ -17,6 +17,7 @@ from gi.repository import Adw, Gdk, Gio, GLib, GObject, Gtk, WebKit
 
 from MiAZ.backend.help import help_home_uri, is_help_uri, with_theme
 from MiAZ.backend.log import MiAZLog
+from MiAZ.frontend.desktop.widgets.palette import DARK, LIGHT, WELCOME_COLOURS
 
 # The user help is listed with the plugin sites. Its key cannot be a WWW
 # directory name a plugin would choose, so the two can never collide.
@@ -243,15 +244,10 @@ class MiAZBrowserPage(Gtk.Box):
         version = html.escape(str(app_info.get('VERSION', '')))
         # Muted palette so the empty page blends with the (also muted) topbar.
         # Light and dark variants follow the app theme.
-        dark = self._prefers_dark()
-        if dark:
-            page_bg, card_bg = '#242424', '#303030'
-            title_fg, version_fg, hint_fg = '#e0e0e0', '#b0b0b0', '#909090'
-            shadow = 'rgba(0,0,0,0.30)'
-        else:
-            page_bg, card_bg = '#f0f0f0', '#fafafa'
-            title_fg, version_fg, hint_fg = '#2e2e2e', '#5e5e5e', '#777777'
-            shadow = 'rgba(0,0,0,0.06)'
+        colours = WELCOME_COLOURS[DARK if self._prefers_dark() else LIGHT]
+        title_fg = colours['title']
+        version_fg = colours['version']
+        hint_fg = colours['hint']
         body = (
             "<!doctype html><html><head><meta charset='utf-8'>"
             "<title>" + name + "</title>"
@@ -260,7 +256,7 @@ class MiAZBrowserPage(Gtk.Box):
             "  display:flex;align-items:center;justify-content:center;"
             f"  background:transparent;color:{title_fg};}}"
             " .card{text-align:center;padding:2.5em 3em;border-radius:12px;"
-            f"  background:transparent;" #box-shadow:0 2px 12px {shadow};}}"
+            "  background:transparent;}"
             " h1{margin:0 0 .25em 0;font-weight:300;font-size:2.2em;}"
             f" .version{{color:{version_fg};margin:.25em 0 1.5em 0;}}"
             f" .hint{{color:{hint_fg};font-size:.9em;}}"

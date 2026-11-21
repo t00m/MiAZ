@@ -3,6 +3,7 @@
 # License: GPL v3
 # Description: The filtered documents as their raw filenames, keys and all
 
+from gi.repository import Adw
 from gi.repository import Gdk
 from gi.repository import GLib
 from gi.repository import Gtk
@@ -10,7 +11,8 @@ from gi.repository import Gtk
 from gettext import gettext as _
 
 from MiAZ.backend.log import MiAZLog
-from MiAZ.frontend.desktop.widgets.pills import FIELDS, FIELD_COLORS
+from MiAZ.frontend.desktop.widgets import palette
+from MiAZ.frontend.desktop.widgets.pills import FIELDS
 
 # Which column of the document list sorts each field of the filename. The
 # order of a view is the order of the shared model, so sorting here sorts
@@ -42,24 +44,38 @@ class FilenameRow(Gtk.Box):
         self.label.add_css_class('monospace')
         self.label.set_selectable(False)
         self.append(self.label)
+        self._item = None
+        self._util = None
+        self.markup = ''
 
     def update(self, item, util):
+        self._item = item
+        self._util = util
         basename = item.id
         fields = util.get_fields(basename)
         self.set_tooltip_text(basename)
         if len(fields) != 7:
+            self.markup = ''
             self.label.set_text(basename)
             return
         stem, dot, extension = basename.rpartition('.')
+        # Pango markup cannot follow the theme, so the colours are the ones
+        # of the scheme in use now, and the view repaints on a switch.
+        dark = palette.is_dark()
         parts = []
         for position, (style, _title) in enumerate(FIELDS):
             value = GLib.markup_escape_text(fields[position]) or ' '
-            colour = FIELD_COLORS[style]
+            colour = palette.field_colour(style, dark)
             parts.append(f'<span background="{colour}">{value}</span>')
         markup = '-'.join(parts)
         if dot:
             markup += GLib.markup_escape_text(f'.{extension}')
+        self.markup = markup
         self.label.set_markup(markup)
+
+    def repaint(self):
+        if self._item is not None:
+            self.update(self._item, self._util)
 
 
 class MiAZFilenamesView(Gtk.Box):
@@ -78,6 +94,9 @@ class MiAZFilenamesView(Gtk.Box):
         self.log = MiAZLog('MiAZFilenamesView')
         self._install_css()
         self._showing = False
+        # Every row the factory made, to repaint on a theme switch.
+        self._rows = []
+        self._dark_handler = None
         self.view = self.app.get_widget('workspace-view')
         self.selection = None if model is not None else self.view.get_selection()
         if model is None:
@@ -86,6 +105,7 @@ class MiAZFilenamesView(Gtk.Box):
         factory = Gtk.SignalListItemFactory()
         factory.connect('setup', self._on_setup)
         factory.connect('bind', self._on_bind)
+        factory.connect('teardown', self._on_teardown)
         self.listview = Gtk.ListView(factory=factory)
         self.listview.add_css_class('miaz-filenames')
         self.listview.set_enable_rubberband(True)
@@ -112,6 +132,8 @@ class MiAZFilenamesView(Gtk.Box):
         self.append(scrwin)
         self.connect('map', lambda *_a: self.set_active(True))
         self.connect('unmap', lambda *_a: self.set_active(False))
+        self.connect('map', self._on_map_style)
+        self.connect('unmap', self._on_unmap_style)
         # The header sorts the shared model, so only a view that shares it
         # gets one. A plugin handing in its own model sorts that itself.
         self._header_buttons = {}
@@ -197,7 +219,30 @@ class MiAZFilenamesView(Gtk.Box):
                 button.add_css_class('miaz-header-active')
 
     def _on_setup(self, factory, list_item):
-        list_item.set_child(FilenameRow())
+        row = FilenameRow()
+        self._rows.append(row)
+        list_item.set_child(row)
+
+    def _on_teardown(self, factory, list_item):
+        row = list_item.get_child()
+        if row in self._rows:
+            self._rows.remove(row)
+
+    def _on_map_style(self, *_args):
+        # Only while on screen. Hidden, it has no model, and showing it again
+        # binds every row afresh in the colours of the scheme then in use.
+        if self._dark_handler is None:
+            self._dark_handler = Adw.StyleManager.get_default().connect(
+                'notify::dark', self._on_dark_changed)
+
+    def _on_unmap_style(self, *_args):
+        if self._dark_handler is not None:
+            Adw.StyleManager.get_default().disconnect(self._dark_handler)
+            self._dark_handler = None
+
+    def _on_dark_changed(self, *_args):
+        for row in self._rows:
+            row.repaint()
 
     def _on_bind(self, factory, list_item):
         list_item.get_child().update(list_item.get_item(), self.app.get_service('util'))
@@ -223,25 +268,19 @@ class MiAZFilenamesView(Gtk.Box):
         display = Gdk.Display.get_default()
         if display is None:
             return
-        parts = [
-            ".miaz-filename-row { padding: 2px 6px; }",
-            ".miaz-filename-row label { color: #2b2b2b; }",
-            ".miaz-filenames-header { padding: 4px 6px; }",
+        # The colours, light and dark, come from the palette: the header
+        # buttons wear the hues of the fields under them, and the extension,
+        # plain on the row, has a plain button.
+        palette.install_css(display)
+        css = (
+            ".miaz-filename-row { padding: 2px 6px; }"
+            ".miaz-filenames-header { padding: 4px 6px; }"
             ".miaz-filenames-header button {"
             " padding: 2px 8px;"
             " min-height: 0;"
-            " border-radius: 4px;"
-            " color: #2b2b2b; }",
-            ".miaz-header-active { font-weight: bold; }",
-            # The extension is plain on the row, so its button is plain too.
-            ".miaz-header-Extension {"
-            " background-color: #ffffff;"
-            " border: 1px solid #d8d8d8; }",
-        ]
-        # The header buttons wear the same colours as the fields under them.
-        for key, colour in FIELD_COLORS.items():
-            parts.append(f".miaz-header-{key} {{ background-color: {colour}; }}")
-        css = "".join(parts)
+            " border-radius: 4px; }"
+            ".miaz-header-active { font-weight: bold; }"
+        )
         provider = Gtk.CssProvider()
         provider.load_from_data(css.encode('utf-8'))
         Gtk.StyleContext.add_provider_for_display(

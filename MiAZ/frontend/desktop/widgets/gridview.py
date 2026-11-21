@@ -17,6 +17,7 @@ from MiAZ.backend.log import MiAZLog
 from MiAZ.backend.thumbnails import request_thumbnail
 from MiAZ.frontend.desktop.widgets.thumbnailcache import set_thumbnail
 from MiAZ.frontend.desktop.widgets.filetypebadge import MiAZFileTypeBadge
+from MiAZ.frontend.desktop.widgets import palette
 
 # Thumbnail widths, in order. The page is rendered at the size it is shown at,
 # so a bigger icon is more of the page and not a stretched small one.
@@ -380,11 +381,11 @@ class MiAZGridView(Gtk.Box):
         display = Gdk.Display.get_default()
         if display is None:
             return
+        # The page is paper, white in both themes: the palette says so.
+        palette.install_css(display)
         css = (
             ".miaz-grid-cell { padding: 6px; }"
-            ".miaz-grid-page {"
-            " background-color: #ffffff;"
-            " border-radius: 4px; }"
+            ".miaz-grid-page { border-radius: 4px; }"
         )
         provider = Gtk.CssProvider()
         provider.load_from_data(css.encode('utf-8'))

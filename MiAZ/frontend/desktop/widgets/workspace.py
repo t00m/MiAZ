@@ -39,7 +39,7 @@ from MiAZ.frontend.desktop.widgets.conversationview import MiAZConversationView
 from MiAZ.frontend.desktop.widgets.filenamesview import MiAZFilenamesView
 from MiAZ.frontend.desktop.widgets.gridview import MiAZGridView
 from MiAZ.frontend.desktop.widgets.pages import MiAZPageNotFound
-from MiAZ.frontend.desktop.widgets.pills import FIELD_COLORS
+from MiAZ.frontend.desktop.widgets import palette
 from MiAZ.frontend.desktop.widgets.timelineview import MiAZTimelineView
 from MiAZ.frontend.desktop.services.shortcuts import LIST as SHORTCUT_LIST
 from MiAZ.frontend.desktop.widgets.dragout import (install_for_workspace_selection,
@@ -117,10 +117,7 @@ class MiAZWorkspace(Gtk.Box):
     _num_displayed_items = 0
     _num_total_items = 0
     workspace_loaded = False
-    _filter_tag_css_installed = False
     _drop_target_css_installed = False
-    # Tags share the pill palette so a filter tag and a field pill match.
-    _FILTER_TAG_COLORS = FIELD_COLORS
     selected_items = []
     dates = {}
     cache = {}
@@ -1249,7 +1246,8 @@ class MiAZWorkspace(Gtk.Box):
     def _setup_filter_tags_bar(self):
         """Banner shown above the document list with the currently active
         sidebar filters rendered as removable tags."""
-        self._install_filter_tag_css()
+        # Tags share the pill palette, so a filter tag and a field pill match.
+        palette.install_css()
 
         flowbox = Gtk.FlowBox()
         flowbox.set_selection_mode(Gtk.SelectionMode.NONE)
@@ -1296,24 +1294,19 @@ class MiAZWorkspace(Gtk.Box):
         display = Gdk.Display.get_default()
         if display is None:
             return
+        # The Review toggle and the note badge take their colours from the
+        # palette, light and dark.
+        palette.install_css(display)
         css = (
             ".miaz-drop-active {"
             " background-image: image(alpha(currentColor, 0.08));"
             " outline: 2px dashed alpha(currentColor, 0.45);"
             " outline-offset: -4px; }"
-            # The Review toggle: amber, as work waiting, not red as an error.
-            " button.miaz-review { background-color: alpha(#e5a50a, 0.22);"
-            " color: #9c6e03; }"
-            " button.miaz-review:checked { background-color: alpha(#e5a50a, 0.42); }"
             # The bar under the documents sits flush with the list: no line
             # on top of it. Adwaita draws that line as a border on some
             # versions and as an inset shadow on others, so both go.
             " actionbar.miaz-selection-bar > revealer > box {"
             " border-top: none; box-shadow: none; }"
-            # "2 notes" after a concept: a small pill in the accent colour.
-            " .miaz-note-badge { font-size: 0.8em; font-weight: 600;"
-            " padding: 1px 8px; border-radius: 999px;"
-            " background-color: alpha(@accent_bg_color, 0.15); color: @accent_color; }"
         )
         provider = Gtk.CssProvider()
         provider.load_from_data(css.encode('utf-8'))
@@ -1375,23 +1368,6 @@ class MiAZWorkspace(Gtk.Box):
         self.log.debug(f"{len(paths)} paths dropped on the workspace")
         importdoc.import_dropped(paths)
         return True
-
-    def _install_filter_tag_css(self):
-        # Colors only; the base pill look comes from MiAZChip.
-        if MiAZWorkspace._filter_tag_css_installed:
-            return
-        display = Gdk.Display.get_default()
-        if display is None:
-            return
-        parts = []
-        for key, color in self._FILTER_TAG_COLORS.items():
-            parts.append(f".miaz-chip-{key} {{ background-color: {color}; }}")
-        css = "".join(parts)
-        provider = Gtk.CssProvider()
-        provider.load_from_data(css.encode('utf-8'))
-        Gtk.StyleContext.add_provider_for_display(
-            display, provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
-        MiAZWorkspace._filter_tag_css_installed = True
 
     def _create_filter_tag(self, dropdown_key, field_title, value_title):
         field = GLib.markup_escape_text(field_title)

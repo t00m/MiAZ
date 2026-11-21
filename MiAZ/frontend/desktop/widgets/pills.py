@@ -9,6 +9,8 @@ from gi.repository import Gdk
 from gi.repository import Gtk
 from gi.repository import Pango
 
+from MiAZ.frontend.desktop.widgets import palette
+
 # One entry per filename field, in filename order: style key and title.
 FIELDS = [
     ('Date', _('Date')),
@@ -20,16 +22,6 @@ FIELDS = [
     ('SentTo', _('Sent to')),
 ]
 
-# Shared palette: the workspace filter tags use these same colors.
-FIELD_COLORS = {
-    'Date':    '#cfe3ff',
-    'Country': '#d6f5d6',
-    'Group':   '#fff2c2',
-    'SentBy':  '#ffd9e3',
-    'Purpose': '#e7dbff',
-    'Concept': '#ececec',
-    'SentTo':  '#ffe2c7',
-}
 
 
 def item_fields(item):
@@ -93,17 +85,14 @@ class MiAZFieldPills(Gtk.Box):
         display = Gdk.Display.get_default()
         if display is None:
             return
-        parts = [
+        # The colours, light and dark, come from the palette.
+        palette.install_css(display)
+        css = (
             ".miaz-pill {"
             " padding: 1px 8px;"
-            " border-radius: 999px;"
-            " color: #2b2b2b; }",
-            ".miaz-pill-missing { background-color: #f5c2c7; }",
-            ".miaz-pill-highlight { font-weight: bold; }",
-        ]
-        for key, color in FIELD_COLORS.items():
-            parts.append(f".miaz-pill-{key} {{ background-color: {color}; }}")
-        css = "".join(parts)
+            " border-radius: 999px; }"
+            ".miaz-pill-highlight { font-weight: bold; }"
+        )
         provider = Gtk.CssProvider()
         provider.load_from_data(css.encode('utf-8'))
         Gtk.StyleContext.add_provider_for_display(

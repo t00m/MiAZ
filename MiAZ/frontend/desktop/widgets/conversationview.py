@@ -22,6 +22,7 @@ from MiAZ.backend.thumbnails import request_thumbnail
 from MiAZ.frontend.desktop.widgets.thumbnailcache import set_thumbnail
 from MiAZ.backend.util import UNKNOWN_DATE
 from MiAZ.frontend.desktop.widgets.filetypebadge import MiAZFileTypeBadge
+from MiAZ.frontend.desktop.widgets import palette
 
 log = MiAZLog('MiAZ.Conversation')
 
@@ -431,22 +432,17 @@ class MiAZConversationView(Gtk.Box):
         display = Gdk.Display.get_default()
         if display is None:
             return
+        # The colours, light and dark, come from the palette.
+        palette.install_css(display)
         css = (
             ".miaz-conversation-header { padding: 8px 12px; }"
             ".miaz-conversation-thread { padding: 12px; }"
             ".miaz-bubble {"
             " padding: 8px 12px;"
-            " border-radius: 12px;"
-            " color: #1e1e1e; }"
-            ".miaz-bubble-in {"
-            " background-color: #ededed;"
-            " border-bottom-left-radius: 2px; }"
-            ".miaz-bubble-out {"
-            " background-color: #d9ecff;"
-            " border-bottom-right-radius: 2px; }"
-            ".miaz-bubble-page {"
-            " background-color: #ffffff;"
-            " border-radius: 4px; }"
+            " border-radius: 12px; }"
+            ".miaz-bubble-in { border-bottom-left-radius: 2px; }"
+            ".miaz-bubble-out { border-bottom-right-radius: 2px; }"
+            ".miaz-bubble-page { border-radius: 4px; }"
         )
         provider = Gtk.CssProvider()
         provider.load_from_data(css.encode('utf-8'))

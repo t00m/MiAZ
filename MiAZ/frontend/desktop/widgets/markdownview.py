@@ -19,6 +19,7 @@ except Exception:
     Adw = None
 
 from MiAZ.backend.log import MiAZLog
+from MiAZ.frontend.desktop.widgets.palette import DARK, LIGHT, MARKDOWN_COLOURS
 
 try:
     import markdown as _markdown
@@ -39,18 +40,12 @@ _PAGE = (
 
 
 def _css(dark: bool) -> str:
-    if dark:
-        fg = '#e3e3e3'
-        code_bg = 'rgba(255,255,255,0.08)'
-        border = '#555'
-        link = '#78aeed'
-        quote = '#aaa'
-    else:
-        fg = '#2e2e2e'
-        code_bg = 'rgba(0,0,0,0.06)'
-        border = '#d0d0d0'
-        link = '#1a5fb4'
-        quote = '#666'
+    colours = MARKDOWN_COLOURS[DARK if dark else LIGHT]
+    fg = colours['fg']
+    code_bg = colours['code_bg']
+    border = colours['border']
+    link = colours['link']
+    quote = colours['quote']
     return (
         "html,body{margin:0;padding:8px 10px;background:transparent;color:" + fg + ";"
         "font-family:-apple-system,'Cantarell','Segoe UI',sans-serif;"

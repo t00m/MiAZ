@@ -31,6 +31,10 @@ from MiAZ.frontend.desktop.services.dialogs import MiAZDialogAdd
 from MiAZ.frontend.desktop.widgets.dateentry import MiAZDateEntry
 from MiAZ.frontend.desktop.widgets.views import MiAZColumnViewConcept
 from MiAZ.frontend.desktop.widgets.views import MiAZColumnViewSuggestion
+# Highlights in the filename line: a field that changed, and a field whose
+# value is not usable yet. Translucent, so they read on light and dark themes;
+# the palette has the reasoning.
+from MiAZ.frontend.desktop.widgets.palette import SEGMENT_CHANGED, SEGMENT_PROBLEM
 
 
 # The first entry of every vocabulary list in the rename dialog: choosing it
@@ -45,10 +49,6 @@ NEW_VALUE_LABELS = {
     'SentTo': N_('New recipient…'),
 }
 
-# Highlights in the filename line: a field that changed, and a field whose
-# value is not usable yet. Translucent, so they read on light and dark themes.
-SEGMENT_CHANGED = 'background="#3584e4" bgalpha="22%"'
-SEGMENT_PROBLEM = 'background="#e5a50a" bgalpha="35%"'
 
 _CSS_INSTALLED = False
 
