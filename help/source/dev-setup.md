@@ -54,6 +54,24 @@ page's frontmatter with it): `pip install pytest ruff pyyaml`.
 The UI tests drive the real application in a throwaway home folder. Run the
 files that cover what you changed; the full suite runs in CI.
 
+## Screenshots of every window {#tour}
+
+`scripts/devel/ui_tour.py` opens MiAZ and saves a PNG of each view, dialog and
+settings page, so you can check a UI change in light, dark and narrow without
+clicking through the app. Use a throwaway `HOME` pointing at a test repository,
+never your own:
+
+```bash
+HOME=<scratch>/home GDK_DEBUG=no-portals THEME=dark OUT=<dir> PYTHONPATH=. python3 scripts/devel/ui_tour.py
+```
+
+`OUT` is required. `THEME` is `light` or `dark`, `WIDTH` and `HEIGHT` set the
+window size (a small `WIDTH` shows the narrow layout), `SIDEBAR=0` hides the
+sidebar and `MAINONLY=1` skips the dialogs. Each PNG is flattened onto the
+window colour when Pillow is installed; without it the background stays
+transparent. Each line `SHOT <name>` is a capture and `EMPTY` marks a window
+that drew nothing.
+
 ## Build the packages {#packages}
 
 `scripts/packaging/build_all.sh` builds the .rpm, the .deb and the AppImage.
