@@ -20,7 +20,6 @@ from MiAZ.backend.conversation import (
     Message, conversations, exchanges, home_party, is_outgoing, owner_of)
 from MiAZ.backend.thumbnails import request_thumbnail
 from MiAZ.frontend.desktop.widgets.thumbnailcache import set_thumbnail
-from MiAZ.backend.util import UNKNOWN_DATE
 from MiAZ.frontend.desktop.widgets.filetypebadge import MiAZFileTypeBadge
 from MiAZ.frontend.desktop.widgets import palette
 
@@ -89,7 +88,7 @@ class Bubble(Gtk.Box):
 
     def update(self, item, outgoing, app):
         self.label_who.set_text(item.sentby_dsc or item.sentby_id)
-        self.label_date.set_text(_('No date') if item.date == UNKNOWN_DATE else item.date_dsc)
+        self.label_date.set_text(item.date_dsc or item.date)
         self.label_purpose.set_text(_('{purpose} to {recipient}').format(
             purpose=item.purpose_dsc or item.purpose,
             recipient=item.sentto_dsc or item.sentto_id))

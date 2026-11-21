@@ -266,8 +266,8 @@ class MiAZAppSettings(Adw.PreferencesDialog):
             visible = True
         row = Adw.SwitchRow(title=_('Display sidebar toggle button'))
         row.set_subtitle(_('Show the headerbar icon that reveals or hides the '
-                           'sidebar. The sidebar can also be toggled with the '
-                           'F9 key.'))
+                           'sidebar. It can also be shown or hidden with '
+                           'Escape, while the document list has focus.'))
         row.set_active(bool(visible))
         row.connect('notify::active', self._on_sidebar_toggle_visibility)
         group.add(row)

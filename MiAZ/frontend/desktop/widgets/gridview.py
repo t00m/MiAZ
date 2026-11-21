@@ -121,7 +121,7 @@ class GridCell(Gtk.Box):
             # Descriptions, the way every other view reads them. The keys are
             # in the tooltip and, all at once, in the Filenames view.
             self._set(self.label_date,
-                      util.filename_date_human_simple(fields[0]) or _('No date'),
+                      item.date_dsc or fields[0],
                       f'{_("Date")}: {fields[0]}')
             self._set(self.label_group, item.group_dsc, f'{_("Group")}: {fields[2]}')
             self.label_sentby.set_markup(_('<b>{purpose}</b> sent by <b>{sender}</b>').format(

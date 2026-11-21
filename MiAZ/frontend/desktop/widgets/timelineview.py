@@ -233,7 +233,7 @@ class TimelineCard(Gtk.Box):
 
     def _year_separator(self, year):
         box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
-        label = Gtk.Label(label=_('No date') if year == UNKNOWN_DATE[:4] else year)
+        label = Gtk.Label(label=_('Unknown date') if year == UNKNOWN_DATE[:4] else year)
         label.add_css_class('title-4')
         for widget in (Gtk.Separator(), label, Gtk.Separator()):
             if isinstance(widget, Gtk.Separator):

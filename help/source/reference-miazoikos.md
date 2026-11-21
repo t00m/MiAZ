@@ -17,7 +17,7 @@ Summary: The filter choices, the Amount column, the totals view, amount formats 
 | Field | Values |
 |---|---|
 | Type | Income, Expense; Neither (rename dialog tab only) removes the record |
-| Currency | Any ISO 4217 code enabled in Metadata > Currencies |
+| Currency | Any ISO 4217 code enabled in Vocabulary > Currencies |
 | Amount | Zero or more, up to four decimals; never negative |
 
 ## Amount formats {#formats}
@@ -78,7 +78,7 @@ Right-click > **Documents > Annotation**:
 | Set income or expense… | record the selected documents |
 | Clear income or expense | remove their records |
 | Show income and expenses | open the view |
-| Manage currencies | open Metadata > Currencies |
+| Manage currencies | open Vocabulary > Currencies |
 
 ## Storage {#storage}
 

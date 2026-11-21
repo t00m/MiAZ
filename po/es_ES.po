@@ -8826,3 +8826,16 @@ msgstr "Abrir los ajustes de este plug-in"
 #: MiAZ/frontend/desktop/widgets/pluginlist.py
 msgid "Help for this plugin"
 msgstr "Ayuda de este plug-in"
+
+#: MiAZ/frontend/desktop/widgets/settings.py:268
+msgid ""
+"Show the headerbar icon that reveals or hides the sidebar. It can also be "
+"shown or hidden with Escape, while the document list has focus."
+msgstr ""
+"Mostrar el icono de la barra de cabecera que muestra u oculta la barra "
+"lateral. También se puede mostrar u ocultar con Escape, mientras la lista de "
+"documentos tiene el foco."
+
+#: data/resources/plugins/MiAZOikos/miazoikos.py:337
+msgid "Enable more currencies in Vocabulary > Currencies"
+msgstr "Habilite más monedas en Vocabulario > Monedas"

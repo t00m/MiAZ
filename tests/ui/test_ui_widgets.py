@@ -1367,3 +1367,53 @@ def test_insights_renders_in_dark(clean_view):
         _force_scheme(clean_view, Adw.ColorScheme.DEFAULT)
         clean_view.workspace.show_stack_page('workspace-default')
         clean_view.pump(0.3)
+
+
+def _labels(widget):
+    """Every Gtk.Label text under a widget, depth first."""
+    found = []
+    if isinstance(widget, Gtk.Label):
+        found.append(widget.get_text())
+    child = widget.get_first_child()
+    while child is not None:
+        found.extend(_labels(child))
+        child = child.get_next_sibling()
+    return found
+
+
+def test_every_view_says_unknown_date(clean_view):
+    """Grid, timeline and conversations read the unknown date like the index."""
+    from MiAZ.backend.models import MiAZItem
+    from MiAZ.frontend.desktop.widgets.conversationview import Bubble
+    from MiAZ.frontend.desktop.widgets.gridview import GridCell
+
+    name = '99991231-ES-FIN-BANKX-INV-undated-JOHNDOE.pdf'
+    item = MiAZItem(id=name, date='99991231', date_dsc='Unknown date',
+                    sentby_id='BANKX', sentby_dsc='Bank X', sentto_id='JOHNDOE',
+                    purpose='INV', subtitle='undated')
+    app = clean_view.app
+
+    cell = GridCell()
+    class View:
+        def get_icon_size(self):
+            return 3
+
+    cell.update(item, View(), app)
+    assert cell.label_date.get_text() == 'Unknown date'
+
+    assert 'Unknown date' in _labels(TimelineCard()._year_separator('9999'))
+
+    bubble = Bubble()
+    bubble.update(item, False, app)
+    assert bubble.label_date.get_text() == 'Unknown date'
+
+
+def test_the_empty_page_counts_review_like_the_toolbar(clean_view):
+    """The empty page uses the toolbar's wording, not its own."""
+    from gettext import ngettext
+    empty = clean_view.widget('workspace-empty')
+    for count in (1, 3):
+        empty.set_review_count(count)
+        expected = ngettext('{review} to review', '{review} to review',
+                            count).format(review=count)
+        assert empty.button_review.get_label() == expected

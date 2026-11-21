@@ -334,7 +334,7 @@ class MiAZOikos(MiAZExtension):
         from oikos.vocabulary import currency_label
         group = Adw.PreferencesGroup(
             title=_('Income and expenses'),
-            description=_('Enable more currencies in Metadata > Currencies'))
+            description=_('Enable more currencies in Vocabulary > Currencies'))
         used = self.config.load_used()
         codes = sorted(used)
         row = Adw.ComboRow(title=_('Default currency'),

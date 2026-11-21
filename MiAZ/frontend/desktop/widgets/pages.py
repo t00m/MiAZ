@@ -145,7 +145,8 @@ class MiAZPageNotFound(Gtk.Box):
 
     def set_review_count(self, count):
         """Say how many documents are waiting for review."""
-        self.button_review.set_label(_("Review ({review})").format(review=count))
+        self.button_review.set_label(
+            ngettext('{review} to review', '{review} to review', count).format(review=count))
 
     def _sync_review_button(self, *args):
         toggle = self._review_toggle
