@@ -205,7 +205,10 @@ def test_a_search_that_finds_nothing_shows_the_empty_page(clean_view):
     assert clean_view.widget('stack').get_visible_child_name() == 'workspace'
     assert not toolbar.get_mapped()
     assert empty.get_mapped()
-    assert empty.status_page.get_title() == 'No documents found'
+    # It says what hides the documents and offers to clear it.
+    assert empty.status_page.get_title() == 'No documents match'
+    assert 'no-document-is-called-this' in empty.status_page.get_description()
+    assert empty.button_clear.get_mapped()
     assert empty.button_add.get_mapped()
     assert empty.button_review.get_mapped()
 
@@ -223,3 +226,16 @@ def test_the_first_paint_is_quick(miaz):
     miaz.workspace.update()
     miaz.pump(0.5)
     assert time.monotonic() - started < 2.0
+
+
+def test_clear_filters_on_the_empty_page_brings_the_documents_back(clean_view):
+    clean_view.widget('searchentry').set_text('no-document-is-called-this')
+    clean_view.wait_until(lambda: not clean_view.displayed(),
+                          message='the list to empty')
+    clean_view.pump(0.3)
+    clean_view.widget('workspace-empty').button_clear.emit('clicked')
+    # Clearing resets the date to a recent preset that holds something, so
+    # what comes back is "documents", not necessarily all three.
+    clean_view.wait_until(lambda: len(clean_view.displayed()) > 0,
+                          message='the documents to come back')
+    assert clean_view.widget('searchentry').get_text() == ''

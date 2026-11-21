@@ -170,6 +170,9 @@ def test_an_empty_repository_offers_to_add_documents(miaz, empty_repository):
     assert not miaz.widget('workspace-toolbar').get_mapped()
     empty = miaz.widget('workspace-empty')
     assert empty.get_mapped()
+    assert empty.status_page.get_title() == 'No documents yet'
+    # Nothing to clear in a repository with nothing in it.
+    assert not empty.button_clear.get_mapped()
     assert empty.button_add.get_mapped()
     assert empty.button_add.get_menu_model() is miaz.widget('headerbar-add-menu')
     labels = _menu_labels(empty.button_add.get_menu_model())

@@ -8754,3 +8754,47 @@ msgid "Set income or expense of {count} document"
 msgid_plural "Set income or expense of {count} documents"
 msgstr[0] "Fijar ingreso o gasto de {count} documento"
 msgstr[1] "Fijar ingreso o gasto de {count} documentos"
+
+#: MiAZ/frontend/desktop/widgets/pages.py
+msgid "Clear Filters"
+msgstr "Quitar filtros"
+
+#: MiAZ/frontend/desktop/widgets/pages.py
+msgid "No documents yet"
+msgstr "Aún no hay documentos"
+
+#: MiAZ/frontend/desktop/widgets/pages.py
+msgid "Add the first one from a file or a folder, or drop it here."
+msgstr "Añade el primero desde un archivo o una carpeta, o suéltalo aquí."
+
+#: MiAZ/frontend/desktop/widgets/pages.py
+msgid "No documents match"
+msgstr "Ningún documento coincide"
+
+#: MiAZ/frontend/desktop/widgets/pages.py
+msgid "{count} document is hidden."
+msgid_plural "{count} documents are hidden."
+msgstr[0] "{count} documento está oculto."
+msgstr[1] "{count} documentos están ocultos."
+
+#: MiAZ/frontend/desktop/widgets/pages.py
+msgid "The filter {names} leaves nothing."
+msgid_plural "The filters {names} together leave nothing."
+msgstr[0] "El filtro {names} no deja nada."
+msgstr[1] "Los filtros {names} juntos no dejan nada."
+
+#: data/resources/plugins/MiAZContacts/contacts/manager.py
+msgid "No contacts yet"
+msgstr "Aún no hay contactos"
+
+#: data/resources/plugins/MiAZContacts/contacts/manager.py
+msgid "Keep the address, phone and IBAN of the people who send and receive your documents."
+msgstr "Guarda la dirección, el teléfono y el IBAN de quienes envían y reciben tus documentos."
+
+#: data/resources/plugins/MiAZContacts/contacts/manager.py
+msgid "New Contact"
+msgstr "Nuevo contacto"
+
+#: data/resources/plugins/MiAZContacts/contacts/manager.py
+msgid "Import vCard…"
+msgstr "Importar vCard…"

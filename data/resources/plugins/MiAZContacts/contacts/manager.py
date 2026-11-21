@@ -41,6 +41,34 @@ class ContactManager:
         self.page.add(self.group)
         self._rows = []
 
+        # What the manager shows before the first contact: what contacts are
+        # for, and the two ways to get one. It used to say "0 contacts" over
+        # an empty list.
+        self.empty = Adw.StatusPage(
+            icon_name='avatar-default-symbolic',
+            title=_('No contacts yet'),
+            description=_('Keep the address, phone and IBAN of the people '
+                          'who send and receive your documents.'))
+        buttons = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+        buttons.set_halign(Gtk.Align.CENTER)
+        new = Gtk.Button(label=_('New Contact'))
+        new.add_css_class('suggested-action')
+        new.add_css_class('pill')
+        new.connect('clicked', self._pick_new)
+        buttons.append(new)
+        import_button = Gtk.Button(label=_('Import vCard…'))
+        import_button.add_css_class('pill')
+        import_button.connect('clicked', self._pick_import)
+        buttons.append(import_button)
+        self.empty.set_child(buttons)
+        self.stack = Gtk.Stack()
+        self.stack.add_named(self.empty, 'empty')
+        scrolled = Gtk.ScrolledWindow()
+        scrolled.set_hexpand(True)
+        scrolled.set_vexpand(True)
+        scrolled.set_child(self.page)
+        self.stack.add_named(scrolled, 'list')
+
     def known_names(self):
         """Every name the vocabulary knows, mapped to its key.
 
@@ -78,6 +106,10 @@ class ContactManager:
             row.add_css_class('error')
             self._rows.append(row)
             self.group.add(row)
+        # The empty page only when there is nothing at all, not when a search
+        # narrowed the list to nothing.
+        nothing = not self.store.keys() and not self.store.broken()
+        self.stack.set_visible_child_name('empty' if nothing else 'list')
 
     def _build_row(self, key, contact):
         row = Adw.ActionRow(title=contact.display_name())
@@ -236,16 +268,9 @@ class ContactManager:
     def present(self, parent):
         """Open the manager."""
         self.refresh()
-        window = Gtk.ScrolledWindow()
-        window.set_hexpand(True)
-        window.set_vexpand(True)
-        window.set_child(self.page)
 
         dialog = self.srvdlg.show_noop(
-            title=_('Contacts'),
-            body=ngettext('{count} contact', '{count} contacts',
-                          len(self.store.keys())).format(count=len(self.store.keys())),
-            widget=window, width=780, height=660)
+            title=_('Contacts'), widget=self.stack, width=780, height=660)
         # The tools of the list go in the header bar, as in any GNOME dialog
         # showing a collection: New first, Import and Export after it.
         for label, handler in ((_('New'), self._pick_new),

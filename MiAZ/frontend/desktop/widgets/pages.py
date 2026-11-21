@@ -4,7 +4,9 @@
 # Description: Welcome page and the empty documents page
 
 from gettext import gettext as _
+from gettext import ngettext
 
+from gi.repository import GLib
 from gi.repository import Gtk
 from gi.repository import Adw
 
@@ -71,6 +73,14 @@ class MiAZPageNotFound(Gtk.Box):
 
         # The same menu as the toolbar Add button, so every enabled Import
         # plugin (scanner, ZIP file) has its entry here too.
+        # When filters hide everything, clearing them is the way back.
+        self.button_clear = Gtk.Button(label=_('Clear Filters'))
+        self.button_clear.add_css_class('suggested-action')
+        self.button_clear.add_css_class('pill')
+        self.button_clear.connect('clicked', self._on_clear_clicked)
+        self.button_clear.set_visible(False)
+        box.append(self.button_clear)
+
         self.button_add = Gtk.MenuButton()
         self.button_add.set_child(Adw.ButtonContent(
             icon_name='list-add-symbolic', label=_('Add documents')))
@@ -95,6 +105,43 @@ class MiAZPageNotFound(Gtk.Box):
 
         self.status_page.set_child(box)
         self.append(self.status_page)
+
+    def set_state(self, total, filters):
+        """Say why the list is empty, and offer the way out.
+
+        `total` is how many documents the repository holds, `filters` the
+        labels of the filters in effect ("Group: Housing"). An empty repository
+        asks for its first document; a filtered one names what hides the
+        documents and offers to clear it.
+        """
+        if total == 0:
+            self.status_page.set_title(_('No documents yet'))
+            self.status_page.set_description(
+                _('Add the first one from a file or a folder, or drop it here.'))
+            self.status_page.set_icon_name('io.github.t00m.MiAZ-edit-find-symbolic')
+            self.button_clear.set_visible(False)
+            self.button_add.add_css_class('suggested-action')
+            return
+        self.status_page.set_title(_('No documents match'))
+        hidden = ngettext('{count} document is hidden.', '{count} documents are hidden.',
+                          total).format(count=f'{total:n}')
+        if filters:
+            names = ', '.join(f'<b>{GLib.markup_escape_text(f)}</b>' for f in filters)
+            text = ngettext('The filter {names} leaves nothing.',
+                            'The filters {names} together leave nothing.',
+                            len(filters)).format(names=names)
+            self.status_page.set_description(f'{text} {hidden}')
+        else:
+            self.status_page.set_description(GLib.markup_escape_text(hidden))
+        self.status_page.set_icon_name('io.github.t00m.MiAZ-edit-find-symbolic')
+        self.button_clear.set_visible(True)
+        # One suggested button at a time: here it is Clear Filters.
+        self.button_add.remove_css_class('suggested-action')
+
+    def _on_clear_clicked(self, *args):
+        workspace = self.app.get_widget('workspace')
+        if workspace is not None:
+            workspace.clear_filters()
 
     def set_review_count(self, count):
         """Say how many documents are waiting for review."""

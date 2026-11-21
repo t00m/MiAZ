@@ -223,3 +223,14 @@ def test_new_contact_does_nothing_for_an_empty_name(contacts, clean_view):
     manager.new_contact('   ')
 
     assert set(store.keys()) == before
+
+
+def test_the_manager_says_what_contacts_are_for_before_the_first_one(contacts, clean_view):
+    """It used to show "0 contacts" over an empty list."""
+    manager = contacts.make_manager()
+    if manager.store.keys():
+        import pytest
+        pytest.skip('this repository already has contacts')
+    manager.refresh()
+    assert manager.stack.get_visible_child_name() == 'empty'
+    assert manager.empty.get_title() == 'No contacts yet'

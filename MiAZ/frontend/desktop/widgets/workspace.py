@@ -1208,6 +1208,8 @@ class MiAZWorkspace(Gtk.Box):
         empty = len(self.view.cv.get_model()) == 0
         if empty:
             self._empty_page.set_review_count(getattr(self, '_review_count', 0))
+            self._empty_page.set_state(self.get_num_total_items(),
+                                       self.active_filter_labels())
         self._view_toolbar.set_visible(not empty)
         self._content_stack.set_visible_child_name('empty' if empty else 'views')
 
@@ -1422,6 +1424,44 @@ class MiAZWorkspace(Gtk.Box):
             return
         self._filter_tags_pending = True
         GLib.idle_add(self._idle_rebuild_filter_tags)
+
+    def active_filter_labels(self):
+        """The filters in effect, as "Field: value", in sidebar order.
+
+        What the empty page names when the filters leave nothing. The date
+        counts only when it narrows something: "All documents" hides nothing.
+        """
+        labels = []
+        for key, title in (('searchentry', _('Search')),
+                           ('searchentry-concept', _('Concept'))):
+            entry = self.app.get_widget(key)
+            text = entry.get_text().strip() if entry is not None else ''
+            if text:
+                labels.append(f'{title}: {text}')
+        dropdowns = self.app.get_widget('ws-dropdowns') or {}
+        for item_type in [Date, Country, Group, SentBy, Purpose, SentTo]:
+            dropdown = dropdowns.get(item_type.__gtype_name__)
+            if dropdown is None:
+                continue
+            item = dropdown.get_selected_item()
+            if item is None:
+                continue
+            if item_type is Date:
+                if getattr(item, 'preset', None) == 'all-documents':
+                    continue
+            elif dropdown.get_selected() == 0:
+                continue
+            labels.append(f'{_(item_type.__title__)}: {item.title}')
+        for dropdown in list(self.app.get_widget('plugin-dropdowns') or []):
+            if dropdown.get_selected() in (0, Gtk.INVALID_LIST_POSITION):
+                continue
+            item = dropdown.get_selected_item()
+            value = getattr(item, 'title', None)
+            if value is None and hasattr(item, 'get_string'):
+                value = item.get_string()
+            title = getattr(dropdown, 'miaz_filter_title', '') or _('Plugin filter')
+            labels.append(f'{title}: {value}')
+        return labels
 
     def _idle_rebuild_filter_tags(self):
         self._filter_tags_pending = False
