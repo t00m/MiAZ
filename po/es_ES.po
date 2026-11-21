@@ -8729,12 +8729,6 @@ msgstr "carpeta"
 msgid "Show or hide the sidebar"
 msgstr "Mostrar u ocultar la barra lateral"
 
-#: MiAZ/frontend/desktop/services/notes.py
-msgid "{count} note"
-msgid_plural "{count} notes"
-msgstr[0] "{count} nota"
-msgstr[1] "{count} notas"
-
 #: data/resources/plugins/MiAZPeriodicity/periodicity.py
 msgid "Set periodicity of {count} document"
 msgid_plural "Set periodicity of {count} documents"
