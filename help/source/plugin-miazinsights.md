@@ -10,7 +10,7 @@ Summary: See your documents as statistics, a timeline of activity and a country 
 
 # See insights into your documents
 
-1. Enable the plugin in **Repository settings > Plugins**.
+1. Enable the plugin in **Repository settings > Turn plugins on and off**.
 2. Right-click and open **Repository > Stats > Open insights**.
 
 The **Browser** tab opens on **Insights into your documents**. The page shows:

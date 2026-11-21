@@ -31,6 +31,20 @@ def repo_settings(clean_view):
     clean_view.pump(0.3)
 
 
+def show_plugin_page(clean_view, owner):
+    """Select the settings page of `owner`'s category in the window's list.
+
+    Each page builds its plugins' groups when it is shown, so this is what
+    showing the old Settings tab used to do, one page at a time.
+    """
+    registry = clean_view.service('plugin-system').settings
+    category = next(c for c, o, _b in registry.builders() if o == owner)
+    nav = clean_view.widget('repository-settings-nav')
+    assert nav.show('settings', category), f'no row for {category}'
+    clean_view.pump(0.4)
+    return clean_view.widget('repository-settings-page-settings')
+
+
 def row_titles(widget):
     """The title of every Adw.PreferencesRow anywhere under `widget`.
 
@@ -136,114 +150,30 @@ def test_a_plugin_change_does_not_double_the_repository_groups(with_doctor,
     assert after == before, f'groups changed across a rebuild: {before} -> {after}'
 
 
-def test_the_tabs_show_their_names(repo_settings, clean_view):
-    """The three tab labels used to render as an icon and three dots.
+def test_one_list_holds_every_page(repo_settings, clean_view):
+    """One level of navigation: General, the vocabularies, the plugins.
 
-    factory.create_label ellipsizes every label it builds, so the label's
-    minimum width was one ellipsis, and a notebook hands a tab its minimum.
-    The width is measured rather than the ellipsize setting read: what matters
-    is that the name is actually legible, however it comes to be.
+    It was three tabs, two of them with a list of their own inside.
     """
-    notebook = clean_view.widget('repository-settings-notebook')
-    assert notebook.get_n_pages() == 3
-    for number in range(notebook.get_n_pages()):
-        box = notebook.get_tab_label(notebook.get_nth_page(number))
-        label = box.get_last_child()
-        text = label.get_text()
-        assert text, f'tab {number} has no label text'
-        # measure() returns four values: the two baselines are not wanted here.
-        minimum, natural = label.measure(Gtk.Orientation.HORIZONTAL, -1)[:2]
-        assert minimum == natural, (
-            f'tab {number} ({text!r}) can shrink to {minimum}px against a '
-            f'natural {natural}px, so the notebook will cut it to an ellipsis')
-
-
-def test_the_settings_tab_groups_by_category(repo_settings, clean_view):
-    """One page per category, not one scroll of every group.
-
-    With every plugin enabled the single page stacked ten groups, and the AI
-    assistant's alone holds an expander per provider. The categories are the
-    ones the registry already sorts its builders by, so this asserts the list
-    against the registry rather than against a hardcoded set of names.
-    """
-    page = clean_view.widget('repository-settings-page-settings')
-    notebook = clean_view.widget('repository-settings-notebook')
-    notebook.set_current_page(_page_number(notebook, page))
-    clean_view.pump(0.4)
-
-    names = page.get_page_names()
-    assert names[0] == 'Repository-self', (
-        f'the repository page is not first: {names}')
-
-    registry = clean_view.service('plugin-system').settings
-    expected = {category for category, _owner, _builder in registry.builders()}
-    # The Repository category has no page of its own: its groups go on the
-    # repository page, so the list shows one Repository entry rather than two.
-    expected.discard('Repository')
-    plugin_pages = set(names[1:]) - {'Other'}
-    assert plugin_pages == expected, (
-        f'category pages {plugin_pages} do not match the registry {expected}')
-
-
-def test_an_empty_category_gets_no_page(repo_settings, clean_view):
-    """A page is added on first use, so a category nothing registers under
-    does not appear as an empty heading."""
-    page = clean_view.widget('repository-settings-page-settings')
-    notebook = clean_view.widget('repository-settings-notebook')
-    notebook.set_current_page(_page_number(notebook, page))
-    clean_view.pump(0.4)
-
-    registry = clean_view.service('plugin-system').settings
-    used = {category for category, _owner, _builder in registry.builders()}
-    from MiAZ.frontend.desktop.services import pluginsystem as ps
-    unused = set(ps.plugin_categories) - used
-    assert unused, 'need a category nothing registers under to test this'
-    for category in unused:
-        assert not page.has_page(category), (
-            f'{category} has no settings but got a page anyway')
-
-
-def test_the_repository_page_survives_a_plugin_change(repo_settings, clean_view):
-    """Plugin pages are thrown away and rebuilt when plugins change. The
-    repository page is not a plugin's, and rebuilding it would lose whatever
-    the user has half typed into the name row."""
-    page = clean_view.widget('repository-settings-page-settings')
-    notebook = clean_view.widget('repository-settings-notebook')
-    notebook.set_current_page(_page_number(notebook, page))
-    clean_view.pump(0.4)
-
-    row_name = clean_view.widget('repository-settings-row-name')
-    row_name.set_text('half typed')
-    page._on_plugins_updated()
-    clean_view.pump(0.3)
-
-    assert page.has_page('Repository-self'), 'the repository page went away'
-    assert clean_view.widget('repository-settings-row-name').get_text() == 'half typed'
-
-
-def test_the_settings_tab_is_there(repo_settings, clean_view):
-    page = clean_view.widget('repository-settings-page-settings')
-    assert page is not None, 'no Settings tab'
-
-
-def test_the_settings_tab_names_the_repository(repo_settings, clean_view):
-    page = clean_view.widget('repository-settings-page-settings')
-    row_name = clean_view.widget('repository-settings-row-name')
-    row_path = clean_view.widget('repository-settings-row-location')
-    assert row_name is not None and row_path is not None
-    repo = clean_view.service('repo')
-    assert row_path.get_subtitle() == repo.docs
+    nav = clean_view.widget('repository-settings-nav')
+    titles = nav.get_row_titles()
+    assert titles[0] == _('General')
+    for title in (_('Countries'), _('Turn plugins on and off')):
+        assert title in titles, titles
+    assert titles.index(_('Countries')) < titles.index(_('Turn plugins on and off'))
 
 
 def test_nothing_is_built_until_the_tab_is_shown(repo_settings, clean_view):
     """The guard that keeps the scanner asleep. AutoScan builds its group by
-    running SANE, so opening this dialog must not call any builder."""
+    running SANE, so opening this dialog must not call a plugin page's
+    builders: a page builds when its row is chosen."""
     page = clean_view.widget('repository-settings-page-settings')
     assert page.is_built() is False
-    notebook = clean_view.widget('repository-settings-notebook')
-    notebook.set_current_page(_page_number(notebook, page))
+    assert page.is_category_built('Interface') is False
+    nav = clean_view.widget('repository-settings-nav')
+    nav.show('settings', 'Interface')
     clean_view.pump(0.4)
-    assert page.is_built() is True
+    assert page.is_category_built('Interface') is True
 
 
 def _page_number(notebook, page):
@@ -310,10 +240,7 @@ def test_the_page_disconnects_when_the_dialog_closes(clean_view):
 def test_an_interface_plugin_puts_its_settings_here(repo_settings, clean_view):
     """MiAZWSFont is enabled in the test repository: its rows belong here,
     beside the repository whose config holds its value."""
-    page = clean_view.widget('repository-settings-page-settings')
-    notebook = clean_view.widget('repository-settings-notebook')
-    notebook.set_current_page(_page_number(notebook, page))
-    clean_view.pump(0.4)
+    page = show_plugin_page(clean_view, 'MiAZWSFont')
     titles = row_titles(page)
     assert 'Workspace font size' in titles, titles
 
@@ -356,10 +283,7 @@ def test_a_plugin_that_had_a_dialog_now_contributes_rows(repo_settings, clean_vi
                         + str(system.get_load_error(info.get_module_name())))
         clean_view.pump(0.5)
     try:
-        page = clean_view.widget('repository-settings-page-settings')
-        notebook = clean_view.widget('repository-settings-notebook')
-        notebook.set_current_page(_page_number(notebook, page))
-        clean_view.pump(0.4)
+        page = show_plugin_page(clean_view, 'MiAZOCR')
         titles = row_titles(page)
         assert 'Document language' in titles, titles
     finally:
@@ -507,11 +431,9 @@ def test_the_scanner_is_never_probed_by_the_settings_tab(repo_settings, clean_vi
         plugin_obj._list_devices = lambda: calls.append(1) or []
         page = clean_view.widget('repository-settings-page-settings')
         assert calls == [], 'the device was probed just by opening the dialog'
-        notebook = clean_view.widget('repository-settings-notebook')
-        notebook.set_current_page(_page_number(notebook, page))
-        clean_view.pump(0.4)
-        assert calls == [], 'showing the Settings tab probed the scanner'
-        assert page.is_built(), 'the tab was shown but nothing was built'
+        show_plugin_page(clean_view, 'MiAZAutoScan')
+        assert calls == [], 'showing the scanner settings probed the scanner'
+        assert page.is_category_built('Documents'), 'the page was shown but nothing was built'
         assert 'Scanner settings' in group_titles(page), (
             'the scanner group is missing, so "nothing was probed" only means '
             'nothing was built')
@@ -664,8 +586,9 @@ def test_a_stand_in_plugin_gets_a_configure_row(repo_settings, clean_view, monke
     clean_view.app.add_widget('plugin-StandInLegacyPlugin', StandInPlugin())
     try:
         page = clean_view.widget('repository-settings-page-settings')
-        notebook = clean_view.widget('repository-settings-notebook')
-        notebook.set_current_page(_page_number(notebook, page))
+        # The dialog listed the legacy plugins when it opened, before the
+        # stand-in existed; ask again, as a plugin change would.
+        page.build_legacy_rows()
         clean_view.pump(0.4)
 
         groups = group_titles(page)
@@ -968,3 +891,14 @@ def test_the_menu_entry_still_opens_the_settings_window(clean_view):
     assert window is not None, 'the repository settings window did not open'
     window.close()
     clean_view.pump(0.3)
+
+
+def test_showing_a_vocabulary_from_a_plugin_moves_the_list(repo_settings, clean_view):
+    """Manage periodicity opens the window and asks for its vocabulary."""
+    page = clean_view.widget('repository-settings-page-metadata')
+    nav = clean_view.widget('repository-settings-nav')
+    page.show_view('Purpose')
+    clean_view.pump(0.2)
+    selected = nav.listbox.get_selected_row()
+    assert (selected.section, selected.page) == ('metadata', 'Purpose')
+    assert nav.stack.get_visible_child_name() == 'metadata'

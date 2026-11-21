@@ -16,8 +16,8 @@ tools (`sane-backends`); without it the plugin says so and how to install it.
 
 ## Set it up {#setup}
 
-1. Enable the plugin in **Repository settings > Plugins**.
-2. In **Repository settings > Settings**, under **Scanner settings**, choose the
+1. Enable the plugin in **Repository settings > Turn plugins on and off**.
+2. In **Repository settings > Documents**, under **Scanner settings**, choose the
    **Scanner device**, **Source** (flatbed or document feeder), **Color
    mode**, **Resolution** and **Format**.
 3. Under **Default filename fields**, pick the values new scans get. Empty

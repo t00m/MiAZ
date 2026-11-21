@@ -11,9 +11,16 @@ Summary: The four tabs of Repository settings, and what each one holds.
 # Repository settings
 
 Open with <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd>. Everything here
-belongs to the repository on screen and is stored in its `.conf` folder.
+belongs to the repository on screen and is stored in its `.conf` folder. The
+window title is the repository's name.
 
-## Repository {#repository}
+One list on the left holds every page, in three parts: **General**, then
+**Vocabulary**, then **Plugins**.
+
+## General {#repository}
+
+The repository itself, and the settings of plugins about the whole repository,
+such as the health check when it opens or the changes MiAZHistory keeps.
 
 | Item | Meaning |
 |---|---|
@@ -22,7 +29,7 @@ belongs to the repository on screen and is stored in its `.conf` folder.
 | Remote repository | for a folder on a network; see [Repositories on a network](howto-remote-repository.md) |
 | Detected | the file system the folder is on, as the system reports it |
 
-## Metadata {#metadata}
+## Vocabulary {#metadata}
 
 One page per vocabulary: countries, groups, purposes, senders, recipients,
 and those added by plugins (currencies, periodicities, projects).
@@ -38,13 +45,17 @@ Each page has two lists:
 **Disable** move a value between the lists. A document whose name uses a value
 that is not enabled waits for review.
 
-## Plugins {#plugins}
+## Turn plugins on and off {#plugins}
 
-The same two lists as a vocabulary: **Available** holds every installed
+The first page under **Plugins**. The same two lists as a vocabulary: **Available** holds every installed
 plugin, **Enabled** the ones this repository uses. **Enable** and **Disable**
 move a plugin between them. A plugin is enabled for this repository only.
 
-## Settings {#settings}
+## Plugin settings {#settings}
 
-Settings of the enabled plugins, grouped by category, for example the default
-currency, the scanner device or the workspace font.
+The other pages under **Plugins** hold the settings of the enabled plugins,
+one page per category: **Documents** (the default currency, the scanner, the
+OCR language, the AI provider), **Interface** (the workspace font), and
+**Other plugins** for an older plugin that opens its own dialog. A page is
+prepared the first time you open it, so a scanner is not woken just by
+opening this window.

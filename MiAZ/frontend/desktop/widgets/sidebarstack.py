@@ -42,9 +42,43 @@ class MiAZSidebarStack(Gtk.Box):
         self.stack.set_hexpand(True)
         self.stack.set_vexpand(True)
 
+        self._sidebar = sidebar
+        self._separator = Gtk.Separator(orientation=Gtk.Orientation.VERTICAL)
+        self._page_listeners = []
         self.append(sidebar)
-        self.append(Gtk.Separator(orientation=Gtk.Orientation.VERTICAL))
+        self.append(self._separator)
         self.append(self.stack)
+
+    def set_sidebar_visible(self, visible):
+        """Show or hide this page's own list.
+
+        Hidden when an outer sidebar lists these pages already, so the
+        Repository settings window has one level of navigation, not two.
+        """
+        self._sidebar.set_visible(visible)
+        self._separator.set_visible(visible)
+
+    def connect_page_shown(self, callback):
+        """Call `callback(self, name)` whenever a page comes on screen."""
+        if not hasattr(self, '_shown_listeners'):
+            self._shown_listeners = []
+        self._shown_listeners.append(callback)
+
+    def connect_pages_changed(self, callback):
+        """Call `callback(self)` whenever a page is added or removed."""
+        self._page_listeners.append(callback)
+
+    def get_page_title(self, name):
+        page = self.stack.get_page(self.stack.get_child_by_name(name)) \
+            if self.stack.get_child_by_name(name) is not None else None
+        return page.get_title() if page is not None else name
+
+    def get_page_icon(self, name):
+        return getattr(self, '_icons', {}).get(name, '')
+
+    def _notify_pages_changed(self):
+        for callback in list(self._page_listeners):
+            callback(self)
 
     def add_page(self, name, title, icon_name, widget):
         """Add one page to the stack and its row to the list.
@@ -68,8 +102,12 @@ class MiAZSidebarStack(Gtk.Box):
         row._page_name = name
         self.listbox.append(row)
         self._names.append(name)
+        if not hasattr(self, '_icons'):
+            self._icons = {}
+        self._icons[name] = self._resolve_icon_name(icon_name)
         if len(self._names) == 1:
             self.listbox.select_row(row)
+        self._notify_pages_changed()
 
     def remove_page(self, name):
         """Take one page away, with its row. Unknown names are ignored."""
@@ -87,6 +125,7 @@ class MiAZSidebarStack(Gtk.Box):
         # no way back to it from the list.
         if self.listbox.get_selected_row() is None and self._names:
             self.show_page(self._names[0])
+        self._notify_pages_changed()
 
     def has_page(self, name) -> bool:
         return name in self._names
@@ -120,3 +159,5 @@ class MiAZSidebarStack(Gtk.Box):
     def _on_row_selected(self, listbox, row):
         if row is not None:
             self.stack.set_visible_child_name(row._page_name)
+            for callback in list(getattr(self, '_shown_listeners', [])):
+                callback(self, row._page_name)

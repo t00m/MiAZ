@@ -10,8 +10,8 @@ Summary: Change the font and size of the document list.
 
 # Change the workspace font
 
-1. Enable the plugin in **Repository settings > Plugins**.
-2. In **Repository settings > Settings**, set the **Workspace font family** and
+1. Enable the plugin in **Repository settings > Turn plugins on and off**.
+2. In **Repository settings > Interface**, set the **Workspace font family** and
    **Workspace font size**.
 
 Until you choose, nothing changes: the document list keeps the system font,

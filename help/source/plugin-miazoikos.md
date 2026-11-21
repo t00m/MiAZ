@@ -26,10 +26,10 @@ Plugins are enabled per repository.
 
 ## Choose your currencies {#currencies}
 
-1. Open **Repository settings > Metadata > Currencies**, or right-click a
+1. Open **Repository settings > Currencies**, or right-click a
    document and open **Documents > Annotation > Manage currencies**.
 2. Enable the currencies you use.
-3. In **Repository settings > Settings**, pick the **Default currency** new
+3. In **Repository settings > Documents**, pick the **Default currency** new
    records start with.
 
 ## Record one document {#one}

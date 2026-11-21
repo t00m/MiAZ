@@ -15,7 +15,7 @@ back: a rename, an added or deleted document, a change of settings.
 
 ## Turn it on {#enable}
 
-1. Enable the plugin in **Repository settings > Plugins**.
+1. Enable the plugin in **Repository settings > Turn plugins on and off**.
 2. MiAZ asks **Keep a history of this repository?** and says how much disk
    space it needs. Accept. The first copy takes a few minutes.
 
@@ -30,5 +30,5 @@ it, then reloads the repository.
 
 ## What it costs {#size}
 
-**Repository settings > Settings** shows how many changes are kept and the
+**Repository settings > General** shows how many changes are kept and the
 disk space they use. Nothing is pruned.

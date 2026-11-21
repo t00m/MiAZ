@@ -16,7 +16,7 @@ profiles, bank accounts and a note. Records are kept as vCard.
 
 ## Add details {#add}
 
-1. Enable the plugin in **Repository settings > Plugins**.
+1. Enable the plugin in **Repository settings > Turn plugins on and off**.
 2. Switch to the **Contacts** view in the toolbar.
 3. Pick a sender or recipient and press **Add details**, or create a **New
    contact**.

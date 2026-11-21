@@ -30,7 +30,7 @@ The plugin adds a periodicity filter to the sidebar, below the separator.
 
 ## Change the list {#manage}
 
-**Manage periodicity**, or **Repository settings > Metadata**, lets you enable
+**Manage periodicity**, or **Repository settings > Periodicity**, lets you enable
 or disable values.
 
 A document renamed while the plugin was turned off keeps its value: the

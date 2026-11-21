@@ -21,10 +21,10 @@ answer to suggest filename fields, or to chat about the document.
 
 ## Set it up {#setup}
 
-1. Enable the plugin in **Repository settings > Plugins**.
+1. Enable the plugin in **Repository settings > Turn plugins on and off**.
 2. Install the provider libraries: **Settings** (<kbd>Ctrl</kbd>+<kbd>,</kbd>) >
    **External libraries** > **Install / Update**.
-3. In **Repository settings > Settings**, choose the **Provider** (Claude
+3. In **Repository settings > Documents**, choose the **Provider** (Claude
    (Anthropic), OpenAI / OpenCode, Gemini (Google) or Ollama (local)), the
    **Model**, and for cloud providers the **API key**. The key is kept in the
    system keyring when there is one.

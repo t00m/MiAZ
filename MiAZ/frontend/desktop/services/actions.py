@@ -832,9 +832,9 @@ class MiAZActions(GObject.GObject):
             window_repoconfig.set_transient_for(window_main)
             window_repoconfig.set_modal(True)
             if page in self.REPOSITORY_SETTINGS_TABS:
-                notebook = self.app.get_widget('repository-settings-notebook')
-                if notebook is not None:
-                    notebook.set_current_page(self.REPOSITORY_SETTINGS_TABS.index(page))
+                nav = self.app.get_widget('repository-settings-nav')
+                if nav is not None:
+                    nav.show(page)
             window_repoconfig.present()
             return window_repoconfig
         except AttributeError:

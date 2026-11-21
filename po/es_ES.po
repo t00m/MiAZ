@@ -8798,3 +8798,11 @@ msgstr "Nuevo contacto"
 #: data/resources/plugins/MiAZContacts/contacts/manager.py
 msgid "Import vCard…"
 msgstr "Importar vCard…"
+
+#: MiAZ/frontend/desktop/widgets/settings.py
+msgid "Vocabulary"
+msgstr "Vocabulario"
+
+#: MiAZ/frontend/desktop/widgets/settings.py
+msgid "Turn plugins on and off"
+msgstr "Activar y desactivar complementos"

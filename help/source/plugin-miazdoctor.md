@@ -13,12 +13,12 @@ Summary: Check the whole repository for problems in one pass, and repair its voc
 
 ## Run the check {#run}
 
-1. Enable the plugin in **Repository settings > Plugins**.
+1. Enable the plugin in **Repository settings > Turn plugins on and off**.
 2. Right-click and open **Repository > Health > Run repository health
    check**.
 
 To run it every time the repository opens, turn on **Check the repository
-when it opens** in **Repository settings > Settings**. It runs in the
+when it opens** in **Repository settings > General**. It runs in the
 background. When it finds more problems than the last check did, the report
 opens by itself; otherwise a message offers to **Open** it, and a clean
 repository just says so. Documents waiting in Review do not open the report on

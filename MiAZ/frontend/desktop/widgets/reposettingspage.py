@@ -58,6 +58,8 @@ class MiAZRepoSettingsPage(MiAZSidebarStack):
         super().__init__(app)
         self.log = MiAZLog('MiAZ.RepoSettingsPage')
         self._built = False
+        self._built_categories = set()
+        self._legacy_built = False
         self._plugin_pages = []
         self._repository_page = None
         # The groups plugins put on the repository page. That page is never
@@ -87,25 +89,49 @@ class MiAZRepoSettingsPage(MiAZSidebarStack):
             self._sid_plugins_updated = None
 
     def is_built(self) -> bool:
-        """Whether the plugin pages have been built yet."""
+        """Whether every plugin page has been built."""
         return self._built
 
-    def build_plugin_groups(self):
-        """Ask every enabled plugin for its settings, once.
+    def is_category_built(self, category) -> bool:
+        return category in self._built_categories
 
-        The registry returns builders sorted by category then plugin, so one
-        pass fills each category page in order without sorting again here.
+    def categories(self) -> list:
+        """The categories that have plugin settings, without building any.
+
+        The registry knows each builder's category before the builder runs,
+        so the window can list every page while AutoScan's scanner sleeps.
         """
-        if self._built:
-            return
-        self._built = True
         registry = self.app.get_service('plugin-system').settings
-        for category, owner, builder in registry.builders():
+        seen = []
+        for category, _owner, _builder in registry.builders():
+            if category not in seen:
+                seen.append(category)
+        return seen
+
+    def prepare_pages(self):
+        """One empty page per category, so the window can list them all.
+
+        Their groups are built when the page is first shown (build_category),
+        which is what keeps a scanner asleep while the user looks elsewhere.
+        """
+        for category in self.categories():
+            self._page_for(category)
+        self.build_legacy_rows()
+
+    def build_category(self, category):
+        """Ask the plugins of one category for their settings, once."""
+        if category in self._built_categories:
+            return
+        self._built_categories.add(category)
+        registry = self.app.get_service('plugin-system').settings
+        for builder_category, owner, builder in registry.builders():
+            if builder_category != category:
+                continue
             try:
                 group = builder()
             except Exception as error:
                 # One plugin with a broken settings group must not take the
-                # whole tab with it: the others are still worth showing.
+                # whole page with it: the others are still worth showing.
                 self.log.error(f"Plugin {owner} settings group: {error}")
                 continue
             if group is None:
@@ -115,7 +141,22 @@ class MiAZRepoSettingsPage(MiAZSidebarStack):
             self._page_for(category).add(group)
             if category == REPOSITORY_CATEGORY:
                 self._repository_plugin_groups.append(group)
-        self.build_legacy_rows()
+        self._built = set(self.categories()) <= self._built_categories
+
+    def build_plugin_groups(self):
+        """Build every category at once. The window builds page by page."""
+        for category in self.categories():
+            self.build_category(category)
+        if not self._legacy_built:
+            self.build_legacy_rows()
+        self._built = True
+
+    def show_page(self, name):
+        """Show a page, building its plugin groups the first time."""
+        category = REPOSITORY_CATEGORY if name == REPOSITORY_PAGE else name
+        if category in self.categories():
+            self.build_category(category)
+        super().show_page(name)
 
     def build_legacy_rows(self):
         """One Configure row per plugin still using show_settings().
@@ -125,6 +166,7 @@ class MiAZRepoSettingsPage(MiAZSidebarStack):
         working: its dialog is reached from here instead, so the Settings tab
         is still the one place to look.
         """
+        self._legacy_built = True
         registry = self.app.get_service('plugin-system').settings
         offered = {owner for _category, owner, _builder in registry.builders()}
         plugin_system = self.app.get_service('plugin-system')
@@ -268,5 +310,10 @@ class MiAZRepoSettingsPage(MiAZSidebarStack):
             self._repository_page.remove(group)
         self._repository_plugin_groups = []
         self._built = False
-        if self.get_mapped():
-            self.build_plugin_groups()
+        self._built_categories = set()
+        self._legacy_built = False
+        self.prepare_pages()
+        # Rebuild what is on screen; the rest waits until it is shown.
+        visible = self.stack.get_visible_child_name()
+        if self.get_mapped() and visible is not None:
+            self.show_page(visible)

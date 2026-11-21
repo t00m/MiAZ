@@ -29,7 +29,7 @@ documents](howto-notes.md).
 
 ## Default language {#language}
 
-**Repository settings > Settings** holds the language the OCR engine assumes.
+**Repository settings > Documents** holds the language the OCR engine assumes.
 
 ## From a terminal {#cli}
 

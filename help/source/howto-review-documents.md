@@ -37,10 +37,9 @@ once](howto-mass-rename.md).
 
 When the value in the name is right but the repository does not know it yet:
 
-1. Open **Repository settings** (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd>)
-   and go to **Metadata**.
-2. Choose the field, add the value to the available list if it is not there,
-   and **Enable** it.
+1. Open **Repository settings** (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd>).
+2. Under **Vocabulary**, choose the field, add the value to the available list
+   if it is not there, and **Enable** it.
 
 Every document using that value leaves the review list at once.
 

@@ -18,7 +18,7 @@ repository.
 
 Right-click and open **Documents > Projects > Manage projects**
 (<kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>P</kbd>), or use **Repository settings >
-Metadata**, to create, rename or delete projects.
+Projects**, to create, rename or delete projects.
 
 ## Assign documents {#assign}
 

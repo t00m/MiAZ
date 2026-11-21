@@ -10,7 +10,7 @@ Summary: Add every document inside a ZIP file in one step.
 
 # Import documents from a ZIP file
 
-1. Enable the plugin in **Repository settings > Plugins**.
+1. Enable the plugin in **Repository settings > Turn plugins on and off**.
 2. Choose **Import documents from ZIP** from the **Add** menu or the
    right-click menu.
 3. Select the ZIP file.

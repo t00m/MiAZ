@@ -23,7 +23,8 @@ from MiAZ.frontend.desktop.widgets.configview import MiAZRepositories
 from MiAZ.frontend.desktop.widgets.configview import MiAZPlugins
 from MiAZ.frontend.desktop.widgets.window import MiAZCustomWindow
 from MiAZ.frontend.desktop.widgets.dr import MiAZDRPage
-from MiAZ.frontend.desktop.widgets.reposettingspage import MiAZRepoSettingsPage
+from MiAZ.frontend.desktop.widgets.reposettingspage import MiAZRepoSettingsPage, REPOSITORY_PAGE
+from MiAZ.frontend.desktop.widgets.settingsnav import MiAZSettingsNavigator
 from MiAZ.frontend.desktop.widgets.metadatapage import MiAZMetadataPage
 
 Configview = {}
@@ -396,11 +397,13 @@ class MiAZRepoSettings(MiAZCustomWindow):
         return description or repo_id.replace('_', ' ')
 
     def _build_ui(self):
+        """One sidebar for everything: General, the vocabularies, the plugins.
+
+        It was three tabs, two with a list of their own inside, so a setting
+        was two levels deep. Now each row of one list is a page.
+        """
         self.set_default_size(1024, 728)
-        notebook = self.app.add_widget('repository-settings-notebook', Gtk.Notebook())
-        notebook.set_show_border(False)
-        notebook.set_tab_pos(Gtk.PositionType.TOP)
-        self.mainbox.append(notebook)
+        self._set_header_title()
 
         def create_selector(item_type):
             i_type = item_type.__gtype_name__
@@ -410,6 +413,13 @@ class MiAZRepoSettings(MiAZCustomWindow):
             selector.update_views()
             return selector
 
+        nav = MiAZSettingsNavigator(self.app)
+        # Kept under the old key: show_repository_settings(page=...) and the
+        # tests drive the window through the notebook calls it still answers.
+        self.app.add_widget('repository-settings-notebook', nav)
+        self.app.add_widget('repository-settings-nav', nav)
+        self.mainbox.append(nav)
+
         metadata = MiAZMetadataPage(self.app)
         for item_type in [Country, Group, Purpose, SentBy, SentTo]:
             icon_name = f"io.github.t00m.MiAZ-res-{item_type.__config_name__.lower()}"
@@ -418,45 +428,50 @@ class MiAZRepoSettings(MiAZCustomWindow):
                               icon_name,
                               create_selector(item_type))
         metadata.add_plugin_views()
-        notebook.append_page(metadata, self._tab_label(
-            _('Metadata'), 'io.github.t00m.MiAZ-res-groups'))
-
-        notebook.append_page(create_selector(Plugin), self._tab_label(
-            _('Plugins'), 'io.github.t00m.MiAZ-res-plugins'))
 
         settings_page = MiAZRepoSettingsPage(self.app)
-        notebook.append_page(settings_page, self._tab_label(
-            _('Settings'), 'io.github.t00m.MiAZ-emblem-system-symbolic'))
-        # Built when it is shown, not when the dialog opens: see the page's
-        # docstring for what that saves.
-        notebook.connect('switch-page', self._on_switch_page)
+        settings_page.prepare_pages()
 
-    def _tab_label(self, title, icon_name):
-        box = self.factory.create_box_horizontal()
-        box.add_css_class('caption')
-        icon = self.icman.get_image_by_name(icon_name)
-        icon.set_hexpand(False)
-        icon.set_pixel_size(16)
-        # Not factory.create_label: that ellipsizes every label it builds, and
-        # an ellipsized label asks for the width of one ellipsis as its
-        # minimum. The notebook hands a tab its minimum, so the three tabs
-        # showed an icon and three dots instead of their names.
-        label = Gtk.Label(label=title)
-        # The style class rather than <b> markup: a tab name is plain text,
-        # and building markup around a value is what tests/test_markup_escaping
-        # exists to stop.
-        label.add_css_class('heading')
-        box.append(icon)
-        box.append(label)
-        return box
+        # Sections in the order of the old tabs, so set_current_page(n) means
+        # what it meant: 0 vocabulary, 1 plugins on and off, 2 settings.
+        nav.add_section('metadata', metadata, pages=metadata)
+        nav.add_section('plugins', create_selector(Plugin))
+        nav.add_section('settings', settings_page, pages=settings_page)
 
-    def _on_switch_page(self, notebook, page, number):
-        if isinstance(page, MiAZRepoSettingsPage):
-            page.build_plugin_groups()
+        def layout():
+            """General first, then the vocabularies, then the plugins."""
+            rows = [('', 'settings', REPOSITORY_PAGE, _('General'),
+                     settings_page.get_page_icon(REPOSITORY_PAGE))]
+            vocabulary = _('Vocabulary')
+            for name in metadata.get_page_names():
+                rows.append((vocabulary, 'metadata', name,
+                             metadata.get_page_title(name), metadata.get_page_icon(name)))
+            plugins = _('Plugins')
+            rows.append((plugins, 'plugins', None, _('Turn plugins on and off'),
+                         'io.github.t00m.MiAZ-res-plugins'))
+            for name in settings_page.get_page_names():
+                if name == REPOSITORY_PAGE:
+                    continue
+                rows.append((plugins, 'settings', name,
+                             settings_page.get_page_title(name),
+                             settings_page.get_page_icon(name)))
+            return rows
+
+        nav.set_layout(layout)
+        nav.show('settings', REPOSITORY_PAGE)
+
+    def _set_header_title(self):
+        """The repository's name as the title, what the window is as subtitle."""
+        headerbar = self.app.get_widget(f'window-{self.name}-headerbar')
+        repo_id = self.app.get_service('repo').get_active_id()
+        name = repo_id.replace('_', ' ') if repo_id else ''
+        title = Adw.WindowTitle(title=name, subtitle=_('Repository settings'))
+        if headerbar is not None:
+            headerbar.set_title_widget(title)
+        self.set_title(f"{name} · {_('Repository settings')}" if name else _('Repository settings'))
 
     def update(self, *args):
-        title = _('Settings for repository') + ' ' + self._repo_label(self.app.get_service('repo').get_active_id())
-        self.set_title(title)
+        self._set_header_title()
 
         for item_type in [Country, Group, Purpose, SentBy, SentTo, Plugin]:
             i_title = item_type.__title__

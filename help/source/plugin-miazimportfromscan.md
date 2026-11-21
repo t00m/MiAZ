@@ -13,8 +13,8 @@ Summary: Open your usual scanning application from MiAZ.
 MiAZImportFromScan starts the scanning program you already use, such as GNOME
 Document Scanner, so scanning is one click away from MiAZ.
 
-1. Enable the plugin in **Repository settings > Plugins**.
-2. In **Repository settings > Settings**, pick the **Scanner application**.
+1. Enable the plugin in **Repository settings > Turn plugins on and off**.
+2. In **Repository settings > Documents**, pick the **Scanner application**.
    MiAZ lists the ones it finds. To use another program, choose **Other
    command** and type the **Scanner command**, for example
    `simple-scan --device 'My scanner'`, then press the apply button.
