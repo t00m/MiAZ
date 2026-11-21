@@ -80,7 +80,7 @@ def test_escape_is_not_a_global_accelerator(miaz):
     """A global accelerator is capture phase and runs before an
     Adw.AlertDialog, Adw.Dialog or Gtk.Popover gets to bubble-handle Escape
     itself, which would stop those dialogs and popovers from closing."""
-    assert miaz.app.get_accels_for_action('app.filters-clear') == []
+    assert miaz.app.get_accels_for_action('app.sidebar-toggle') == []
 
 
 def test_escape_reaches_an_open_delete_confirmation_dialog(clean_view, monkeypatch):
@@ -135,8 +135,8 @@ def test_escape_reaches_an_open_delete_confirmation_dialog(clean_view, monkeypat
         # The bug: a GLOBAL accelerator is a capture phase controller on the
         # window, and capture runs before this open dialog's own bubble
         # phase Escape handling ever gets a look at the key.
-        assert clean_view.app.get_accels_for_action('app.filters-clear') == [], (
-            'filters-clear is still a global accelerator: it would capture '
+        assert clean_view.app.get_accels_for_action('app.sidebar-toggle') == [], (
+            'sidebar-toggle is a global accelerator: it would capture '
             'Escape in the window before this open dialog ever saw it')
 
         # Escape still has a home: LOCAL scope on the document list, which is

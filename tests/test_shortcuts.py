@@ -202,12 +202,13 @@ def test_only_the_five_bare_keys_are_list_scoped():
 
     Escape joined this set because a global accelerator runs in the capture
     phase and would swallow Escape from Adw.AlertDialog, Adw.Dialog and
-    Gtk.Popover before their own bubble phase handler ever saw it."""
+    Gtk.Popover before their own bubble phase handler ever saw it. It toggles
+    the sidebar; clearing the filters moved to F8."""
     scoped = {action for _s, _l, action, _a, scope in sct.CORE
               if scope == sct.LIST}
     assert scoped == {'document-open', 'document-rename',
                       'document-delete', 'document-select-all',
-                      'filters-clear'}
+                      'sidebar-toggle'}
 
 
 # The factory routes everything through the registry

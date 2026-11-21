@@ -12,7 +12,7 @@ Summary: Narrow the documents with the search boxes, the date and the field filt
 # Search and filter documents
 
 The sidebar on the left holds every filter. If it is hidden, press
-<kbd>F9</kbd>. All filters combine: a document is shown only when it passes
+<kbd>Esc</kbd> while the document list has focus. All filters combine: a document is shown only when it passes
 every one.
 
 ## Search {#search}
@@ -46,7 +46,7 @@ plugins add their own filters after a separator, for example
 
 Each active filter shows as a tag above the documents, plugin filters such as
 a project or a periodicity included. Click a tag to remove that filter. To remove them all, press **Clear all filters** in the header bar,
-or <kbd>Esc</kbd> while the document list has focus.
+or <kbd>F8</kbd>.
 
 The bottom of the sidebar says how many documents are shown out of the
 repository total, such as **1,291 of 1,322 documents**, and how many are

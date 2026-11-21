@@ -17,9 +17,9 @@ focus, so they never fire while you type in a search box.
 The buttons above and under the document list show their shortcut on the
 second line of their tooltip.
 
-<kbd>Esc</kbd> clears the filters while the document list has focus. It used
-to show or hide the sidebar; that is <kbd>F9</kbd> now, so <kbd>Esc</kbd> can
-close dialogs, menus and search boxes as GNOME applications expect.
+<kbd>Esc</kbd> shows or hides the sidebar while the document list has focus.
+Elsewhere it keeps its usual job: it closes dialogs and menus and empties a
+search box.
 
 ## Application {#application}
 
@@ -65,9 +65,9 @@ close dialogs, menus and search boxes as GNOME applications expect.
 |---|---|
 | Search in all fields | <kbd>Ctrl</kbd>+<kbd>F</kbd> |
 | Search in Concept field | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd> |
-| Clear all filters (list) | <kbd>Esc</kbd> |
-| Toggle sidebar | <kbd>F9</kbd> |
-| Toggle document preview | <kbd>F8</kbd> |
+| Clear all filters | <kbd>F8</kbd> |
+| Toggle sidebar (list) | <kbd>Esc</kbd> |
+| Toggle document preview | <kbd>F9</kbd> |
 | Choose the columns to show | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>K</kbd> |
 
 Plugins can add their own shortcuts. They appear in the in-app list under
