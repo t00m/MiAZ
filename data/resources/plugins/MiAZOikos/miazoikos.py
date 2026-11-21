@@ -221,10 +221,11 @@ class MiAZOikos(MiAZExtension):
                                    parent=parent)
             return None
         editor = MiAZOikosEditor(self.app, self, docs)
-        title = ngettext('Income or expense of {count} document',
-                         'Income or expense of {count} documents',
+        title = ngettext('Set income or expense of {count} document',
+                         'Set income or expense of {count} documents',
                          len(docs)).format(count=len(docs))
         dialog = self.srvdlg.show_action(title=title, widget=editor, width=520)
+        dialog.set_response_label('apply', _('Set'))
         dialog.set_response_enabled('apply', editor.is_valid())
         editor.connect('changed', lambda *args: dialog.set_response_enabled(
             'apply', editor.is_valid()))

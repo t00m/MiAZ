@@ -282,7 +282,11 @@ class MiAZOCRPlugin(MiAZExtension):
         group.add(force_row)
         box.append(group)
 
-        dialog = self.srvdlg.show_action(title=_('OCR options'), widget=box)
+        title = ngettext('Extract text from {count} document',
+                         'Extract text from {count} documents',
+                         len(eligible)).format(count=len(eligible))
+        dialog = self.srvdlg.show_action(title=title, widget=box)
+        dialog.set_response_label('apply', _('Extract'))
         data = (eligible, skipped, combo, langs, force_row)
         dialog.connect('response', self._on_options_response, data)
         dialog.present(self.workspace.get_root())

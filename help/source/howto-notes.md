@@ -29,8 +29,8 @@ appointment.
 
 ## Find notes {#find}
 
-- In the document list, the **Notes** column shows how many notes a document
-  has.
+- In the document list, a document with notes shows a badge after its
+  concept, such as **2 notes**.
 - In the sidebar, **Only with notes** keeps the documents that have some.
 - When the one selected document has notes, a pin button appears in the
   header bar. Press it to see them.

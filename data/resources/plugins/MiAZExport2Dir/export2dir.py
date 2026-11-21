@@ -197,6 +197,7 @@ class Export2Dir(MiAZExtension):
         parent = self.app.get_widget('window')
         title = _('Export to directory')
         dialog = self.srvdlg.show_action(title=title, callback=self._on_dialog_response, widget=listbox, width=800)
+        dialog.set_response_label('apply', _('Export'))
         dialog.present(parent)
 
     def _add_check_row(self, title, keys, ticked):

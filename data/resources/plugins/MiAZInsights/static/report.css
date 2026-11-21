@@ -45,7 +45,14 @@
   --radius:   12px;
   --radius-s: 8px;
   --measure:  1040px;
-  --sans: system-ui, -apple-system, "Cantarell", "Segoe UI", Roboto, sans-serif;
+  --sans: "Adwaita Sans", "Cantarell", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  /* Controls drawn the way libadwaita draws a flat button, so the page reads
+     as part of the window around it rather than as a web page. */
+  --control:       rgba(0, 0, 6, 0.08);
+  --control-hover: rgba(0, 0, 6, 0.12);
+  --control-ink:   rgba(0, 0, 6, 0.8);
+  --chevron: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'><path d='M3 4.5 6 7.5 9 4.5' fill='none' stroke='%23303030' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/></svg>");
 }
 
 @media (prefers-color-scheme: dark) {
@@ -70,6 +77,10 @@
     --seq-5: #9ec5f4;
     --cell-empty: #242422;
     --stem-quiet: #184f95;
+    --control:       rgba(255, 255, 255, 0.10);
+    --control-hover: rgba(255, 255, 255, 0.15);
+    --control-ink:   #ffffff;
+    --chevron: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'><path d='M3 4.5 6 7.5 9 4.5' fill='none' stroke='%23ffffff' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/></svg>");
   }
 }
 
@@ -94,6 +105,10 @@
   --seq-5: #9ec5f4;
   --cell-empty: #242422;
   --stem-quiet: #184f95;
+  --control:       rgba(255, 255, 255, 0.10);
+  --control-hover: rgba(255, 255, 255, 0.15);
+  --control-ink:   #ffffff;
+  --chevron: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'><path d='M3 4.5 6 7.5 9 4.5' fill='none' stroke='%23ffffff' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/></svg>");
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -143,10 +158,11 @@ body {
 .tools button {
   font: inherit;
   font-size: 13px;
-  color: var(--ink-2);
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 999px;
+  font-weight: 600;
+  color: var(--control-ink);
+  background: var(--control);
+  border: none;
+  border-radius: 6px;
   padding: 6px 14px;
   cursor: pointer;
   display: inline-flex;
@@ -154,7 +170,7 @@ body {
   gap: 6px;
 }
 
-.tools button:hover { background: var(--accent-wash); color: var(--ink); }
+.tools button:hover { background: var(--control-hover); }
 .tools button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* ── scope selectors ─────────────────────────────────────────────────────── */
@@ -184,16 +200,19 @@ body {
 .scopebar select {
   font: inherit;
   font-size: 13px;
-  color: var(--ink);
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 5px 10px;
+  font-weight: 600;
+  color: var(--control-ink);
+  background: var(--control) var(--chevron) no-repeat right 10px center;
+  border: none;
+  border-radius: 6px;
+  padding: 6px 32px 6px 12px;
   min-width: 11em;
   cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
 }
 
-.scopebar select:hover { border-color: var(--accent); }
+.scopebar select:hover { background-color: var(--control-hover); }
 .scopebar select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .scopebar select:disabled { color: var(--ink-3); cursor: default; }
 

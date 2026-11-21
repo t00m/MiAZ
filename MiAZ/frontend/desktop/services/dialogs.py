@@ -412,6 +412,12 @@ class MiAZFormDialog(Adw.Dialog):
         else:
             self._header.pack_end(widget)
 
+    def set_response_label(self, response_id: str, label: str) -> None:
+        """Name the button after what it does: "Set", "Export", not "Apply"."""
+        button = self._buttons.get(response_id)
+        if button is not None:
+            button.set_label(label)
+
     def get_response_button(self, response_id: str):
         return self._buttons.get(response_id)
 

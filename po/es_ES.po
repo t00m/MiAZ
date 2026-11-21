@@ -8728,3 +8728,35 @@ msgstr "carpeta"
 #: MiAZ/frontend/desktop/widgets/mainwindow.py
 msgid "Show or hide the sidebar"
 msgstr "Mostrar u ocultar la barra lateral"
+
+#: MiAZ/frontend/desktop/services/notes.py
+msgid "{count} note"
+msgid_plural "{count} notes"
+msgstr[0] "{count} nota"
+msgstr[1] "{count} notas"
+
+#: data/resources/plugins/MiAZPeriodicity/periodicity.py
+msgid "Set periodicity of {count} document"
+msgid_plural "Set periodicity of {count} documents"
+msgstr[0] "Fijar la periodicidad de {count} documento"
+msgstr[1] "Fijar la periodicidad de {count} documentos"
+
+#: data/resources/plugins/MiAZPeriodicity/periodicity.py
+msgid "Set"
+msgstr "Fijar"
+
+#: data/resources/plugins/MiAZOCR/ocr.py
+msgid "Extract text from {count} document"
+msgid_plural "Extract text from {count} documents"
+msgstr[0] "Extraer el texto de {count} documento"
+msgstr[1] "Extraer el texto de {count} documentos"
+
+#: data/resources/plugins/MiAZOCR/ocr.py
+msgid "Extract"
+msgstr "Extraer"
+
+#: data/resources/plugins/MiAZOikos/miazoikos.py
+msgid "Set income or expense of {count} document"
+msgid_plural "Set income or expense of {count} documents"
+msgstr[0] "Fijar ingreso o gasto de {count} documento"
+msgstr[1] "Fijar ingreso o gasto de {count} documentos"

@@ -97,3 +97,19 @@ def test_refreshing_the_notes_filter_does_not_rescan_the_repository(clean_view):
         assert scans == [], 'refreshing the notes filter re-read the repository'
     finally:
         workspace._parse_files_worker = original
+
+
+def test_notes_show_as_a_badge_after_the_concept_not_as_a_column(clean_view):
+    """A Notes column first in the table was empty for most rows."""
+    notes = clean_view.service('notes')
+    view = clean_view.widget('workspace-view')
+    titles = [view.cv.get_columns().get_item(i).get_title()
+              for i in range(view.cv.get_columns().get_n_items())]
+    assert 'Notes' not in titles, titles
+    document = clean_view.displayed()[0]
+    notes._note_counts[document] = 2
+    try:
+        assert notes._note_badge_text(document) == '2 notes'
+    finally:
+        notes._note_counts.pop(document, None)
+    assert notes._note_badge_text('no-such-document') == ''

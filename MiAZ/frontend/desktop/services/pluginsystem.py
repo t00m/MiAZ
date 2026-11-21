@@ -1066,14 +1066,14 @@ class MiAZPlugin(GObject.GObject):
         return True
 
     def add_sidebar_dropdown(self, dropdown, widget_key: str = None,
-                             width: int = 190, with_icon: bool = True,
+                             width: int = 190, with_icon: bool = False,
                              title: str = None):
         """Put a filter dropdown in the sidebar, wired the way the others are.
 
         One call replaces four steps that each needed undoing: join the shared
         size group so every dropdown lines up, join the 'plugin-dropdowns' list
         the workspace filter pass reads, register under `widget_key`, and append
-        to the plugin section behind the plugin's icon.
+        to the plugin section.
 
         `widget_key` defaults to 'plugin-<Name>-dropdown', which is where the
         rest of the app looks for a plugin's filter dropdown.
@@ -1081,6 +1081,10 @@ class MiAZPlugin(GObject.GObject):
         `title` names the filter on the chip the workspace shows above the
         documents while it is not on its first entry; it defaults to the
         plugin's description.
+
+        No icon by default: the built-in filters have none, and an icon beside
+        the dropdown pushed it out of line with them. The first entry ("Any
+        project") says what the filter is. `with_icon=True` puts it back.
         """
         if not self.is_active():
             return False

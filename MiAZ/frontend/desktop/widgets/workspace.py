@@ -1308,6 +1308,10 @@ class MiAZWorkspace(Gtk.Box):
             # versions and as an inset shadow on others, so both go.
             " actionbar.miaz-selection-bar > revealer > box {"
             " border-top: none; box-shadow: none; }"
+            # "2 notes" after a concept: a small pill in the accent colour.
+            " .miaz-note-badge { font-size: 0.8em; font-weight: 600;"
+            " padding: 1px 8px; border-radius: 999px;"
+            " background-color: alpha(@accent_bg_color, 0.15); color: @accent_color; }"
         )
         provider = Gtk.CssProvider()
         provider.load_from_data(css.encode('utf-8'))

@@ -807,6 +807,7 @@ class MiAZProjectMgt(MiAZExtension):
                            count).format(count=count),
             body=_('Other projects of these documents are kept.'),
             widget=dropdown)
+        dialog.set_response_label('apply', _('Add'))
         dialog.connect('response', self._on_set_property_response, dropdown)
         self.plugin.register_widget('projects-assign-dialog', dialog)
         self.plugin.register_widget('projects-assign-dropdown', dropdown)

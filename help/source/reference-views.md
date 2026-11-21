@@ -31,7 +31,7 @@ Plugins can add more views, for example **Income and expenses** and
   hides or shows columns. MiAZ remembers the choice, for every repository.
 - <kbd>F11</kbd>, or **Fullscreen** in the main menu, fills the screen with
   MiAZ; press it again to leave.
-- **Notes** column: how many notes a document has.
+- A badge after the concept, such as **2 notes**: how many notes a document has.
 - **Copy** column: appears after a duplicate check finds documents with the
   same content.
 

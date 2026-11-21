@@ -100,3 +100,14 @@ def test_messages_stay_alerts_and_are_not_tinted(miaz):
     assert dialog.get_response_appearance('close') == Adw.ResponseAppearance.DEFAULT
     dialog.close()
     miaz.pump(0.3)
+
+
+def test_the_action_button_can_say_what_it_does(miaz):
+    srvdlg = miaz.service('dialogs')
+    dialog = srvdlg.show_action(title='Form', widget=Gtk.Label(label='x'))
+    dialog.set_response_label('apply', 'Export')
+    dialog.present(miaz.widget('window'))
+    miaz.pump(0.3)
+    assert by_label(dialog, 'Export') is not None
+    dialog.close()
+    miaz.pump(0.3)

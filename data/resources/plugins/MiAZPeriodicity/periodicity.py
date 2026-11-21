@@ -353,7 +353,13 @@ class MiAZPeriodicityPlugin(MiAZExtension):
         if len(selected_items) > 0:
             dropdown = self.factory.create_dropdown_generic(item_type=item_type, ellipsize=True, enable_search=True)
             self.actions.dropdown_populate(self.config, dropdown, item_type, False, False)
-            dialog = self.srvdlg.show_action(title=_('Manage {i_confname}').format(i_confname=i_confname), widget=dropdown)
+            # The title says what the menu said, with the count; the button
+            # says the verb.
+            title = ngettext('Set periodicity of {count} document',
+                             'Set periodicity of {count} documents',
+                             len(selected_items)).format(count=len(selected_items))
+            dialog = self.srvdlg.show_action(title=title, widget=dropdown)
+            dialog.set_response_label('apply', _('Set'))
             dialog.connect('response', self._on_set_property_response, dropdown)
             dialog.present(parent)
         else:
