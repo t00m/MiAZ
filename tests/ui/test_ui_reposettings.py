@@ -491,12 +491,50 @@ def find_button_label(widget):
     return None
 
 
-def test_the_plugins_tab_has_no_configure_button(repo_settings, clean_view):
-    """The Plugins tab enables and disables plugins. Configuring them is the
-    Settings tab's job, and two buttons for one thing is how they drifted
-    apart in the first place."""
-    plugins_view = clean_view.widget('configview-Plugin')
-    assert not hasattr(plugins_view, 'btnConfig'), 'the config button is still there'
+def test_the_plugin_list_says_what_each_plugin_does(repo_settings, clean_view):
+    """One row per plugin with its description, grouped by category, and a
+    switch that matches what the repository has enabled. It replaced two
+    lists of code names with arrows between them."""
+    plugin_list = clean_view.widget('repository-settings-plugin-list')
+    assert plugin_list is not None
+    config = clean_view.app.get_config('Plugin')
+    index = plugin_list.toggle.plugin_index()
+    assert index, 'no plugins in the index'
+    for name in index:
+        switch = plugin_list.get_switch(name)
+        assert switch is not None, name
+        assert switch.get_active() == config.exists_used(name), name
+    titles = [row.get_title() for row, _info, _group in plugin_list._rows]
+    assert 'Export to CSV' in titles, titles
+
+
+def test_a_plugin_switch_turns_it_on_and_off(repo_settings, clean_view):
+    plugin_list = clean_view.widget('repository-settings-plugin-list')
+    config = clean_view.app.get_config('Plugin')
+    name = 'MiAZExport2CSV'
+    started = config.exists_used(name)
+    try:
+        plugin_list.get_switch(name).set_active(not started)
+        clean_view.pump(0.5)
+        assert config.exists_used(name) is (not started)
+        # The rows were rebuilt, and the new switch tells the truth.
+        assert plugin_list.get_switch(name).get_active() is (not started)
+    finally:
+        plugin_list.get_switch(name).set_active(started)
+        clean_view.pump(0.5)
+    assert config.exists_used(name) is started
+
+
+def test_searching_the_plugin_list_hides_what_does_not_match(repo_settings, clean_view):
+    plugin_list = clean_view.widget('repository-settings-plugin-list')
+    plugin_list.search.set_text('csv')
+    clean_view.pump(0.4)
+    try:
+        visible = [info['Name'] for row, info, _g in plugin_list._rows if row.get_visible()]
+        assert visible == ['MiAZExport2CSV'], visible
+    finally:
+        plugin_list.search.set_text('')
+        clean_view.pump(0.4)
 
 
 def test_a_plugin_with_only_show_settings_still_gets_a_row(repo_settings, clean_view):

@@ -112,3 +112,5 @@ data/resources/plugins/MiAZPeriodicity/periodicity.py
 data/resources/plugins/MiAZProjectMgt/projmgt.py
 data/resources/plugins/MiAZRelated/relateddocs.py
 data/resources/plugins/MiAZWSFont/wsfont.py
+MiAZ/frontend/desktop/widgets/pluginlist.py
+MiAZ/frontend/desktop/widgets/settingsnav.py

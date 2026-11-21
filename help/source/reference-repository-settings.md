@@ -47,9 +47,21 @@ that is not enabled waits for review.
 
 ## Turn plugins on and off {#plugins}
 
-The first page under **Plugins**. The same two lists as a vocabulary: **Available** holds every installed
-plugin, **Enabled** the ones this repository uses. **Enable** and **Disable**
-move a plugin between them. A plugin is enabled for this repository only.
+The first page under **Plugins** lists every installed plugin, grouped by
+category (Documents, Repository, Interface, Help). Each row says what the
+plugin does, its kind and its name, and has:
+
+| Control | Does |
+|---|---|
+| Switch | turns the plugin on or off for this repository only |
+| **Settings** | opens its settings page, when it is on and has settings |
+| Help button | opens its help page |
+
+Type in the search box to find a plugin by what it does, its kind or its name.
+**Install from ZIP…** adds a plugin from a ZIP file.
+
+Turning on a plugin that needs others offers to turn those on too. A plugin
+that another enabled plugin needs cannot be turned off until that one is.
 
 ## Plugin settings {#settings}
 

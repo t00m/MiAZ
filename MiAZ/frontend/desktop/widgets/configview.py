@@ -534,6 +534,215 @@ class MiAZPurposes(MiAZConfigView):
         self._add_columnview_used(self.viewSl)
         self._add_config_menubutton(self.config.config_for)
 
+class MiAZPluginToggle:
+    """Turn a plugin on or off for the repository, with every rule that applies.
+
+    Shared by the list in Repository settings and the older two-list view, so
+    the rules live once: a plugin needed by another enabled one cannot be
+    turned off, turning one on first offers to turn on what it needs, and a
+    plugin that refuses to activate is not recorded as enabled.
+
+    `parent` is a callable returning the widget dialogs are shown over.
+    `on_changed` runs after anything was turned on or off.
+    """
+
+    def __init__(self, app, parent, on_changed=None):
+        self.app = app
+        self.config = app.get_config('Plugin')
+        self.srvdlg = app.get_service('dialogs')
+        self.log = MiAZLog('MiAZ.PluginToggle')
+        self._parent = parent
+        self._on_changed = on_changed
+
+    def plugin_index(self):
+        """The runtime plugin index keyed by plugin Name."""
+        ENV = self.app.get_env()
+        util = self.app.get_service('util')
+        try:
+            return util.json_load(ENV['APP']['PLUGINS']['INDEX'])
+        except Exception:
+            return {}
+
+    def is_enabled(self, plugin_id) -> bool:
+        return self.config.exists_used(plugin_id)
+
+    def _changed(self):
+        if self._on_changed is not None:
+            self._on_changed()
+
+    def enable_single(self, plugin_id, all_plugins):
+        """Load and record a single plugin as enabled. Returns True on success."""
+        plugin_manager = self.app.get_service('plugin-system')
+        plugin_info = all_plugins.get(plugin_id)
+        if plugin_info is None:
+            self.log.error(f"Plugin '{plugin_id}' not found in plugin index")
+            return False
+        if self.config.exists_used(plugin_id):
+            return True
+        plugin_module = plugin_info['Module']
+        plugin = plugin_manager.get_plugin_info(plugin_module)
+        if plugin is None:
+            # On disk and in the index, but the engine has not seen it. The
+            # import path rescans now, so this is a plugin dropped into the
+            # directory by hand while MiAZ was running.
+            self.log.error(f"Plugin '{plugin_id}' could not be resolved by the engine")
+            self.srvdlg.show_error(
+                title=_('Cannot enable plugin'),
+                body=_('<b>{plugin}</b> is on disk but the plugin engine has '
+                       'not seen it. Restart MiAZ and try again.').format(
+                           plugin=plugin_id),
+                parent=self._parent())
+            return False
+        if not plugin_manager.is_plugin_loaded(plugin):
+            if not plugin_manager.load_plugin(plugin):
+                # Activation was refused (e.g. a plugin whose required external
+                # tools are missing vetoed its do_activate). The plugin is
+                # responsible for telling the user why; do not persist it as
+                # enabled.
+                self.log.warning(f"Plugin '{plugin_id}' was not enabled (activation refused)")
+                return False
+        enabled = self.config.load_used()
+        enabled[plugin_id] = plugin_info.get('Name', plugin_id)
+        self.config.save_used(enabled)
+        self.log.debug(f"Plugin '{plugin_id}' enabled")
+        return True
+
+    def enable(self, plugin_id):
+        """Turn a plugin on, asking first to turn on what it needs."""
+        if self.config.exists_used(plugin_id):
+            self.log.warning(f"Plugin '{plugin_id}' is already enabled. Nothing to do")
+            self._changed()
+            return
+        all_plugins = self.plugin_index()
+        if plugin_id not in all_plugins:
+            self.log.error(f"Plugin '{plugin_id}' not found in plugin index")
+            self._changed()
+            return
+        to_enable, missing = resolve_required_chain(
+            plugin_id, all_plugins, self.config.exists_used)
+        if missing:
+            title = _('Missing plugin dependencies')
+            body = _("Plugin <b>{plugin}</b> requires the following plugin(s) "
+                     "which are not installed:\n\n{deps}").format(
+                         plugin=plugin_id, deps='\n'.join(missing))
+            self.srvdlg.show_error(title=title, body=body, parent=self._parent())
+            self._changed()
+            return
+        if to_enable:
+            title = _('Enable required plugins')
+            body = _("Plugin <b>{plugin}</b> requires the following plugin(s) "
+                     "which are not enabled:\n\n{deps}\n\nEnable them now?").format(
+                         plugin=plugin_id, deps='\n'.join(to_enable))
+            dialog = self.srvdlg.show_confirmation(title=title, body=body,
+                                                   confirm_label=_('Enable'),
+                                                   confirm_id='enable')
+            data = (plugin_id, to_enable, all_plugins)
+            dialog.connect('response', self._on_enable_dependencies_response, data)
+            dialog.present(self._parent())
+            return
+        self.enable_single(plugin_id, all_plugins)
+        self._changed()
+
+    def _on_enable_dependencies_response(self, dialog, response, data):
+        if response == 'enable':
+            plugin_id, to_enable, all_plugins = data
+            for dep_id in to_enable:
+                self.enable_single(dep_id, all_plugins)
+            self.enable_single(plugin_id, all_plugins)
+        self._changed()
+
+    def disable(self, plugin_id):
+        """Turn a plugin off, unless another enabled plugin needs it."""
+        plugin_manager = self.app.get_service('plugin-system')
+        all_plugins = self.plugin_index()
+        plugin_info = all_plugins.get(plugin_id)
+        if plugin_info is None:
+            self._changed()
+            return
+        # Warn and block: refuse to disable a plugin other enabled plugins need
+        dependents = find_dependents(plugin_id, all_plugins, self.config.load_used())
+        if dependents:
+            title = _('Cannot disable plugin')
+            body = _("Plugin <b>{plugin}</b> is required by the following enabled "
+                     "plugin(s):\n\n{deps}\n\nDisable them first.").format(
+                         plugin=plugin_id, deps='\n'.join(dependents))
+            self.srvdlg.show_error(title=title, body=body, parent=self._parent())
+            self._changed()
+            return
+        plugin = plugin_manager.get_plugin_info(plugin_info['Module'])
+        if plugin is not None and plugin_manager.is_plugin_loaded(plugin):
+            plugin_manager.unload_plugin(plugin)
+        self.config.remove_used(plugin_id)
+        self.log.debug(f"Plugin '{plugin_id}' disabled")
+        self._changed()
+
+    def install_from_zip(self, parent=None):
+        """Ask for a plugin ZIP file and install it."""
+        factory = self.app.get_service('factory')
+        factory.create_filechooser_for_plugins(self._on_zip_chosen,
+                                               parent=parent or self._parent())
+
+    def _on_zip_chosen(self, dialog, result):
+        try:
+            filepath = dialog.open_finish(result)
+        except GLib.Error as error:
+            self.log.debug(f"No plugin archive chosen: {error.message}")
+            return
+        self.install_zip(filepath.get_path())
+
+    def install_zip(self, plugin_file):
+        """Check a plugin archive, unpack it and make the engine see it.
+
+        Returns the plugin Name, or None when it could not be installed (the
+        user is told why).
+        """
+        try:
+            ENV = self.app.get_env()
+            util = self.app.get_service('util')
+            pluginsystem = self.app.get_service('plugin-system')
+
+            # Read the listing and check it before anything lands on disk.
+            with zipfile.ZipFile(plugin_file) as archive:
+                names = archive.namelist()
+                problem = validate_plugin_archive(archive)
+            if problem is not None:
+                raise ValueError(
+                    _('not a plugin archive: {problem}').format(problem=problem))
+
+            # Through util.unzip, not extractall: that is where the "stay
+            # inside the target directory" check lives.
+            util.unzip(plugin_file, ENV['LPATH']['PLUGINS'])
+
+            # create_plugin_index reads the filesystem directly and emits
+            # nothing, so it runs first. rescan_plugins emits
+            # plugins-updated to synchronous handlers, which must see the
+            # index and the available list already written, not the engine
+            # telling them about a plugin the index does not know about yet.
+            pluginsystem.create_plugin_index()
+            pluginsystem.rescan_plugins()
+
+            plugin_dirname = plugin_archive_root(names)
+            plugin_path = glob.glob(os.path.join(ENV['LPATH']['PLUGINS'],
+                                                 plugin_dirname, '*.plugin'))[0]
+            plugin_info = pluginsystem.get_plugin_attributes(plugin_path)
+            plugin_name = plugin_info['Name']
+            plugin_version = pluginsystem_version(plugin_info,
+                                                  ENV['APP']['VERSION'])
+            self.srvdlg.show_toast(
+                _('Plugin {plugin_name} v{plugin_version} imported successfully').format(
+                    plugin_name=plugin_name, plugin_version=plugin_version))
+            self._changed()
+            return plugin_name
+        except Exception as error:
+            body1 = _('<b>Action not possible</b>')
+            body2 = _('Error: {error}').format(
+                error=GLib.markup_escape_text(str(error)))
+            self.srvdlg.show_error(title=_('Plugins'), body=body1 + '\n' + body2,
+                                   parent=self._parent())
+            self.log.error(f"Error import plugin: {error}")
+            return None
+
+
 class MiAZPlugins(MiAZConfigView):
     """Manage plugins from Repo Settings."""
     __gtype_name__ = 'MiAZPlugins'
@@ -739,51 +948,14 @@ class MiAZPlugins(MiAZConfigView):
         factory.create_filechooser_for_plugins(self._on_item_available_add_response, parent=self)
 
     def _on_item_available_add_response(self, dialog, result):
-        title = self.dialog_title
         try:
-            ENV = self.app.get_env()
-            util = self.app.get_service('util')
-            pluginsystem = self.app.get_service('plugin-system')
             filepath = dialog.open_finish(result)
-            plugin_file = filepath.get_path()
-
-            # Read the listing and check it before anything lands on disk.
-            with zipfile.ZipFile(plugin_file) as archive:
-                names = archive.namelist()
-                problem = validate_plugin_archive(archive)
-            if problem is not None:
-                raise ValueError(
-                    _('not a plugin archive: {problem}').format(problem=problem))
-
-            # Through util.unzip, not extractall: that is where the "stay
-            # inside the target directory" check lives.
-            util.unzip(plugin_file, ENV['LPATH']['PLUGINS'])
-
-            # create_plugin_index reads the filesystem directly and emits
-            # nothing, so it runs first. rescan_plugins emits
-            # plugins-updated to synchronous handlers, which must see the
-            # index and the available list already written, not the engine
-            # telling them about a plugin the index does not know about yet.
-            pluginsystem.create_plugin_index()
-            pluginsystem.rescan_plugins()
-
+        except GLib.Error as error:
+            self.log.debug(f"No plugin archive chosen: {error.message}")
+            return
+        if self._toggle().install_zip(filepath.get_path()) is not None:
             self.searchentry.set_text('')
             self.searchentry.activate()
-            plugin_dirname = plugin_archive_root(names)
-            plugin_path = glob.glob(os.path.join(ENV['LPATH']['PLUGINS'],
-                                                 plugin_dirname, '*.plugin'))[0]
-            plugin_info = pluginsystem.get_plugin_attributes(plugin_path)
-            plugin_name = plugin_info['Name']
-            plugin_version = pluginsystem_version(plugin_info,
-                                                  ENV['APP']['VERSION'])
-            body2 = _('Plugin {plugin_name} v{plugin_version} imported successfully').format(plugin_name=plugin_name, plugin_version=plugin_version)
-            self.srvdlg.show_toast(body2)
-        except Exception as error:
-            body1 = _('<b>Action not possible</b>')
-            body2 = _('Error: {error}').format(error=error)
-            body = body1 + '\n' + body2
-            self.srvdlg.show_error(title=title, body=body, parent=self)
-            self.log.error(f"Error import plugin: {error}")
 
     def _on_item_available_remove(self, *args):
         util = self.app.get_service('util')
@@ -848,133 +1020,29 @@ class MiAZPlugins(MiAZConfigView):
         self.viewSl = MiAZColumnViewPlugin(self.app)
         self._add_columnview_used(self.viewSl)
 
+    def _toggle(self):
+        if getattr(self, '_plugin_toggle', None) is None:
+            self._plugin_toggle = MiAZPluginToggle(
+                self.app, lambda: self, on_changed=self.update_views)
+        return self._plugin_toggle
+
     def _load_plugin_index(self):
         """Return the runtime plugin index keyed by plugin Name."""
-        ENV = self.app.get_env()
-        util = self.app.get_service('util')
-        try:
-            return util.json_load(ENV['APP']['PLUGINS']['INDEX'])
-        except Exception:
-            return {}
+        return self._toggle().plugin_index()
 
     def _enable_single(self, plugin_id, all_plugins):
         """Load and record a single plugin as enabled. Returns True on success."""
-        plugin_manager = self.app.get_service('plugin-system')
-        plugin_info = all_plugins.get(plugin_id)
-        if plugin_info is None:
-            self.log.error(f"Plugin '{plugin_id}' not found in plugin index")
-            return False
-        if self.config.exists_used(plugin_id):
-            return True
-        plugin_module = plugin_info['Module']
-        plugin = plugin_manager.get_plugin_info(plugin_module)
-        if plugin is None:
-            # On disk and in the index, but the engine has not seen it. The
-            # import path rescans now, so this is a plugin dropped into the
-            # directory by hand while MiAZ was running.
-            self.log.error(f"Plugin '{plugin_id}' could not be resolved by the engine")
-            self.srvdlg.show_error(
-                title=_('Cannot enable plugin'),
-                body=_('<b>{plugin}</b> is on disk but the plugin engine has '
-                       'not seen it. Restart MiAZ and try again.').format(
-                           plugin=plugin_id),
-                parent=self)
-            return False
-        if not plugin_manager.is_plugin_loaded(plugin):
-            if not plugin_manager.load_plugin(plugin):
-                # Activation was refused (e.g. a plugin whose required external
-                # tools are missing vetoed its do_activate). The plugin is
-                # responsible for telling the user why; do not persist it as
-                # enabled.
-                self.log.warning(f"Plugin '{plugin_id}' was not enabled (activation refused)")
-                return False
-        enabled = self.config.load_used()
-        enabled[plugin_id] = plugin_info.get('Name', plugin_id)
-        self.config.save_used(enabled)
-        self.log.debug(f"Plugin '{plugin_id}' enabled")
-        return True
+        return self._toggle().enable_single(plugin_id, all_plugins)
 
     def _on_item_used_remove(self, *args):
         selected_plugin = self.viewSl.get_selected()
-        if selected_plugin is None:
-            return
-
-        plugin_manager = self.app.get_service('plugin-system')
-        all_plugins = self._load_plugin_index()
-        plugin_info = all_plugins.get(selected_plugin.id)
-        if plugin_info is None:
-            return
-
-        # Warn and block: refuse to disable a plugin other enabled plugins need
-        dependents = find_dependents(selected_plugin.id, all_plugins,
-                                     self.config.load_used())
-        if dependents:
-            title = _('Cannot disable plugin')
-            body = _("Plugin <b>{plugin}</b> is required by the following enabled "
-                     "plugin(s):\n\n{deps}\n\nDisable them first.").format(
-                         plugin=selected_plugin.id, deps='\n'.join(dependents))
-            self.srvdlg.show_error(title=title, body=body, parent=self)
-            return
-
-        plugin_module = plugin_info['Module']
-        plugin = plugin_manager.get_plugin_info(plugin_module)
-        if plugin is not None and plugin_manager.is_plugin_loaded(plugin):
-            plugin_manager.unload_plugin(plugin)
-        self.config.remove_used(selected_plugin.id)
-        self.log.debug(f"Plugin '{selected_plugin.id}' disabled")
-        self.update_views()
+        if selected_plugin is not None:
+            self._toggle().disable(selected_plugin.id)
 
     def _on_item_used_add(self, *args):
         selected_plugin = self.viewAv.get_selected()
-        if selected_plugin is None:
-            return
-
-        if self.config.exists_used(selected_plugin.id):
-            self.log.warning(f"Plugin '{selected_plugin.id}' is already enabled. Nothing to do")
-            self.update_views()
-            return
-
-        all_plugins = self._load_plugin_index()
-        plugin_info = all_plugins.get(selected_plugin.id)
-        if plugin_info is None:
-            self.log.error(f"Plugin '{selected_plugin.id}' not found in plugin index")
-            return
-
-        to_enable, missing = resolve_required_chain(
-            selected_plugin.id, all_plugins, self.config.exists_used)
-
-        if missing:
-            title = _('Missing plugin dependencies')
-            body = _("Plugin <b>{plugin}</b> requires the following plugin(s) "
-                     "which are not installed:\n\n{deps}").format(
-                         plugin=selected_plugin.id, deps='\n'.join(missing))
-            self.srvdlg.show_error(title=title, body=body, parent=self)
-            return
-
-        if to_enable:
-            title = _('Enable required plugins')
-            body = _("Plugin <b>{plugin}</b> requires the following plugin(s) "
-                     "which are not enabled:\n\n{deps}\n\nEnable them now?").format(
-                         plugin=selected_plugin.id, deps='\n'.join(to_enable))
-            dialog = self.srvdlg.show_confirmation(title=title, body=body,
-                                                   confirm_label=_('Enable'),
-                                                   confirm_id='enable')
-            data = (selected_plugin.id, to_enable, all_plugins)
-            dialog.connect('response', self._on_enable_dependencies_response, data)
-            dialog.present(self)
-            return
-
-        self._enable_single(selected_plugin.id, all_plugins)
-        self.update_views()
-
-    def _on_enable_dependencies_response(self, dialog, response, data):
-        if response != 'enable':
-            return
-        plugin_id, to_enable, all_plugins = data
-        for dep_id in to_enable:
-            self._enable_single(dep_id, all_plugins)
-        self._enable_single(plugin_id, all_plugins)
-        self.update_views()
+        if selected_plugin is not None:
+            self._toggle().enable(selected_plugin.id)
 
     def _show_plugin_info(self, *args):
         util = self.app.get_service('util')

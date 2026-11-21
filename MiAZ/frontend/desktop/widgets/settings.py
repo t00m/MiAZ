@@ -12,7 +12,7 @@ from gi.repository import GObject
 
 from MiAZ.backend.log import MiAZLog
 from MiAZ.backend.config import MiAZConfigRepositories
-from MiAZ.backend.models import Repository, Plugin
+from MiAZ.backend.models import Repository
 from MiAZ.backend.models import Country, Group, Purpose, SentBy, SentTo
 from MiAZ.frontend.desktop.widgets.configview import MiAZGroups
 from MiAZ.frontend.desktop.widgets.configview import MiAZPurposes
@@ -25,6 +25,7 @@ from MiAZ.frontend.desktop.widgets.window import MiAZCustomWindow
 from MiAZ.frontend.desktop.widgets.dr import MiAZDRPage
 from MiAZ.frontend.desktop.widgets.reposettingspage import MiAZRepoSettingsPage, REPOSITORY_PAGE
 from MiAZ.frontend.desktop.widgets.settingsnav import MiAZSettingsNavigator
+from MiAZ.frontend.desktop.widgets.pluginlist import MiAZPluginList
 from MiAZ.frontend.desktop.widgets.metadatapage import MiAZMetadataPage
 
 Configview = {}
@@ -435,7 +436,11 @@ class MiAZRepoSettings(MiAZCustomWindow):
         # Sections in the order of the old tabs, so set_current_page(n) means
         # what it meant: 0 vocabulary, 1 plugins on and off, 2 settings.
         nav.add_section('metadata', metadata, pages=metadata)
-        nav.add_section('plugins', create_selector(Plugin))
+        # One row per plugin, with a switch, instead of two lists of code
+        # names with arrows between them.
+        plugin_list = self.app.add_widget('repository-settings-plugin-list',
+                                          MiAZPluginList(self.app))
+        nav.add_section('plugins', plugin_list)
         nav.add_section('settings', settings_page, pages=settings_page)
 
         def layout():
@@ -473,7 +478,7 @@ class MiAZRepoSettings(MiAZCustomWindow):
     def update(self, *args):
         self._set_header_title()
 
-        for item_type in [Country, Group, Purpose, SentBy, SentTo, Plugin]:
+        for item_type in [Country, Group, Purpose, SentBy, SentTo]:
             i_title = item_type.__title__
             widget_title = f"configview-{i_title}"
             configview = self.app.get_widget(widget_title)
