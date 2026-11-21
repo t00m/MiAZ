@@ -451,6 +451,11 @@ class MiAZMainWindow(Gtk.Box):
             menu.append_item(factory.create_menuitem(
                 'narrow-document-delete', _('Delete documents'),
                 lambda *_a: actions.document_delete()))
+        # Everything the right-click menu offers, plugins and notes included.
+        # Read the current model: plugin changes replace it.
+        more = self.app.get_widget('workspace-menu-selection')
+        if selected >= 1 and more is not None:
+            menu.append_submenu(_('More'), more)
         return menu
 
     def _on_toggle_preview(self, button, *args):

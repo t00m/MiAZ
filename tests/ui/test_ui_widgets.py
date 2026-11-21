@@ -388,7 +388,11 @@ def test_narrow_collapses_the_headerbar(clean_view):
         actions = clean_view.widget('headerbar-button-actions')
         assert actions.get_visible() is True
         # Preview and Copy names joined the menu when they left the bar.
-        assert actions.get_menu_model().get_n_items() == 5
+        assert actions.get_menu_model().get_n_items() == 6
+        model = actions.get_menu_model()
+        labels = [model.get_item_attribute_value(i, 'label', None).get_string()
+                  for i in range(model.get_n_items())]
+        assert 'More' in labels
     finally:
         mainwindow.set_property('narrow', False)
         clean_view.pump(0.3)
