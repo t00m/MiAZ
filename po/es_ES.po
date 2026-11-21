@@ -8805,4 +8805,4 @@ msgstr "Vocabulario"
 
 #: MiAZ/frontend/desktop/widgets/settings.py
 msgid "Turn plugins on and off"
-msgstr "Activar y desactivar complementos"
+msgstr "Activar y desactivar plug-ins"
