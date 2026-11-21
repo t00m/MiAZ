@@ -387,7 +387,8 @@ def test_narrow_collapses_the_headerbar(clean_view):
         assert _visible_widget(clean_view, 'headerbar-button-delete') is True
         actions = clean_view.widget('headerbar-button-actions')
         assert actions.get_visible() is True
-        assert actions.get_menu_model().get_n_items() == 3
+        # Preview and Copy names joined the menu when they left the bar.
+        assert actions.get_menu_model().get_n_items() == 5
     finally:
         mainwindow.set_property('narrow', False)
         clean_view.pump(0.3)
@@ -395,6 +396,57 @@ def test_narrow_collapses_the_headerbar(clean_view):
     assert _visible_widget(clean_view, 'headerbar-button-actions') is False
     assert headerbar.get_title_widget() is not None
     assert headerbar.get_show_end_title_buttons() is True
+
+
+def test_nothing_in_the_bottom_bar_or_the_sheet_overflows_at_360(clean_view):
+    """At phone width the selection bar and the preview header fit 360px.
+
+    The bar kept Preview, Copy names, More and Clear, so Move to Trash was cut
+    off, and the preview header kept both zoom buttons beside Open and Close.
+    """
+    mainwindow = clean_view.widget('mainwindow')
+    clean_view.select_documents('20260612-ES-FIN-BANKX-INV-mortgage-JOHNDOE.pdf',
+                                '20260505-ES-HOU-ACME-INV-electricity-JOHNDOE.pdf')
+    sheet = clean_view.widget('workspace-preview-sheet')
+    preview = clean_view.widget('workspace-preview')
+    mainwindow.set_property('narrow', True)
+    sheet.set_open(True)
+    clean_view.pump(0.5)
+    try:
+        bar = clean_view.widget('workspace-selection-bar')
+        boxes = [clean_view.widget(n) for n in (
+            'workspace-selection-start', 'workspace-selection-center',
+            'workspace-selection-end')]
+        total = sum(b.measure(Gtk.Orientation.HORIZONTAL, -1)[0] for b in boxes)
+        assert total <= 360, f'bar boxes ask for {total}px'
+        assert bar.measure(Gtk.Orientation.HORIZONTAL, -1)[0] <= 360
+        header = preview.header
+        assert header.measure(Gtk.Orientation.HORIZONTAL, -1)[0] <= 360
+        assert _visible_widget(clean_view, 'headerbar-button-delete') is True
+        assert not preview.box_zoom.get_visible()
+        assert preview.menu_zoom.get_visible()
+    finally:
+        sheet.set_open(False)
+        mainwindow.set_property('narrow', False)
+        clean_view.pump(0.3)
+    assert preview.box_zoom.get_visible()
+    assert not preview.menu_zoom.get_visible()
+
+
+def test_the_switcher_bar_stays_hidden_while_it_has_no_stack(clean_view):
+    """A switcher bar with no stack would reveal an empty strip."""
+    mainwindow = clean_view.widget('mainwindow')
+    bar = clean_view.widget('window-view-switcher-bar')
+    stack = bar.get_stack()
+    try:
+        bar.set_stack(None)
+        mainwindow.set_property('narrow', True)
+        clean_view.pump(0.3)
+        assert not bar.get_reveal()
+    finally:
+        bar.set_stack(stack)
+        mainwindow.set_property('narrow', False)
+        clean_view.pump(0.3)
 
 
 def test_narrow_keeps_the_sidebar_and_the_pages_reachable(clean_view):

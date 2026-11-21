@@ -10,6 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **The bottom bar and the preview header fit a phone.** At 360 px the bar under the documents asked for more than the window, so "Move to Trash" was cut off, and the preview sheet lost its zoom buttons. Narrow, the bar keeps Add, the count and Move to Trash; Preview and Copy names join the actions menu, and Clear, More and the plugin buttons are left to the right-click menu. The preview header folds the two zoom buttons into one menu button. The page switcher bar is no longer revealed on the first-run welcome page, where it had no stack and showed an empty strip.
+
 - **A narrow window keeps the sidebar and the pages within reach.** At phone width the Documents, Browser and Notes switcher left the header bar and nothing replaced it, and the sidebar could only be opened with a keyboard when the sidebar toggle setting was off. A narrow window now always shows the sidebar toggle and carries the page switcher in a bar at the bottom; wide, the toggle follows the setting again.
 
 - **One wording for an unknown date, and three stale texts corrected.** A document with the placeholder date 99991231 read "31/12/9999" in the Grid view and "No date" in the Timeline and Conversations; all three now say "Unknown date", like the index. The empty page's Review button uses the toolbar's "N to review" wording. The sidebar toggle setting names Escape (not only F9) as the other way to show or hide the sidebar, and MiAZOikos points to Vocabulary > Currencies.

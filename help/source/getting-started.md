@@ -46,7 +46,10 @@ dialog shows the new name as you go. Press **Rename** when it is right.
 
 The bar under the list holds every action on documents. **Add** is always
 there. When documents are selected, it also offers **Open**, **Preview**,
-**Rename…**, **Copy names**, **More** and **Move to Trash**.
+**Rename…**, **Copy names**, **More** and **Move to Trash**. In a narrow
+window, such as a phone, the bar keeps **Add**, the count and **Move to
+Trash**, and the other actions move into one menu button. The preview's zoom
+buttons also become one menu there.
 
 !!! tip
     Reuse the same Concept for documents that belong together, such as every

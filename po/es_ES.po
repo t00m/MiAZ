@@ -8839,3 +8839,6 @@ msgstr ""
 #: data/resources/plugins/MiAZOikos/miazoikos.py:337
 msgid "Enable more currencies in Vocabulary > Currencies"
 msgstr "Habilite más monedas en Vocabulario > Monedas"
+
+msgid "Zoom"
+msgstr "Zoom"

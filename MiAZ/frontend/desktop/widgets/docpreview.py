@@ -7,6 +7,7 @@ import os
 from gettext import gettext as _
 
 from gi.repository import Adw
+from gi.repository import Gio
 from gi.repository import GObject
 from gi.repository import Gtk
 from gi.repository import Pango
@@ -52,6 +53,7 @@ class MiAZDocPreview(Gtk.Box):
         # The concept names the document, so it leads and the date follows it.
         # The filename is what the document is filed as, not what it is.
         header = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+        self.header = header
         header.set_margin_top(6)
         header.set_margin_start(12)
         header.set_margin_end(12)
@@ -129,6 +131,26 @@ class MiAZDocPreview(Gtk.Box):
         box.append(self.button_zoom_out)
         box.append(self.button_zoom_in)
         outer.append(box)
+        self.box_zoom = box
+        # A phone has no room for two zoom buttons beside Open and Close: the
+        # same two actions then sit behind one menu button.
+        self.menu_zoom = Gtk.MenuButton(icon_name='zoom-in-symbolic')
+        self.menu_zoom.set_tooltip_text(_('Zoom'))
+        self.menu_zoom.add_css_class('flat')
+        self.menu_zoom.set_visible(False)
+        zoom_menu = Gio.Menu.new()
+        zoom_menu.append(_('Show the page bigger'), 'preview.zoom-in')
+        zoom_menu.append(_('Show the page smaller'), 'preview.zoom-out')
+        self.menu_zoom.set_menu_model(zoom_menu)
+        group = Gio.SimpleActionGroup()
+        self._action_zoom_in = Gio.SimpleAction.new('zoom-in', None)
+        self._action_zoom_in.connect('activate', lambda *_a: self.zoom_in())
+        self._action_zoom_out = Gio.SimpleAction.new('zoom-out', None)
+        self._action_zoom_out.connect('activate', lambda *_a: self.zoom_out())
+        group.add_action(self._action_zoom_in)
+        group.add_action(self._action_zoom_out)
+        self.insert_action_group('preview', group)
+        outer.append(self.menu_zoom)
         outer.append(Gtk.Separator(orientation=Gtk.Orientation.VERTICAL))
         self.button_hide = Gtk.Button.new_from_icon_name('window-close-symbolic')
         self.button_hide.set_tooltip_text(_('Hide the preview'))
@@ -136,6 +158,11 @@ class MiAZDocPreview(Gtk.Box):
         self.button_hide.connect('clicked', lambda *_a: self.emit('close-requested'))
         outer.append(self.button_hide)
         return outer
+
+    def set_narrow(self, narrow):
+        """Zoom as one menu button when the window is narrow, two otherwise."""
+        self.box_zoom.set_visible(not narrow)
+        self.menu_zoom.set_visible(bool(narrow))
 
     def open_document(self):
         """Hand the document to whatever the desktop opens it with."""
@@ -169,6 +196,8 @@ class MiAZDocPreview(Gtk.Box):
     def _apply_zoom(self):
         self.button_zoom_out.set_sensitive(self._zoom > 0)
         self.button_zoom_in.set_sensitive(self._zoom < len(ZOOM_STEPS) - 1)
+        self._action_zoom_out.set_enabled(self._zoom > 0)
+        self._action_zoom_in.set_enabled(self._zoom < len(ZOOM_STEPS) - 1)
         # The panel grows with the page, so zooming in is worth doing in a
         # bottom sheet: an Adw.BottomSheet takes the height its sheet asks for.
         # Capped, because the sheet must not swallow the whole window.

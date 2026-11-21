@@ -402,7 +402,7 @@ class MiAZMainWindow(Gtk.Box):
         self.update_sidebar_button()
         switcher_bar = self.app.get_widget('window-view-switcher-bar')
         if switcher_bar is not None:
-            switcher_bar.set_reveal(bool(narrow))
+            switcher_bar.set_reveal(bool(narrow and switcher_bar.get_stack() is not None))
 
         self._update_selection_widgets()
 
@@ -429,6 +429,12 @@ class MiAZMainWindow(Gtk.Box):
         actions = self.app.get_service('actions')
         factory = self.app.get_service('factory')
         menu = Gio.Menu.new()
+        btn_preview = self.app.get_widget('headerbar-button-preview')
+        if btn_preview is not None:
+            menu.append_item(factory.create_menuitem(
+                'narrow-document-preview',
+                _('Hide the preview') if btn_preview.get_active() else _('Preview'),
+                lambda *_a: btn_preview.set_active(not btn_preview.get_active())))
         if selected == 1:
             menu.append_item(factory.create_menuitem(
                 'narrow-document-view', _('View document'),
@@ -441,6 +447,7 @@ class MiAZMainWindow(Gtk.Box):
             if massrename_menu is not None:
                 menu.append_submenu(_('Mass renaming'), massrename_menu)
         if selected >= 1:
+            menu.append_item(actions.menuitem_copy_names)
             menu.append_item(factory.create_menuitem(
                 'narrow-document-delete', _('Delete documents'),
                 lambda *_a: actions.document_delete()))
@@ -510,6 +517,7 @@ class MiAZMainWindow(Gtk.Box):
             switcher_bar = self.app.get_widget('window-view-switcher-bar')
             if switcher_bar is not None:
                 switcher_bar.set_stack(widget_workspace.get_stack())
+                switcher_bar.set_reveal(bool(self.get_property('narrow')))
         return widget_workspace
 
     def _move_document_actions_to_toolbar(self):
@@ -695,10 +703,12 @@ class MiAZMainWindow(Gtk.Box):
             label.set_visible(selected >= 1)
         clear = self.app.get_widget('workspace-selection-clear')
         if clear is not None:
-            clear.set_visible(selected >= 1)
+            clear.set_visible(wide and selected >= 1)
         btn_preview = self.app.get_widget('headerbar-button-preview')
         if btn_preview is not None:
-            btn_preview.set_visible(selected >= 1)
+            # Narrow, Preview moves into the actions menu to leave room for
+            # Add, the count and Move to Trash.
+            btn_preview.set_visible(wide and selected >= 1)
             if selected == 0 and btn_preview.get_active():
                 # Nothing left to show: close the page with its button.
                 btn_preview.set_active(False)
@@ -713,6 +723,14 @@ class MiAZMainWindow(Gtk.Box):
             button = self.app.get_widget(key)
             if button is not None:
                 button.set_visible(wide and visible)
+        # Plugin buttons need room a phone does not have; their actions stay
+        # in the right-click menu.
+        right_box = self.app.get_widget('headerbar-right-box')
+        if right_box is not None:
+            right_box.set_visible(wide)
+        preview = self.app.get_widget('workspace-preview')
+        if preview is not None:
+            preview.set_narrow(narrow)
         # Move to Trash stays even when narrow: it is the one action that
         # must never be a guess inside a menu.
         btn_delete = self.app.get_widget('headerbar-button-delete')
