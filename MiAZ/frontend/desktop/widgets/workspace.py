@@ -58,7 +58,7 @@ Configview['SentTo'] = MiAZPeopleSentTo
 Configview['Date'] = Gtk.Calendar
 
 # The Review toggle's icon, the same one the main window builds it with.
-REVIEW_ICON = 'io.github.t00m.MiAZ-rename'
+REVIEW_ICON = 'io.github.t00m.MiAZ-rename-symbolic'
 
 
 def pick_date_preset(current_index, item_dates, presets):

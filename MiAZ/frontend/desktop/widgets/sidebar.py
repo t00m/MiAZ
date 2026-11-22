@@ -188,7 +188,7 @@ class MiAZSidebar(Adw.Bin):
     def _setup_clear_filters_button(self):
         factory = self.app.get_service('factory')
         button = factory.create_button(
-            icon_name='io.github.t00m.MiAZ-entry_clear',
+            icon_name='io.github.t00m.MiAZ-clear-filters-symbolic',
             tooltip=_('Clear all filters'),
             css_classes=['flat'],
             callback=self.clear_filters)

@@ -292,14 +292,12 @@ def test_bundled_plugin_icons_are_single_colour():
 
 # AC-11.1
 
-@pytest.mark.xfail(strict=True, reason='spec 001 T-8')
 def test_ui_icons_are_symbolic():
     assert _non_symbolic(_ui_icon_names()) == []
 
 
 # AC-12.1
 
-@pytest.mark.xfail(strict=True, reason='spec 001 T-8')
 def test_named_icons_are_installed():
     if not ADWAITA.is_dir():
         pytest.skip(f'{ADWAITA} is not installed; cannot tell a theme icon from a missing one')

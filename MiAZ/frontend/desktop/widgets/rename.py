@@ -177,7 +177,7 @@ class MiAZRenameDialog(Gtk.Box):
         page = self.stack.add_titled(frmMain, 'fields', _('Fields'))
         # Plugin tabs carry their plugin's icon, so the first page needs one too
         # or the switcher shows a bare label next to icons.
-        page.set_icon_name('io.github.t00m.MiAZ-rename')
+        page.set_icon_name('io.github.t00m.MiAZ-rename-symbolic')
         self.append(self.stack)
         self.plugin_tabs = []
         self.switcher = None

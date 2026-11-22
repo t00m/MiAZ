@@ -2,8 +2,6 @@
 
 """UI: the sidebar filters. Checklist section 3."""
 
-import pytest
-
 DATE_ENTRIES = [
     'this-month', 'past-month', 'last-3-months', 'last-6-months',
     'last-12-months', '2-years', '3-years', '5-years', '10-years',
@@ -93,7 +91,6 @@ def test_the_sidebar_can_be_hidden_and_shown(miaz):
 
 # Spec 001, AC-7.1: the Clear filters button has an icon the theme can draw.
 
-@pytest.mark.xfail(strict=True, reason='spec 001 T-8')
 def test_sidebar_icons_resolve(clean_view):
     from gi.repository import Gtk
     button = clean_view.widget('headerbar-button-clear-filters')

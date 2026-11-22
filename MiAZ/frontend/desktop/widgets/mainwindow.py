@@ -169,7 +169,7 @@ class MiAZMainWindow(Gtk.Box):
 
         # Review (pending documents) toggle.
         btn_review = factory.create_button_toggle(
-            icon_name='io.github.t00m.MiAZ-rename',
+            icon_name='io.github.t00m.MiAZ-rename-symbolic',
             title=_('Review'),
             tooltip=_('There are documents pending of review'))
         btn_review.set_has_frame(True)
@@ -545,7 +545,7 @@ class MiAZMainWindow(Gtk.Box):
         if widget_workspace is None:
             widget_workspace = self.app.add_widget('workspace', MiAZWorkspace(self.app))
             page_workspace = stack.add_titled(widget_workspace, 'workspace', 'MiAZ')
-            page_workspace.set_icon_name('document-properties')
+            page_workspace.set_icon_name('io.github.t00m.MiAZ-documents-symbolic')
             page_workspace.set_visible(True)
             actions = self.app.get_service('actions')
             actions.show_stack_page_by_name('workspace')

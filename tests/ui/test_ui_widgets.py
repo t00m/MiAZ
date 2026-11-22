@@ -1671,7 +1671,6 @@ def test_filetype_badge_uses_symbolic_icon(clean_view):
 
 # AC-6.1
 
-@pytest.mark.xfail(strict=True, reason='spec 001 T-8')
 def test_window_icons_are_symbolic_and_installed(clean_view):
     review = clean_view.widget('workspace-togglebutton-pending-docs')
     stack = clean_view.widget('stack')

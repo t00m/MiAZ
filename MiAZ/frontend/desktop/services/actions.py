@@ -572,7 +572,7 @@ class MiAZActions(GObject.GObject):
         # is clicked, so a rename that does not need the page does not pay for
         # one, and the fields keep the full width of the dialog until then.
         btn_preview = self.factory.create_button_toggle(
-            icon_name='io.github.t00m.MiAZ-preview',
+            icon_name='io.github.t00m.MiAZ-preview-symbolic',
             title=_('Preview'),
             tooltip=_('Show the document page'),
         )

@@ -59,7 +59,7 @@ class MiAZHelpWindow(Adw.Window):
         header.pack_start(self.btn_back)
         header.pack_start(self.btn_forward)
         header.pack_start(btn_home)
-        btn_external = Gtk.Button(icon_name='external-link-symbolic',
+        btn_external = Gtk.Button(icon_name='adw-external-link-symbolic',
                                   tooltip_text=_('Open in the web browser'))
         btn_external.connect('clicked', self._on_open_external)
         header.pack_end(btn_external)

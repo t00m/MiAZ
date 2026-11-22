@@ -335,7 +335,7 @@ class Doctor(MiAZExtension):
             content = self._build_page(report)
         else:
             content = Adw.StatusPage(
-                icon_name='emblem-ok-symbolic',
+                icon_name='io.github.t00m.MiAZ-ok-symbolic',
                 title=_('The repository is in good order'))
         window.miaz_toolbar.set_content(content)
         window.miaz_again.set_sensitive(True)
