@@ -1660,7 +1660,6 @@ def _badge_in_main_window(driver, filepath):
 
 # AC-4.1
 
-@pytest.mark.xfail(strict=True, reason='spec 001 T-6')
 def test_filetype_badge_uses_symbolic_icon(clean_view):
     badge = _badge_in_main_window(clean_view, '/x/report.docx')
     try:
@@ -1704,7 +1703,6 @@ def test_window_icons_are_symbolic_and_installed(clean_view):
 
 # AC-14.1
 
-@pytest.mark.xfail(strict=True, reason='spec 001 T-6')
 def test_icon_size_defaults(clean_view):
     from MiAZ.frontend.desktop.widgets import iconstyle
     settings = _IconSettings(clean_view)
@@ -1795,7 +1793,6 @@ def _with_scheme(driver, dark):
 
 # AC-19.1
 
-@pytest.mark.xfail(strict=True, reason='spec 001 T-6')
 def test_symbolic_icons_follow_theme(clean_view):
     from gi.repository import Adw
     from MiAZ.frontend.desktop.widgets import iconstyle
@@ -1822,7 +1819,6 @@ def test_symbolic_icons_follow_theme(clean_view):
 
 # AC-20.1
 
-@pytest.mark.xfail(strict=True, reason='spec 001 T-6')
 def test_filetype_icons_take_family_colour(clean_view):
     from gi.repository import Adw
     from MiAZ.frontend.desktop.widgets import iconstyle

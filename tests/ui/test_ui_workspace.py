@@ -6,8 +6,6 @@ import os
 import shutil
 import time
 
-import pytest
-
 
 def test_documents_are_listed(clean_view):
     """2.1: the repository's documents reach the view."""
@@ -269,7 +267,6 @@ def icon_of(image):
     return names[0] if names else None
 
 
-@pytest.mark.xfail(strict=True, reason='spec 001 T-6')
 def test_type_column_uses_symbolic_icon(clean_view):
     column = clean_view.workspace.view.column_icon_type
     visible = column.get_visible()

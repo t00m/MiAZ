@@ -10,6 +10,7 @@ from gi.repository import Gtk
 from gi.repository import Gio
 from gi.repository import GObject
 
+from MiAZ.backend.icons import filetype_family, filetype_icon
 from MiAZ.backend.log import MiAZLog
 
 
@@ -88,19 +89,18 @@ class MiAZIconManager(GObject.GObject):
         return name
 
     def get_mimetype_icon_for_extension(self, extension: str):
-        """Return the themed icon for a file extension, without touching disk.
+        """Return MiAZ's symbolic icon for a file extension, without touching disk.
 
-        Resolved from the extension alone (Gio.content_type_guess needs no
-        real file) and cached, since a repository only ever has a handful of
+        The icon of the extension's file type family (backend/icons.py), the
+        same on every desktop. Resolved from the extension alone and cached, since a repository only ever has a handful of
         distinct extensions. Used by the workspace Type column, whose cell is
         rebound every time a row scrolls back into view: a per-row disk stat
         there would repeat on every scroll.
         """
-        extension = extension.lower()
+        extension = (extension or '').lower()
         try:
             return self._mimetype_icon_cache[extension]
         except KeyError:
-            content_type, _uncertain = Gio.content_type_guess(f'file.{extension}', None)
-            gicon = Gio.content_type_get_icon(content_type)
+            gicon = Gio.ThemedIcon.new(filetype_icon(filetype_family(extension)))
             self._mimetype_icon_cache[extension] = gicon
             return gicon

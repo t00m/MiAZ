@@ -11,10 +11,12 @@ from gi.repository import GLib
 from gi.repository import Gtk
 from gi.repository import Pango
 
+from MiAZ.backend.icons import filetype_family
 from MiAZ.backend.log import MiAZLog
 from MiAZ.frontend.desktop.widgets.columnview import MiAZColumnView
 from MiAZ.frontend.desktop.widgets.columnview import MiAZColumnViewSelector
 from MiAZ.frontend.desktop.widgets.columnview import ColIcon, ColLabel, ColCheck
+from MiAZ.frontend.desktop.widgets import iconstyle
 from MiAZ.backend.models import MiAZItem, Country, Group, Person, Purpose, File, Repository, Plugin, Concept
 
 
@@ -233,6 +235,8 @@ class MiAZColumnViewWorkspace(MiAZColumnView):
 
     def _on_factory_setup_icon_type(self, factory, list_item):
         box = ColIcon()
+        # Sized by the List icons setting through CSS, not by a pixel size.
+        box.get_first_child().add_css_class(iconstyle.LIST_CLASS)
         list_item.set_child(box)
 
     def _on_factory_bind_icon_type(self, factory, list_item):
@@ -242,7 +246,7 @@ class MiAZColumnViewWorkspace(MiAZColumnView):
         item = list_item.get_item()
         gicon = self.srvicm.get_mimetype_icon_for_extension(item.extension)
         icon.set_from_gicon(gicon)
-        icon.set_pixel_size(24)
+        iconstyle.set_family_class(icon, filetype_family(item.extension))
 
     def _duplicate_sort_key(self, item):
         """(group, name), so a group is contiguous and ordered within itself.

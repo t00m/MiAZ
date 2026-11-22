@@ -6,8 +6,10 @@
 import os
 from gettext import gettext as _
 
-from gi.repository import Gio
 from gi.repository import Gtk
+
+from MiAZ.backend.icons import filetype_family, filetype_icon
+from MiAZ.frontend.desktop.widgets import iconstyle
 
 
 class MiAZFileTypeBadge(Gtk.Box):
@@ -15,19 +17,22 @@ class MiAZFileTypeBadge(Gtk.Box):
 
     Only PDFs and images render a preview. A Word file or a spreadsheet
     would otherwise leave a hole where the page goes, and the hole does not
-    say why. The icon comes from the content type GIO guesses from the name,
-    so the theme's office, spreadsheet and text icons are used when it has
-    them and a generic file icon otherwise.
+    say why. The icon is MiAZ's own symbolic icon for the file type family
+    (backend/icons.py), the same on every desktop, sized by the Card icons
+    setting unless a pixel size is given.
     """
     __gtype_name__ = 'MiAZFileTypeBadge'
 
-    def __init__(self, pixel_size=48):
+    def __init__(self, pixel_size=None):
         super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=4)
         self.add_css_class('miaz-filetype-badge')
         self.set_halign(Gtk.Align.CENTER)
         self.set_valign(Gtk.Align.CENTER)
         self.icon = Gtk.Image()
-        self.icon.set_pixel_size(pixel_size)
+        if pixel_size is None:
+            self.icon.add_css_class(iconstyle.CARD_CLASS)
+        else:
+            self.icon.set_pixel_size(pixel_size)
         self.label = Gtk.Label()
         self.label.add_css_class('caption-heading')
         self.label.add_css_class('dim-label')
@@ -37,6 +42,7 @@ class MiAZFileTypeBadge(Gtk.Box):
     def set_filepath(self, filepath):
         ext = os.path.splitext(filepath)[1].lower()
         self.label.set_text(ext[1:].upper() if ext else _('File'))
-        content_type, _uncertain = Gio.content_type_guess(os.path.basename(filepath), None)
-        self.icon.set_from_gicon(Gio.content_type_get_icon(content_type))
+        family = filetype_family(ext)
+        self.icon.set_from_icon_name(filetype_icon(family))
+        iconstyle.set_family_class(self.icon, family)
         self.set_tooltip_text(_('No preview'))

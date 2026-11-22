@@ -31,6 +31,9 @@ Plugins can add more views, for example **Income and expenses** and
   hides or shows columns. MiAZ remembers the choice, for every repository.
 - <kbd>F11</kbd>, or **Fullscreen** in the main menu, fills the screen with
   MiAZ; press it again to leave.
+- **Type** column: an icon for the kind of file: PDF, image, text, document,
+  spreadsheet, presentation, archive, or a plain page for anything else. MiAZ
+  draws these icons itself, so they look the same on every desktop.
 - A badge after the concept, such as **2 notes**: how many notes a document has.
 - **Copy** column: appears after a duplicate check finds documents with the
   same content.
@@ -39,6 +42,10 @@ Plugins can add more views, for example **Income and expenses** and
 
 The page size controls at the right of the **Show** bar set how many thumbnails a
 page holds.
+
+A document MiAZ cannot preview (a spreadsheet, an office document, an
+archive) shows its file type icon and its extension in place of the page. The
+Timeline and Conversations views do the same.
 
 ## Timeline {#timeline}
 

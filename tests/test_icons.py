@@ -215,7 +215,9 @@ def _icon_manager():
 
 
 def _gicon_names(gicon):
-    return list(gicon.get_names())
+    """The name asked for. Gio.ThemedIcon appends the name without -symbolic
+    itself, as a fallback for themes that lack the symbolic one."""
+    return list(gicon.get_names())[:1]
 
 
 # The detectors themselves, so a guard that finds nothing is not trusted blindly.
@@ -250,7 +252,6 @@ def test_filetype_icon_set_is_complete():
 
 # AC-2.1
 
-@pytest.mark.xfail(strict=True, reason='spec 001 T-6')
 def test_extension_maps_to_family_icon():
     icm = _icon_manager()
     cases = [('pdf', 'pdf'), ('odt', 'document'), ('xlsx', 'spreadsheet'),
@@ -262,7 +263,6 @@ def test_extension_maps_to_family_icon():
 
 # AC-5.1
 
-@pytest.mark.xfail(strict=True, reason='spec 001 T-6')
 def test_unknown_extension_falls_back_to_generic(miaz_log):
     gicon = _icon_manager().get_mimetype_icon_for_extension('zzq')
     assert _gicon_names(gicon) == [_family_icon('generic')]
@@ -271,7 +271,6 @@ def test_unknown_extension_falls_back_to_generic(miaz_log):
 
 # AC-5.2
 
-@pytest.mark.xfail(strict=True, reason='spec 001 T-6')
 def test_no_extension_falls_back_to_generic():
     gicon = _icon_manager().get_mimetype_icon_for_extension('')
     assert _gicon_names(gicon) == [_family_icon('generic')]
@@ -314,7 +313,6 @@ def test_named_icons_are_installed():
 
 # AC-13.1
 
-@pytest.mark.xfail(strict=True, reason='spec 001 T-6')
 def test_no_full_colour_mimetype_icons():
     offenders = []
     for base in UI_SOURCES:
