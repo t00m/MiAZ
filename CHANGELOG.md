@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **Both workspace bars sit on top.** The bar with the document actions left the bottom of the window and now sits right under the views bar, above the documents. Each bar starts with a caption: **Show** for the views, the review button and the columns; **Actions** for Add, Open, Preview, Rename…, Copy names, More and Move to Trash. The actions bar is a lightly tinted band with a line under it, so the two read as separate bars. A narrow window hides the captions.
+- **Both workspace bars sit on top.** The bar with the document actions left the bottom of the window and now sits right under the views bar, above the documents. Each bar starts with a caption: **Show** for the views, the review button and the columns; **Actions** for Add, Open, Preview, Rename…, Copy names, More and Move to Trash. The actions bar is a lightly tinted band with a line under it, so the two read as separate bars. The row of active filter tags above them is captioned **Filtered by** the same way. A narrow window hides the captions. Spanish: Mostrar, Acciones, Filtrado por.
 
 ### Fixed
 

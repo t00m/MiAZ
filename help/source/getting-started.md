@@ -44,7 +44,8 @@ Fill in the seven fields, or use **Suggest > From this document** to let MiAZ re
 sender and recipient from the document itself. The line at the top of the
 dialog shows the new name as you go. Press **Rename** when it is right.
 
-Two bars sit above the list. The first, **Show**, chooses how the documents
+Two bars sit above the list, under the **Filtered by** row that appears while
+a filter is on. The first, **Show**, chooses how the documents
 are shown: the views, the **to review** button and the columns. The second,
 **Actions**, holds every action on documents. **Add** is always
 there. When documents are selected, it also offers **Open**, **Preview**,

@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: 0.1\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-14 17:11+0100\n"
+"POT-Creation-Date: 2026-11-22 11:13+0100\n"
 "PO-Revision-Date: 2026-08-19 23:30+0200\n"
 "Last-Translator: Tomás Vírseda <tomasvirseda@gmail.com>\n"
 "Language-Team: Spanish\n"
@@ -23,7 +23,7 @@ msgid "App"
 msgstr "Aplicación"
 
 #: MiAZ/backend/config.py:417 MiAZ/backend/models.py:273
-#: MiAZ/frontend/desktop/widgets/settings.py:120
+#: MiAZ/frontend/desktop/widgets/settings.py:123
 msgid "Repositories"
 msgstr "Repositorios"
 
@@ -69,7 +69,7 @@ msgid "Recipients"
 msgstr "Destinatarios"
 
 #: MiAZ/backend/config.py:650 MiAZ/backend/models.py:312
-#: MiAZ/frontend/desktop/widgets/views.py:631
+#: MiAZ/frontend/desktop/widgets/views.py:650
 msgid "Plugin"
 msgstr "Plug-in"
 
@@ -150,7 +150,7 @@ msgid "Removing them shortens every dropdown."
 msgstr "Quitarlos acorta todas las listas desplegables."
 
 #: MiAZ/backend/dr.py:54
-#: data/resources/plugins/MiAZExport2Zip/export2zip.py:164
+#: data/resources/plugins/MiAZExport2Zip/export2zip.py:165
 #, python-brace-format
 msgid "Copying {name}"
 msgstr "Copiando {name}"
@@ -189,42 +189,47 @@ msgstr "Sustituyendo el repositorio…"
 msgid "{done} of {total}: {name}"
 msgstr "{done} de {total}: {name}"
 
+#: MiAZ/backend/index.py:414 MiAZ/frontend/desktop/widgets/timelineview.py:236
+msgid "Unknown date"
+msgstr "Fecha desconocida"
+
 #: MiAZ/backend/jobs.py:158 MiAZ/frontend/desktop/services/progress.py:112
 msgid "Stopping…"
 msgstr "Deteniendo…"
 
 #. Setup columnview columns
-#: MiAZ/backend/models.py:172 MiAZ/frontend/desktop/widgets/pills.py:19
+#: MiAZ/backend/models.py:172 MiAZ/frontend/desktop/widgets/pills.py:21
 #: MiAZ/frontend/desktop/widgets/views.py:70
-#: MiAZ/frontend/desktop/widgets/workspace.py:833
+#: MiAZ/frontend/desktop/widgets/workspace.py:836
+#: MiAZ/frontend/desktop/widgets/workspace.py:1446
 #: data/resources/plugins/MiAZAutoScan/autoscan.py:772
-#: data/resources/plugins/MiAZExport2CSV/export2csv.py:121
+#: data/resources/plugins/MiAZExport2CSV/export2csv.py:122
 msgid "Concept"
 msgstr "Concepto"
 
 #: MiAZ/backend/models.py:181 MiAZ/frontend/desktop/services/actions.py:381
-#: MiAZ/frontend/desktop/widgets/pills.py:15
+#: MiAZ/frontend/desktop/widgets/pills.py:17
 #: MiAZ/frontend/desktop/widgets/views.py:79
 #: MiAZ/frontend/desktop/widgets/views.py:80
-#: MiAZ/frontend/desktop/widgets/views.py:643
-#: MiAZ/frontend/desktop/widgets/workspace.py:828
+#: MiAZ/frontend/desktop/widgets/views.py:662
+#: MiAZ/frontend/desktop/widgets/workspace.py:831
 #: data/resources/plugins/MiAZAutoScan/autoscan.py:737
 #: data/resources/plugins/MiAZContacts/contacts/editor.py:65
-#: data/resources/plugins/MiAZExport2CSV/export2csv.py:120
+#: data/resources/plugins/MiAZExport2CSV/export2csv.py:121
 #: data/resources/plugins/MiAZExport2Dir/export/layout.py:22
 msgid "Country"
 msgstr "País"
 
 #: MiAZ/backend/models.py:198 MiAZ/frontend/desktop/services/actions.py:380
-#: MiAZ/frontend/desktop/widgets/gridview.py:124
+#: MiAZ/frontend/desktop/widgets/gridview.py:125
 #: MiAZ/frontend/desktop/widgets/noteeditor.py:67
 #: MiAZ/frontend/desktop/widgets/notesallview.py:146
 #: MiAZ/frontend/desktop/widgets/noteslistview.py:124
-#: MiAZ/frontend/desktop/widgets/pills.py:14
-#: MiAZ/frontend/desktop/widgets/rename.py:390
+#: MiAZ/frontend/desktop/widgets/pills.py:16
+#: MiAZ/frontend/desktop/widgets/rename.py:573
 #: MiAZ/frontend/desktop/widgets/views.py:78
-#: MiAZ/frontend/desktop/widgets/workspace.py:827
-#: data/resources/plugins/MiAZExport2CSV/export2csv.py:120
+#: MiAZ/frontend/desktop/widgets/workspace.py:830
+#: data/resources/plugins/MiAZExport2CSV/export2csv.py:121
 msgid "Date"
 msgstr "Fecha"
 
@@ -233,21 +238,20 @@ msgid "Dates"
 msgstr "Fechas"
 
 #: MiAZ/backend/models.py:218 MiAZ/frontend/desktop/widgets/notesallview.py:145
-#: MiAZ/frontend/desktop/widgets/views.py:455
-#: MiAZ/frontend/desktop/widgets/views.py:618
+#: MiAZ/frontend/desktop/widgets/views.py:474
+#: MiAZ/frontend/desktop/widgets/views.py:637
 msgid "Document"
 msgstr "Documento"
 
 #: MiAZ/backend/models.py:219 MiAZ/backend/plugins.py:78
 #: MiAZ/frontend/desktop/services/shortcuts.py:29
-#: MiAZ/frontend/desktop/widgets/workspace.py:779
+#: MiAZ/frontend/desktop/widgets/workspace.py:782
 #: data/resources/plugins/MiAZInsights/insights/render.py:37
 msgid "Documents"
 msgstr "Documentos"
 
-#: MiAZ/backend/models.py:227 MiAZ/frontend/desktop/widgets/rename.py:677
-#: MiAZ/frontend/desktop/widgets/workspace.py:836
-#: data/resources/plugins/MiAZExport2CSV/export2csv.py:121
+#: MiAZ/backend/models.py:227 MiAZ/frontend/desktop/widgets/workspace.py:839
+#: data/resources/plugins/MiAZExport2CSV/export2csv.py:122
 msgid "Extension"
 msgstr "Extensión"
 
@@ -256,7 +260,7 @@ msgid "Extensions"
 msgstr "Extensiones"
 
 #: MiAZ/backend/models.py:236 MiAZ/frontend/desktop/widgets/filetypebadge.py:39
-#: MiAZ/frontend/desktop/widgets/views.py:451
+#: MiAZ/frontend/desktop/widgets/views.py:470
 msgid "File"
 msgstr "Fichero"
 
@@ -264,13 +268,13 @@ msgstr "Fichero"
 msgid "Files"
 msgstr "Ficheros"
 
-#: MiAZ/backend/models.py:245 MiAZ/frontend/desktop/widgets/gridview.py:125
-#: MiAZ/frontend/desktop/widgets/pills.py:16
+#: MiAZ/backend/models.py:245 MiAZ/frontend/desktop/widgets/gridview.py:126
+#: MiAZ/frontend/desktop/widgets/pills.py:18
 #: MiAZ/frontend/desktop/widgets/views.py:74
-#: MiAZ/frontend/desktop/widgets/views.py:644
-#: MiAZ/frontend/desktop/widgets/workspace.py:831
+#: MiAZ/frontend/desktop/widgets/views.py:663
+#: MiAZ/frontend/desktop/widgets/workspace.py:834
 #: data/resources/plugins/MiAZAutoScan/autoscan.py:738
-#: data/resources/plugins/MiAZExport2CSV/export2csv.py:120
+#: data/resources/plugins/MiAZExport2CSV/export2csv.py:121
 #: data/resources/plugins/MiAZExport2Dir/export/layout.py:23
 #: data/resources/plugins/MiAZOikos/oikos/view.py:25
 msgid "Group"
@@ -284,13 +288,13 @@ msgstr "Persona/Entidad"
 msgid "Natural or legal entities"
 msgstr "Personas/Entidades"
 
-#: MiAZ/backend/models.py:263 MiAZ/frontend/desktop/widgets/gridview.py:130
-#: MiAZ/frontend/desktop/widgets/pills.py:18
+#: MiAZ/backend/models.py:263 MiAZ/frontend/desktop/widgets/gridview.py:131
+#: MiAZ/frontend/desktop/widgets/pills.py:20
 #: MiAZ/frontend/desktop/widgets/views.py:77
-#: MiAZ/frontend/desktop/widgets/views.py:645
-#: MiAZ/frontend/desktop/widgets/workspace.py:832
+#: MiAZ/frontend/desktop/widgets/views.py:664
+#: MiAZ/frontend/desktop/widgets/workspace.py:835
 #: data/resources/plugins/MiAZAutoScan/autoscan.py:740
-#: data/resources/plugins/MiAZExport2CSV/export2csv.py:120
+#: data/resources/plugins/MiAZExport2CSV/export2csv.py:121
 #: data/resources/plugins/MiAZExport2Dir/export/layout.py:24
 #: data/resources/plugins/MiAZOikos/oikos/view.py:27
 msgid "Purpose"
@@ -298,7 +302,7 @@ msgstr "Propósito"
 
 #: MiAZ/backend/models.py:272 MiAZ/backend/plugins.py:88
 #: MiAZ/frontend/desktop/widgets/dr.py:46
-#: MiAZ/frontend/desktop/widgets/reposettingspage.py:180
+#: MiAZ/frontend/desktop/widgets/reposettingspage.py:222
 msgid "Repository"
 msgstr "Repositorio"
 
@@ -311,7 +315,8 @@ msgid "Recipient"
 msgstr "Destinatario"
 
 #: MiAZ/backend/models.py:313 MiAZ/frontend/desktop/services/shortcuts.py:32
-#: MiAZ/frontend/desktop/widgets/settings.py:425
+#: MiAZ/frontend/desktop/widgets/configview.py:740
+#: MiAZ/frontend/desktop/widgets/settings.py:455
 #: data/resources/plugins/MiAZHistory/history/summary.py:25
 msgid "Plugins"
 msgstr "Plug-ins"
@@ -332,12 +337,13 @@ msgstr ""
 "{text}"
 
 #: MiAZ/backend/plugins.py:79
-#: data/resources/plugins/MiAZContacts/contacts/manager.py:241
+#: data/resources/plugins/MiAZContacts/contacts/manager.py:277
 msgid "Import"
 msgstr "Importar"
 
 #: MiAZ/backend/plugins.py:80
-#: data/resources/plugins/MiAZContacts/contacts/manager.py:242
+#: data/resources/plugins/MiAZContacts/contacts/manager.py:278
+#: data/resources/plugins/MiAZExport2Dir/export2dir.py:200
 msgid "Export"
 msgstr "Exportar"
 
@@ -347,7 +353,7 @@ msgstr "Anotación"
 
 #: MiAZ/backend/plugins.py:82
 #: data/resources/plugins/MiAZContacts/contactbook.py:87
-#: data/resources/plugins/MiAZContacts/contacts/manager.py:253
+#: data/resources/plugins/MiAZContacts/contacts/manager.py:273
 msgid "Contacts"
 msgstr "Contactos"
 
@@ -368,7 +374,7 @@ msgstr "Periodicidad"
 msgid "Projects"
 msgstr "Proyectos"
 
-#: MiAZ/backend/plugins.py:85
+#: MiAZ/backend/plugins.py:85 MiAZ/frontend/desktop/widgets/workspace.py:1445
 msgid "Search"
 msgstr "Buscar"
 
@@ -407,7 +413,7 @@ msgid "Accessibility"
 msgstr "Accesibilidad"
 
 #: MiAZ/backend/plugins.py:98 MiAZ/frontend/desktop/services/shortcuts.py:73
-#: MiAZ/frontend/desktop/widgets/mainwindow.py:707
+#: MiAZ/frontend/desktop/widgets/mainwindow.py:840
 msgid "Help"
 msgstr "Ayuda"
 
@@ -1137,11 +1143,11 @@ msgstr[0] "Este documento se moverá a la Papelera:"
 msgstr[1] "Estos documentos se moverán a la Papelera:"
 
 #: MiAZ/frontend/desktop/services/actions.py:151
-#: MiAZ/frontend/desktop/services/dialogs.py:283
-#: MiAZ/frontend/desktop/widgets/configview.py:807
+#: MiAZ/frontend/desktop/services/dialogs.py:303
+#: MiAZ/frontend/desktop/widgets/configview.py:979
 #: MiAZ/frontend/desktop/widgets/noteeditor.py:139
 #: MiAZ/frontend/desktop/widgets/selector.py:338
-#: data/resources/plugins/MiAZContacts/contacts/manager.py:87
+#: data/resources/plugins/MiAZContacts/contacts/manager.py:120
 #: data/resources/plugins/MiAZDoctor/doctor.py:618
 #: data/resources/plugins/MiAZDoctor/doctor.py:654
 msgid "Delete"
@@ -1206,10 +1212,10 @@ msgid "From this document"
 msgstr "De este documento"
 
 #: MiAZ/frontend/desktop/services/actions.py:382
-#: MiAZ/frontend/desktop/widgets/gridview.py:130
-#: MiAZ/frontend/desktop/widgets/pills.py:17
+#: MiAZ/frontend/desktop/widgets/gridview.py:131
+#: MiAZ/frontend/desktop/widgets/pills.py:19
 #: MiAZ/frontend/desktop/widgets/views.py:75
-#: MiAZ/frontend/desktop/widgets/workspace.py:834
+#: MiAZ/frontend/desktop/widgets/workspace.py:837
 #: data/resources/plugins/MiAZAutoScan/autoscan.py:739
 #: data/resources/plugins/MiAZExport2Dir/export/layout.py:25
 #: data/resources/plugins/MiAZOikos/oikos/view.py:26
@@ -1217,10 +1223,10 @@ msgid "Sent by"
 msgstr "Enviado por"
 
 #: MiAZ/frontend/desktop/services/actions.py:383
-#: MiAZ/frontend/desktop/widgets/gridview.py:131
-#: MiAZ/frontend/desktop/widgets/pills.py:20
+#: MiAZ/frontend/desktop/widgets/gridview.py:132
+#: MiAZ/frontend/desktop/widgets/pills.py:22
 #: MiAZ/frontend/desktop/widgets/views.py:76
-#: MiAZ/frontend/desktop/widgets/workspace.py:835
+#: MiAZ/frontend/desktop/widgets/workspace.py:838
 #: data/resources/plugins/MiAZAutoScan/autoscan.py:741
 #: data/resources/plugins/MiAZExport2Dir/export/layout.py:26
 msgid "Sent to"
@@ -1247,24 +1253,25 @@ msgstr "De documentos ya archivados"
 #. disable the main window while the dialog is open, so the user cannot
 #. work in it, and re-enable it when the dialog closes.
 #: MiAZ/frontend/desktop/services/actions.py:531
-#: MiAZ/frontend/desktop/services/actions.py:676
-#: MiAZ/frontend/desktop/services/actions.py:695
+#: MiAZ/frontend/desktop/services/actions.py:679
+#: MiAZ/frontend/desktop/services/actions.py:698
 #: MiAZ/frontend/desktop/services/shortcuts.py:81
-#: MiAZ/frontend/desktop/widgets/mainwindow.py:266
-#: MiAZ/frontend/desktop/widgets/mainwindow.py:362
+#: MiAZ/frontend/desktop/widgets/mainwindow.py:295
+#: MiAZ/frontend/desktop/widgets/mainwindow.py:298
+#: MiAZ/frontend/desktop/widgets/mainwindow.py:443
 msgid "Rename document"
 msgstr "Renombrar documento"
 
 #. "Rename" is the primary action and must be the first button on the
-#: MiAZ/frontend/desktop/services/actions.py:534
+#: MiAZ/frontend/desktop/services/actions.py:537
 msgid "Rename"
 msgstr "Renombrar"
 
-#: MiAZ/frontend/desktop/services/actions.py:551
+#: MiAZ/frontend/desktop/services/actions.py:555
 #: MiAZ/frontend/desktop/services/dialogs.py:21
-#: MiAZ/frontend/desktop/services/dialogs.py:295
-#: MiAZ/frontend/desktop/services/dialogs.py:538
-#: MiAZ/frontend/desktop/services/dialogs.py:642
+#: MiAZ/frontend/desktop/services/dialogs.py:315
+#: MiAZ/frontend/desktop/services/dialogs.py:708
+#: MiAZ/frontend/desktop/services/dialogs.py:812
 #: MiAZ/frontend/desktop/services/progress.py:106
 #: MiAZ/frontend/desktop/widgets/notesallview.py:399
 #: MiAZ/frontend/desktop/widgets/noteslistview.py:382
@@ -1272,40 +1279,45 @@ msgstr "Renombrar"
 msgid "Cancel"
 msgstr "Cancelar"
 
-#: MiAZ/frontend/desktop/services/actions.py:552
+#: MiAZ/frontend/desktop/services/actions.py:556
 msgid "Cancel renaming"
 msgstr "Cancelar el renombrado"
 
-#: MiAZ/frontend/desktop/services/actions.py:563
+#: MiAZ/frontend/desktop/services/actions.py:566
 msgid "Suggest"
 msgstr "Sugerir"
 
-#: MiAZ/frontend/desktop/services/actions.py:565
+#: MiAZ/frontend/desktop/services/actions.py:568
 msgid "Suggest values for the filename fields"
 msgstr "Sugerir valores para los campos del nombre"
 
-#: MiAZ/frontend/desktop/services/actions.py:573
+#. Document preview, off by default. It comes up from the bottom. It
+#. acts on the selected document, so it lives in the actions bar with
+#. the other actions (placed by _move_document_actions_to_toolbar).
+#: MiAZ/frontend/desktop/services/actions.py:576
+#: MiAZ/frontend/desktop/widgets/mainwindow.py:251
+#: MiAZ/frontend/desktop/widgets/mainwindow.py:436
 msgid "Preview"
 msgstr "Previsualizar"
 
-#: MiAZ/frontend/desktop/services/actions.py:574
-#: MiAZ/frontend/desktop/widgets/mainwindow.py:232
+#: MiAZ/frontend/desktop/services/actions.py:577
+#: MiAZ/frontend/desktop/widgets/mainwindow.py:253
 msgid "Show the document page"
 msgstr "Mostrar la página del documento"
 
-#: MiAZ/frontend/desktop/services/actions.py:620
+#: MiAZ/frontend/desktop/services/actions.py:623
 msgid "Rename this document"
 msgstr "Renombrar este documento"
 
-#: MiAZ/frontend/desktop/services/actions.py:621
+#: MiAZ/frontend/desktop/services/actions.py:624
 msgid "Fill in date, country, sent by, concept and sent to first"
 msgstr "Rellena antes fecha, país, enviado por, concepto y enviado a"
 
-#: MiAZ/frontend/desktop/services/actions.py:671
+#: MiAZ/frontend/desktop/services/actions.py:674
 msgid "Document properties saved"
 msgstr "Propiedades del documento guardadas"
 
-#: MiAZ/frontend/desktop/services/actions.py:674
+#: MiAZ/frontend/desktop/services/actions.py:677
 msgid ""
 "You are about to rename this document.\n"
 "Are you sure?"
@@ -1313,44 +1325,44 @@ msgstr ""
 "Estás a punto de renombrar este documento.\n"
 "¿Estás seguro?"
 
-#: MiAZ/frontend/desktop/services/actions.py:696
+#: MiAZ/frontend/desktop/services/actions.py:699
 msgid "Another document with the same name already exists in this repository"
 msgstr "Otro documento con el mismo nombre ya existe en este repositorio"
 
-#: MiAZ/frontend/desktop/services/actions.py:735
-#: MiAZ/frontend/desktop/widgets/workspace.py:2185
+#: MiAZ/frontend/desktop/services/actions.py:738
+#: MiAZ/frontend/desktop/widgets/workspace.py:2310
 msgid "Any"
 msgstr "Cualquier"
 
-#: MiAZ/frontend/desktop/services/actions.py:737
+#: MiAZ/frontend/desktop/services/actions.py:740
 #: data/resources/plugins/MiAZInsights/insights/render.py:64
 msgid "None"
 msgstr "Ningún"
 
-#: MiAZ/frontend/desktop/services/actions.py:768
+#: MiAZ/frontend/desktop/services/actions.py:771
 msgid "No data"
 msgstr "Sin datos"
 
-#: MiAZ/frontend/desktop/services/actions.py:770
+#: MiAZ/frontend/desktop/services/actions.py:773
 msgid "No repositories found"
 msgstr "Ningún repositorio encontrado"
 
-#: MiAZ/frontend/desktop/services/actions.py:800
+#: MiAZ/frontend/desktop/services/actions.py:803
 #, python-brace-format
 msgid "Manage {item}"
 msgstr "Gestionar {item}"
 
-#: MiAZ/frontend/desktop/services/actions.py:840
-#: MiAZ/frontend/desktop/services/actions.py:867
+#: MiAZ/frontend/desktop/services/actions.py:843
+#: MiAZ/frontend/desktop/services/actions.py:870
 #: MiAZ/frontend/desktop/services/shortcuts.py:70
 #: MiAZ/frontend/desktop/services/workflow.py:165
-#: MiAZ/frontend/desktop/widgets/settings.py:307
-#: MiAZ/frontend/desktop/widgets/settings.py:367
-#: MiAZ/frontend/desktop/widgets/sidebar.py:201
+#: MiAZ/frontend/desktop/widgets/settings.py:310
+#: MiAZ/frontend/desktop/widgets/settings.py:370
+#: MiAZ/frontend/desktop/widgets/sidebar.py:203
 msgid "Repository management"
 msgstr "Gestión de repositorios"
 
-#: MiAZ/frontend/desktop/services/actions.py:841
+#: MiAZ/frontend/desktop/services/actions.py:844
 msgid ""
 "There aren't repositories configured.\n"
 "Please, create one."
@@ -1358,18 +1370,18 @@ msgstr ""
 "No hay repositorios configurados.\n"
 "Por favor, crea uno."
 
-#: MiAZ/frontend/desktop/services/actions.py:882
+#: MiAZ/frontend/desktop/services/actions.py:885
 msgid ""
 "Flags borrowed from FlagKit project https://github.com/madebybowtie/FlagKit"
 msgstr ""
 "Banderas tomadas del proyecto FlagKit https://github.com/madebybowtie/FlagKit"
 
-#: MiAZ/frontend/desktop/services/actions.py:883
+#: MiAZ/frontend/desktop/services/actions.py:886
 msgid "Some icons borrowed from GNOME contributors https://www.gnome.org"
 msgstr ""
 "Algunos iconos tomados de los colaboradores de GNOME https://www.gnome.org"
 
-#: MiAZ/frontend/desktop/services/actions.py:884
+#: MiAZ/frontend/desktop/services/actions.py:887
 msgid ""
 "MiAZ app icon based on Collection Business Duotone Icons with license 'CC "
 "Attribution License' by 'cataicon' https://www.svgrepo.com/svg/391994/binder-"
@@ -1380,12 +1392,12 @@ msgstr ""
 "www.svgrepo.com/svg/391994/binder-business-finance-management-marketing-"
 "office"
 
-#: MiAZ/frontend/desktop/services/actions.py:980
+#: MiAZ/frontend/desktop/services/actions.py:983
 #: MiAZ/frontend/desktop/services/shortcuts.py:72
 msgid "Keyboard shortcuts"
 msgstr "Atajos de teclado"
 
-#: MiAZ/frontend/desktop/services/actions.py:1068
+#: MiAZ/frontend/desktop/services/actions.py:1071
 msgid "Action ignored. You must select at least one document"
 msgstr "Acción ignorada. Debes seleccionar al menos un documento."
 
@@ -1441,8 +1453,8 @@ msgid "Error report saved"
 msgstr "Informe de error guardado"
 
 #: MiAZ/frontend/desktop/services/dialogs.py:21
-#: MiAZ/frontend/desktop/services/dialogs.py:527
-#: MiAZ/frontend/desktop/services/dialogs.py:627
+#: MiAZ/frontend/desktop/services/dialogs.py:697
+#: MiAZ/frontend/desktop/services/dialogs.py:797
 msgid "Apply"
 msgstr "Aplicar"
 
@@ -1464,19 +1476,19 @@ msgstr "Sí"
 msgid "No"
 msgstr "No"
 
-#: MiAZ/frontend/desktop/services/dialogs.py:629
+#: MiAZ/frontend/desktop/services/dialogs.py:799
 #: MiAZ/frontend/desktop/widgets/assistant.py:244
 #: MiAZ/frontend/desktop/widgets/configview.py:236
 #: MiAZ/frontend/desktop/widgets/configview.py:272
-#: MiAZ/frontend/desktop/widgets/reposettingspage.py:196
+#: MiAZ/frontend/desktop/widgets/reposettingspage.py:238
 msgid "Location"
 msgstr "Ubicación"
 
-#: MiAZ/frontend/desktop/services/dialogs.py:673
-#: MiAZ/frontend/desktop/widgets/rename.py:929
+#: MiAZ/frontend/desktop/services/dialogs.py:843
+#: MiAZ/frontend/desktop/widgets/rename.py:1079
 #: MiAZ/frontend/desktop/widgets/selector.py:226
 #: MiAZ/frontend/desktop/widgets/selector.py:271
-#: MiAZ/frontend/desktop/widgets/views.py:492
+#: MiAZ/frontend/desktop/widgets/views.py:511
 #: data/resources/plugins/MiAZAIAssistant/miazai/ui/dialog.py:327
 msgid "Description"
 msgstr "Descripción"
@@ -1508,8 +1520,8 @@ msgstr "Descargar las librerías"
 #. lists one row per installed library, so a long list never floods the
 #. settings page.
 #: MiAZ/frontend/desktop/services/extlibs.py:152
-#: MiAZ/frontend/desktop/widgets/settings.py:172
-#: MiAZ/frontend/desktop/widgets/settings.py:182
+#: MiAZ/frontend/desktop/widgets/settings.py:175
+#: MiAZ/frontend/desktop/widgets/settings.py:185
 msgid "External libraries"
 msgstr "Librerías externas"
 
@@ -1539,21 +1551,21 @@ msgstr "Hecho."
 msgid "Something went wrong."
 msgstr "Algo ha ido mal."
 
-#: MiAZ/frontend/desktop/services/factory.py:104
-#: data/resources/plugins/MiAZExport2Dir/export2dir.py:169
+#: MiAZ/frontend/desktop/services/factory.py:155
+#: data/resources/plugins/MiAZExport2Dir/export2dir.py:151
 msgid "Select folder"
 msgstr "Seleccionar carpeta"
 
-#: MiAZ/frontend/desktop/services/factory.py:124
+#: MiAZ/frontend/desktop/services/factory.py:175
 msgid "Save as"
 msgstr "Guardar como"
 
-#: MiAZ/frontend/desktop/services/factory.py:146
-#: MiAZ/frontend/desktop/services/factory.py:170
+#: MiAZ/frontend/desktop/services/factory.py:196
+#: MiAZ/frontend/desktop/services/factory.py:220
 msgid "Select documents"
 msgstr "Seleccionar documentos"
 
-#: MiAZ/frontend/desktop/services/factory.py:424
+#: MiAZ/frontend/desktop/services/factory.py:474
 #, python-format
 msgid "Type %s"
 msgstr "Tipo %s"
@@ -1569,8 +1581,8 @@ msgid "Add documents from a directory"
 msgstr "Añadir documentos desde un directorio"
 
 #: MiAZ/frontend/desktop/services/importdoc.py:105
-#: MiAZ/frontend/desktop/services/importdoc.py:132
-#: MiAZ/frontend/desktop/services/importdoc.py:287
+#: MiAZ/frontend/desktop/services/importdoc.py:133
+#: MiAZ/frontend/desktop/services/importdoc.py:290
 msgid "Document import cancelled"
 msgstr "Importación de documentos cancelada"
 
@@ -1589,11 +1601,11 @@ msgstr ""
 "\n"
 "{error}"
 
-#: MiAZ/frontend/desktop/services/importdoc.py:136
+#: MiAZ/frontend/desktop/services/importdoc.py:137
 msgid "Could not open files"
 msgstr "No se pudieron abrir los archivos"
 
-#: MiAZ/frontend/desktop/services/importdoc.py:137
+#: MiAZ/frontend/desktop/services/importdoc.py:138
 #, python-brace-format
 msgid ""
 "The file chooser could not be opened.\n"
@@ -1604,19 +1616,19 @@ msgstr ""
 "\n"
 "{error}"
 
-#: MiAZ/frontend/desktop/services/importdoc.py:180
+#: MiAZ/frontend/desktop/services/importdoc.py:183
 #, python-brace-format
 msgid "{count} document imported successfully"
 msgid_plural "{count} documents imported successfully"
 msgstr[0] "{count} documento importado correctamente"
 msgstr[1] "{count} documentos importados correctamente"
 
-#: MiAZ/frontend/desktop/services/importdoc.py:185
+#: MiAZ/frontend/desktop/services/importdoc.py:188
 #: data/resources/plugins/MiAZAutoScan/autoscan.py:589
 msgid "Some documents could not be imported"
 msgstr "Algunos documentos no se pudieron importar"
 
-#: MiAZ/frontend/desktop/services/importdoc.py:186
+#: MiAZ/frontend/desktop/services/importdoc.py:189
 #, python-brace-format
 msgid ""
 "These documents could not be imported:\n"
@@ -1627,15 +1639,15 @@ msgstr ""
 "\n"
 "{items}"
 
-#: MiAZ/frontend/desktop/services/importdoc.py:208
+#: MiAZ/frontend/desktop/services/importdoc.py:211
 msgid "Importing documents"
 msgstr "Importando documentos"
 
-#: MiAZ/frontend/desktop/services/importdoc.py:235
+#: MiAZ/frontend/desktop/services/importdoc.py:238
 msgid "Could not import the documents"
 msgstr "No se han podido importar los documentos"
 
-#: MiAZ/frontend/desktop/services/importdoc.py:236
+#: MiAZ/frontend/desktop/services/importdoc.py:239
 #, python-brace-format
 msgid ""
 "The import stopped before finishing.\n"
@@ -1646,22 +1658,22 @@ msgstr ""
 "\n"
 "{error}"
 
-#: MiAZ/frontend/desktop/services/importdoc.py:256
+#: MiAZ/frontend/desktop/services/importdoc.py:259
 msgid "Include subfolders"
 msgstr "Incluir subcarpetas"
 
-#: MiAZ/frontend/desktop/services/importdoc.py:266
+#: MiAZ/frontend/desktop/services/importdoc.py:269
 #, python-brace-format
 msgid "{count} file would be imported"
 msgid_plural "{count} files would be imported"
 msgstr[0] "Se importaría {count} archivo"
 msgstr[1] "Se importarían {count} archivos"
 
-#: MiAZ/frontend/desktop/services/importdoc.py:275
+#: MiAZ/frontend/desktop/services/importdoc.py:278
 msgid "Import documents"
 msgstr "Importar documentos"
 
-#: MiAZ/frontend/desktop/services/importdoc.py:276
+#: MiAZ/frontend/desktop/services/importdoc.py:279
 #, python-brace-format
 msgid ""
 "You dropped these folders:\n"
@@ -1672,7 +1684,7 @@ msgstr ""
 "\n"
 "{folders}"
 
-#: MiAZ/frontend/desktop/services/importdoc.py:291
+#: MiAZ/frontend/desktop/services/importdoc.py:294
 msgid "There was nothing to import"
 msgstr "No había nada que importar"
 
@@ -1688,8 +1700,8 @@ msgstr[1] ""
 #: MiAZ/frontend/desktop/services/massrename.py:270
 #: MiAZ/frontend/desktop/services/massrename.py:372
 #: MiAZ/frontend/desktop/services/shortcuts.py:85
-#: MiAZ/frontend/desktop/widgets/mainwindow.py:367
-#: MiAZ/frontend/desktop/widgets/mainwindow.py:652
+#: MiAZ/frontend/desktop/widgets/mainwindow.py:448
+#: MiAZ/frontend/desktop/widgets/mainwindow.py:785
 msgid "Mass renaming"
 msgstr "Renombrado masivo"
 
@@ -1801,85 +1813,92 @@ msgstr[1] "Transformar el <b>concepto</b> de {count} archivos:\n"
 msgid "Mass renaming: concept"
 msgstr "Renombrado masivo: concepto"
 
-#: MiAZ/frontend/desktop/services/notes.py:154
+#: MiAZ/frontend/desktop/services/notes.py:150
 #: MiAZ/frontend/desktop/services/shortcuts.py:86
 msgid "Create a new note"
 msgstr "Crear una nota nueva"
 
-#: MiAZ/frontend/desktop/services/notes.py:155
+#: MiAZ/frontend/desktop/services/notes.py:151
 msgid "See all notes…"
 msgstr "Ver todas las notas…"
 
-#: MiAZ/frontend/desktop/services/notes.py:156
-#: MiAZ/frontend/desktop/services/notes.py:705
+#: MiAZ/frontend/desktop/services/notes.py:152
+#: MiAZ/frontend/desktop/services/notes.py:675
 #: MiAZ/frontend/desktop/widgets/notesallview.py:356
 #: MiAZ/frontend/desktop/widgets/noteslistview.py:342
 msgid "Backup notes"
 msgstr "Copia de seguridad de notas"
 
-#: MiAZ/frontend/desktop/services/notes.py:157
+#: MiAZ/frontend/desktop/services/notes.py:153
 msgid "Restore notes"
 msgstr "Restaurar notas"
 
-#: MiAZ/frontend/desktop/services/notes.py:211
-#: MiAZ/frontend/desktop/services/notes.py:279
-#: MiAZ/frontend/desktop/widgets/mainwindow.py:644
+#: MiAZ/frontend/desktop/services/notes.py:207
+#: MiAZ/frontend/desktop/widgets/mainwindow.py:777
 #: data/resources/plugins/MiAZDoctor/doctor.py:50
 msgid "Notes"
 msgstr "Notas"
 
-#: MiAZ/frontend/desktop/services/notes.py:405
+#: MiAZ/frontend/desktop/services/notes.py:280
+#: data/resources/plugins/MiAZDoctor/doctor.py:373
+#, python-brace-format
+msgid "{count} note"
+msgid_plural "{count} notes"
+msgstr[0] "{count} nota"
+msgstr[1] "{count} notas"
+
+#: MiAZ/frontend/desktop/services/notes.py:374
 msgid "Show only documents that have notes"
 msgstr "Mostrar solo los documentos que tienen notas"
 
-#: MiAZ/frontend/desktop/services/notes.py:411
+#: MiAZ/frontend/desktop/services/notes.py:380
 msgid "Only with notes"
 msgstr "Solo con notas"
 
-#: MiAZ/frontend/desktop/services/notes.py:535
+#: MiAZ/frontend/desktop/services/notes.py:505
 #, python-brace-format
 msgid "{n} note(s) for this document"
 msgstr "{n} nota(s) para este documento"
 
-#: MiAZ/frontend/desktop/services/notes.py:610
+#: MiAZ/frontend/desktop/services/notes.py:580
 #: MiAZ/frontend/desktop/widgets/notesallview.py:425
 #: MiAZ/frontend/desktop/widgets/noteslistview.py:408
 #, python-brace-format
 msgid "{count} notes backed up to {name}."
 msgstr "{count} notas copiadas a {name}."
 
-#: MiAZ/frontend/desktop/services/notes.py:613
+#: MiAZ/frontend/desktop/services/notes.py:583
 #: MiAZ/frontend/desktop/widgets/notesallview.py:428
 #: MiAZ/frontend/desktop/widgets/noteslistview.py:411
 msgid "Backing up notes"
 msgstr "Copia de seguridad de las notas"
 
-#: MiAZ/frontend/desktop/services/notes.py:632
+#: MiAZ/frontend/desktop/services/notes.py:602
 #: MiAZ/frontend/desktop/widgets/notesallview.py:435
 #: MiAZ/frontend/desktop/widgets/noteslistview.py:418
 #, python-brace-format
 msgid "{count} notes restored from {name}."
 msgstr "{count} notas restauradas desde {name}."
 
-#: MiAZ/frontend/desktop/services/notes.py:641
+#: MiAZ/frontend/desktop/services/notes.py:611
 #: MiAZ/frontend/desktop/widgets/notesallview.py:438
 #: MiAZ/frontend/desktop/widgets/noteslistview.py:425
 msgid "Restoring notes"
 msgstr "Restaurando las notas"
 
-#: MiAZ/frontend/desktop/services/notes.py:654
+#: MiAZ/frontend/desktop/services/notes.py:624
 #: MiAZ/frontend/desktop/widgets/noteslistview.py:53
 #, python-brace-format
 msgid "Notes - {document}"
 msgstr "Notas: {document}"
 
-#: MiAZ/frontend/desktop/services/notes.py:712
+#: MiAZ/frontend/desktop/services/notes.py:682
 #: MiAZ/frontend/desktop/widgets/notesallview.py:375
 #: MiAZ/frontend/desktop/widgets/noteslistview.py:358
 msgid "Restore notes from backup"
 msgstr "Restaurar notas desde la copia de seguridad"
 
-#: MiAZ/frontend/desktop/services/notes.py:714
+#: MiAZ/frontend/desktop/services/notes.py:684
 #: MiAZ/frontend/desktop/widgets/dr.py:295
 #: MiAZ/frontend/desktop/widgets/dr.py:341
 #: MiAZ/frontend/desktop/widgets/notesallview.py:377
@@ -1887,7 +1906,7 @@ msgstr "Restaurar notas desde la copia de seguridad"
 msgid "Zip archives"
 msgstr "Archivos ZIP"
 
-#: MiAZ/frontend/desktop/services/notes.py:728
+#: MiAZ/frontend/desktop/services/notes.py:698
 #: MiAZ/frontend/desktop/widgets/dr.py:178
 #: MiAZ/frontend/desktop/widgets/notesallview.py:445
 #: MiAZ/frontend/desktop/widgets/noteslistview.py:430
@@ -1950,13 +1969,15 @@ msgid "Workspace"
 msgstr "Área de trabajo"
 
 #: MiAZ/frontend/desktop/services/shortcuts.py:69
-#: MiAZ/frontend/desktop/widgets/mainwindow.py:693
-#: MiAZ/frontend/desktop/widgets/settings.py:429
+#: MiAZ/frontend/desktop/widgets/mainwindow.py:826
 #: data/resources/plugins/MiAZHistory/history/summary.py:78
+#: MiAZ/frontend/desktop/widgets/pluginlist.py:164
 msgid "Settings"
 msgstr "Ajustes"
 
 #: MiAZ/frontend/desktop/services/shortcuts.py:71
+#: MiAZ/frontend/desktop/widgets/settings.py:474
+#: MiAZ/frontend/desktop/widgets/settings.py:477
 #: data/io.github.t00m.MiAZ.metainfo.xml.in:54
 #: data/resources/plugins/MiAZHistory/history/summary.py:26
 msgid "Repository settings"
@@ -1968,12 +1989,12 @@ msgid "Main menu"
 msgstr "Menú principal"
 
 #: MiAZ/frontend/desktop/services/shortcuts.py:75
-#: MiAZ/frontend/desktop/widgets/mainwindow.py:697
+#: MiAZ/frontend/desktop/widgets/mainwindow.py:830
 msgid "Fullscreen"
 msgstr "Pantalla completa"
 
 #: MiAZ/frontend/desktop/services/shortcuts.py:76
-#: MiAZ/frontend/desktop/widgets/mainwindow.py:716
+#: MiAZ/frontend/desktop/widgets/mainwindow.py:849
 msgid "Quit"
 msgstr "Salir"
 
@@ -1982,8 +2003,9 @@ msgid "Open document"
 msgstr "Abrir documento"
 
 #: MiAZ/frontend/desktop/services/shortcuts.py:82
-#: MiAZ/frontend/desktop/widgets/mainwindow.py:290
-#: MiAZ/frontend/desktop/widgets/mainwindow.py:370
+#: MiAZ/frontend/desktop/widgets/mainwindow.py:338
+#: MiAZ/frontend/desktop/widgets/mainwindow.py:340
+#: MiAZ/frontend/desktop/widgets/mainwindow.py:452
 msgid "Delete documents"
 msgstr "Borrar documentos"
 
@@ -1999,28 +2021,28 @@ msgstr "Ver todas las notas"
 #. most of the vertical space. The user expands this row to edit them.
 #: MiAZ/frontend/desktop/services/shortcuts.py:89
 #: MiAZ/frontend/desktop/widgets/noteeditor.py:60
-#: MiAZ/frontend/desktop/widgets/workspace.py:845
+#: MiAZ/frontend/desktop/widgets/workspace.py:848
 msgid "Details"
 msgstr "Detalles"
 
 #: MiAZ/frontend/desktop/services/shortcuts.py:90
-#: MiAZ/frontend/desktop/widgets/workspace.py:846
+#: MiAZ/frontend/desktop/widgets/workspace.py:849
 msgid "Grid"
 msgstr "Cuadrícula"
 
 #: MiAZ/frontend/desktop/services/shortcuts.py:91
-#: MiAZ/frontend/desktop/widgets/workspace.py:847
+#: MiAZ/frontend/desktop/widgets/workspace.py:850
 msgid "Timeline"
 msgstr "Cronología"
 
 #: MiAZ/frontend/desktop/services/shortcuts.py:92
 #: MiAZ/frontend/desktop/widgets/conversationview.py:197
-#: MiAZ/frontend/desktop/widgets/workspace.py:848
+#: MiAZ/frontend/desktop/widgets/workspace.py:851
 msgid "Conversations"
 msgstr "Conversaciones"
 
 #: MiAZ/frontend/desktop/services/shortcuts.py:93
-#: MiAZ/frontend/desktop/widgets/workspace.py:849
+#: MiAZ/frontend/desktop/widgets/workspace.py:852
 msgid "Filenames"
 msgstr "Nombres de archivo"
 
@@ -2035,7 +2057,7 @@ msgid "Search in Concept field"
 msgstr "Buscar en el campo Concepto"
 
 #: MiAZ/frontend/desktop/services/shortcuts.py:97
-#: MiAZ/frontend/desktop/widgets/sidebar.py:190
+#: MiAZ/frontend/desktop/widgets/sidebar.py:192
 msgid "Clear all filters"
 msgstr "Limpiar todos los filtros"
 
@@ -2048,7 +2070,7 @@ msgid "Toggle document preview"
 msgstr "Mostrar u ocultar la vista previa"
 
 #: MiAZ/frontend/desktop/services/shortcuts.py:100
-#: MiAZ/frontend/desktop/widgets/workspace.py:934
+#: MiAZ/frontend/desktop/widgets/workspace.py:1017
 msgid "Choose the columns to show"
 msgstr "Elegir las columnas que mostrar"
 
@@ -2099,7 +2121,7 @@ msgid "Create a repository"
 msgstr "Crear un repositorio"
 
 #: MiAZ/frontend/desktop/widgets/assistant.py:108
-#: MiAZ/frontend/desktop/widgets/helpwindow.py:44
+#: MiAZ/frontend/desktop/widgets/helpwindow.py:51
 msgid "Back"
 msgstr "Atrás"
 
@@ -2237,7 +2259,7 @@ msgstr "{n} habilitado(s)"
 
 #. Last, so a plugin site stays the page the Browser opens on. With no
 #. plugin site it is the only entry, and the Browser shows the help.
-#: MiAZ/frontend/desktop/widgets/browserpage.py:137
+#: MiAZ/frontend/desktop/widgets/browserpage.py:138
 #: MiAZ/frontend/desktop/widgets/helpwindow.py:31
 msgid "MiAZ Help"
 msgstr "Ayuda de MiAZ"
@@ -2309,12 +2331,13 @@ msgid "Add repository"
 msgstr "Añadir repositorio"
 
 #: MiAZ/frontend/desktop/widgets/configview.py:238
-#: MiAZ/frontend/desktop/widgets/mainwindow.py:223
-#: MiAZ/frontend/desktop/widgets/mainwindow.py:313
-#: MiAZ/frontend/desktop/widgets/rename.py:930
+#: MiAZ/frontend/desktop/widgets/mainwindow.py:243
+#: MiAZ/frontend/desktop/widgets/mainwindow.py:377
+#: MiAZ/frontend/desktop/widgets/rename.py:1080
 #: MiAZ/frontend/desktop/widgets/selector.py:57
 #: MiAZ/frontend/desktop/widgets/selector.py:227
 #: data/resources/plugins/MiAZContacts/contacts/editor.py:183
+#: data/resources/plugins/MiAZProjectMgt/projmgt.py:810
 msgid "Add"
 msgstr "Añadir"
 
@@ -2325,8 +2348,8 @@ msgstr "Repositorio añadido a la lista de repositorios disponible"
 #: MiAZ/frontend/desktop/widgets/configview.py:257
 #: MiAZ/frontend/desktop/widgets/configview.py:301
 #: MiAZ/frontend/desktop/widgets/configview.py:328
-#: MiAZ/frontend/desktop/widgets/configview.py:782
-#: MiAZ/frontend/desktop/widgets/configview.py:815
+#: MiAZ/frontend/desktop/widgets/configview.py:737
+#: MiAZ/frontend/desktop/widgets/configview.py:987
 #: MiAZ/frontend/desktop/widgets/selector.py:198
 #: MiAZ/frontend/desktop/widgets/selector.py:245
 #: MiAZ/frontend/desktop/widgets/selector.py:302
@@ -2395,67 +2418,11 @@ msgstr "{title} {item} establecido como valor por defecto"
 msgid "{title} {item} removed from de list of used items"
 msgstr "{title} {item} eliminado de la lista de elementos en uso"
 
-#: MiAZ/frontend/desktop/widgets/configview.py:597
-#: MiAZ/frontend/desktop/widgets/notesallview.py:24
-msgid "All categories"
-msgstr "Todas las categorías"
-
-#: MiAZ/frontend/desktop/widgets/configview.py:719
-msgid "All subcategories"
-msgstr "Todas las subcategorías"
-
-#: MiAZ/frontend/desktop/widgets/configview.py:756
-#, python-brace-format
-msgid "not a plugin archive: {problem}"
-msgstr "no es un archivo de plugin: {problem}"
-
-#: MiAZ/frontend/desktop/widgets/configview.py:779
-#, python-brace-format
-msgid "Plugin {plugin_name} v{plugin_version} imported successfully"
-msgstr "Plugin {plugin_name} v{plugin_version} importado satisfactoriamente"
-
-#: MiAZ/frontend/desktop/widgets/configview.py:783
-#, python-brace-format
-msgid "Error: {error}"
-msgstr "Error: {error}"
-
-#: MiAZ/frontend/desktop/widgets/configview.py:805
-#: MiAZ/frontend/desktop/widgets/selector.py:336
-#, python-brace-format
-msgid "Delete {title}?"
-msgstr "¿Borrar {title}?"
-
-#: MiAZ/frontend/desktop/widgets/configview.py:806
-#: MiAZ/frontend/desktop/widgets/selector.py:337
-#, python-brace-format
-msgid "<i>{desc}</i> will be permanently removed."
-msgstr "<i>{desc}</i> se eliminará de forma permanente."
-
-#: MiAZ/frontend/desktop/widgets/configview.py:816
-#, python-brace-format
-msgid ""
-"{title} <i>{desc}</i> is still enabled.\n"
-"Please, disable it first before deleting it."
-msgstr ""
-"{title} <i>{desc}</i> todavía está habilitado\n"
-"Por favor, deshabilítalo primero antes de borrarlo."
-
-#: MiAZ/frontend/desktop/widgets/configview.py:838
-#, python-brace-format
-msgid "{title} {desc}  removed from de list of available {item_types}"
-msgstr "{title} {desc} eliminado de la lista de {item_types} disponibles"
-
-#: MiAZ/frontend/desktop/widgets/configview.py:841
-#, python-brace-format
-msgid "{title} {desc}  not removed from de list of available {item_types}"
-msgstr ""
-"{title} {desc} no fue eliminado de la lista de {item_types} disponibles"
-
-#: MiAZ/frontend/desktop/widgets/configview.py:877
+#: MiAZ/frontend/desktop/widgets/configview.py:590
 msgid "Cannot enable plugin"
 msgstr "No se puede habilitar el plugin"
 
-#: MiAZ/frontend/desktop/widgets/configview.py:878
+#: MiAZ/frontend/desktop/widgets/configview.py:591
 #, python-brace-format
 msgid ""
 "<b>{plugin}</b> is on disk but the plugin engine has not seen it. Restart "
@@ -2464,31 +2431,11 @@ msgstr ""
 "<b>{plugin}</b> está en el disco pero el motor de plugins no lo ha visto. "
 "Reinicie MiAZ y vuelva a intentarlo."
 
-#: MiAZ/frontend/desktop/widgets/configview.py:912
-msgid "Cannot disable plugin"
-msgstr "No se puede deshabilitar el plugin"
-
-#: MiAZ/frontend/desktop/widgets/configview.py:913
-#, python-brace-format
-msgid ""
-"Plugin <b>{plugin}</b> is required by the following enabled plugin(s):\n"
-"\n"
-"{deps}\n"
-"\n"
-"Disable them first."
-msgstr ""
-"El plugin <b>{plugin}</b> es necesario para los siguientes plugins "
-"habilitados:\n"
-"\n"
-"{deps}\n"
-"\n"
-"Deshabilítalos primero."
-
-#: MiAZ/frontend/desktop/widgets/configview.py:947
+#: MiAZ/frontend/desktop/widgets/configview.py:624
 msgid "Missing plugin dependencies"
 msgstr "Faltan dependencias de plugins"
 
-#: MiAZ/frontend/desktop/widgets/configview.py:948
+#: MiAZ/frontend/desktop/widgets/configview.py:625
 #, python-brace-format
 msgid ""
 "Plugin <b>{plugin}</b> requires the following plugin(s) which are not "
@@ -2501,11 +2448,11 @@ msgstr ""
 "\n"
 "{deps}"
 
-#: MiAZ/frontend/desktop/widgets/configview.py:955
+#: MiAZ/frontend/desktop/widgets/configview.py:632
 msgid "Enable required plugins"
 msgstr "Habilitar los plugins necesarios"
 
-#: MiAZ/frontend/desktop/widgets/configview.py:956
+#: MiAZ/frontend/desktop/widgets/configview.py:633
 #, python-brace-format
 msgid ""
 "Plugin <b>{plugin}</b> requires the following plugin(s) which are not "
@@ -2522,32 +2469,99 @@ msgstr ""
 "\n"
 "¿Habilitarlos ahora?"
 
-#: MiAZ/frontend/desktop/widgets/configview.py:960
+#: MiAZ/frontend/desktop/widgets/configview.py:637
 #: MiAZ/frontend/desktop/widgets/selector.py:98
 #: data/resources/plugins/MiAZAIAssistant/miazai/ui/dialog.py:362
 msgid "Enable"
 msgstr "Habilitar"
 
-#: MiAZ/frontend/desktop/widgets/configview.py:995
+#: MiAZ/frontend/desktop/widgets/configview.py:665
+msgid "Cannot disable plugin"
+msgstr "No se puede deshabilitar el plugin"
+
+#: MiAZ/frontend/desktop/widgets/configview.py:666
+#, python-brace-format
+msgid ""
+"Plugin <b>{plugin}</b> is required by the following enabled plugin(s):\n"
+"\n"
+"{deps}\n"
+"\n"
+"Disable them first."
+msgstr ""
+"El plugin <b>{plugin}</b> es necesario para los siguientes plugins "
+"habilitados:\n"
+"\n"
+"{deps}\n"
+"\n"
+"Deshabilítalos primero."
+
+#: MiAZ/frontend/desktop/widgets/configview.py:710
+#, python-brace-format
+msgid "not a plugin archive: {problem}"
+msgstr "no es un archivo de plugin: {problem}"
+
+#: MiAZ/frontend/desktop/widgets/configview.py:732
+#, python-brace-format
+msgid "Plugin {plugin_name} v{plugin_version} imported successfully"
+msgstr "Plugin {plugin_name} v{plugin_version} importado satisfactoriamente"
+
+#: MiAZ/frontend/desktop/widgets/configview.py:738
+#, python-brace-format
+msgid "Error: {error}"
+msgstr "Error: {error}"
+
+#: MiAZ/frontend/desktop/widgets/configview.py:806
+#: MiAZ/frontend/desktop/widgets/notesallview.py:24
+msgid "All categories"
+msgstr "Todas las categorías"
+
+#: MiAZ/frontend/desktop/widgets/configview.py:928
+msgid "All subcategories"
+msgstr "Todas las subcategorías"
+
+#: MiAZ/frontend/desktop/widgets/configview.py:977
+#: MiAZ/frontend/desktop/widgets/selector.py:336
+#, python-brace-format
+msgid "Delete {title}?"
+msgstr "¿Borrar {title}?"
+
+#: MiAZ/frontend/desktop/widgets/configview.py:978
+#: MiAZ/frontend/desktop/widgets/selector.py:337
+#, python-brace-format
+msgid "<i>{desc}</i> will be permanently removed."
+msgstr "<i>{desc}</i> se eliminará de forma permanente."
+
+#: MiAZ/frontend/desktop/widgets/configview.py:988
+#, python-brace-format
+msgid ""
+"{title} <i>{desc}</i> is still enabled.\n"
+"Please, disable it first before deleting it."
+msgstr ""
+"{title} <i>{desc}</i> todavía está habilitado\n"
+"Por favor, deshabilítalo primero antes de borrarlo."
+
+#: MiAZ/frontend/desktop/widgets/configview.py:1010
+#, python-brace-format
+msgid "{title} {desc}  removed from de list of available {item_types}"
+msgstr "{title} {desc} eliminado de la lista de {item_types} disponibles"
+
+#: MiAZ/frontend/desktop/widgets/configview.py:1013
+#, python-brace-format
+msgid "{title} {desc}  not removed from de list of available {item_types}"
+msgstr ""
+"{title} {desc} no fue eliminado de la lista de {item_types} disponibles"
+
+#: MiAZ/frontend/desktop/widgets/configview.py:1063
 msgid "Plugin info"
 msgstr "Información del plugin"
 
-#: MiAZ/frontend/desktop/widgets/configview.py:996
+#: MiAZ/frontend/desktop/widgets/configview.py:1064
 msgid "Properties"
 msgstr "Propiedades"
 
-#: MiAZ/frontend/desktop/widgets/configview.py:1001
+#: MiAZ/frontend/desktop/widgets/configview.py:1069
 msgid "Data Sheet"
 msgstr "Ficha de datos"
-
-#: MiAZ/frontend/desktop/widgets/conversationview.py:91
-#: MiAZ/frontend/desktop/widgets/docpreview.py:222
-#: MiAZ/frontend/desktop/widgets/gridview.py:123
-#: MiAZ/frontend/desktop/widgets/timelineview.py:235
-#: data/resources/plugins/MiAZOikos/oikos/view.py:320
-#: data/resources/plugins/MiAZRelated/relateddocs.py:133
-msgid "No date"
-msgstr "Sin fecha"
 
 #: MiAZ/frontend/desktop/widgets/conversationview.py:92
 #, python-brace-format
@@ -2589,37 +2603,60 @@ msgstr "Entre {parties}"
 msgid "YYYYmmdd"
 msgstr "AAAAmmdd"
 
-#: MiAZ/frontend/desktop/widgets/dateentry.py:77
+#. Back to today in one click, under the calendar. Without it, a date
+#. that was not known (99991231) had to be typed over.
+#: MiAZ/frontend/desktop/widgets/dateentry.py:47
+msgid "Today"
+msgstr "Hoy"
+
+#: MiAZ/frontend/desktop/widgets/dateentry.py:48
+msgid "Set today's date"
+msgstr "Poner la fecha de hoy"
+
+#: MiAZ/frontend/desktop/widgets/dateentry.py:97
 msgid "date not known"
 msgstr "fecha desconocida"
 
-#: MiAZ/frontend/desktop/widgets/dateentry.py:81
+#: MiAZ/frontend/desktop/widgets/dateentry.py:102
 msgid "not a date"
 msgstr "no es una fecha"
 
-#: MiAZ/frontend/desktop/widgets/docpreview.py:83
+#: MiAZ/frontend/desktop/widgets/docpreview.py:85
 msgid "No document selected"
 msgstr "Ningún documento seleccionado"
 
-#: MiAZ/frontend/desktop/widgets/docpreview.py:99
+#: MiAZ/frontend/desktop/widgets/docpreview.py:101
 msgid "No preview available"
 msgstr "No hay vista previa disponible"
 
-#: MiAZ/frontend/desktop/widgets/docpreview.py:114
+#: MiAZ/frontend/desktop/widgets/docpreview.py:116
 msgid "Open in the default application"
 msgstr "Abrir en la aplicación predeterminada"
 
-#: MiAZ/frontend/desktop/widgets/docpreview.py:122
+#: MiAZ/frontend/desktop/widgets/docpreview.py:124
+#: MiAZ/frontend/desktop/widgets/docpreview.py:143
 msgid "Show the page smaller"
 msgstr "Ver la página más pequeña"
 
-#: MiAZ/frontend/desktop/widgets/docpreview.py:126
+#: MiAZ/frontend/desktop/widgets/docpreview.py:128
+#: MiAZ/frontend/desktop/widgets/docpreview.py:142
 msgid "Show the page bigger"
 msgstr "Ver la página más grande"
 
-#: MiAZ/frontend/desktop/widgets/docpreview.py:134
+#: MiAZ/frontend/desktop/widgets/docpreview.py:138
+msgid "Zoom"
+msgstr "Zoom"
+
+#: MiAZ/frontend/desktop/widgets/docpreview.py:156
+#: MiAZ/frontend/desktop/widgets/mainwindow.py:436
 msgid "Hide the preview"
 msgstr "Ocultar la vista previa"
+
+#: MiAZ/frontend/desktop/widgets/docpreview.py:251
+#: data/resources/plugins/MiAZOikos/oikos/view.py:320
+#: data/resources/plugins/MiAZRelated/relateddocs.py:133
+msgid "No date"
+msgstr "Sin fecha"
 
 #: MiAZ/frontend/desktop/widgets/dr.py:37
 msgid "Backup & Restore"
@@ -2782,12 +2819,12 @@ msgstr "Restaurando el repositorio"
 
 #. The seven fields in filename order, then the extension, which is
 #. where it sits on the row.
-#: MiAZ/frontend/desktop/widgets/filenamesview.py:147
+#: MiAZ/frontend/desktop/widgets/filenamesview.py:169
 #: MiAZ/frontend/desktop/widgets/views.py:81
 msgid "Ext."
 msgstr "Ext."
 
-#: MiAZ/frontend/desktop/widgets/filenamesview.py:159
+#: MiAZ/frontend/desktop/widgets/filenamesview.py:181
 #, python-brace-format
 msgid "Sort by {field}"
 msgstr "Ordenar por {field}"
@@ -2796,28 +2833,28 @@ msgstr "Ordenar por {field}"
 msgid "No preview"
 msgstr "Sin vista previa"
 
-#: MiAZ/frontend/desktop/widgets/gridview.py:126
+#: MiAZ/frontend/desktop/widgets/gridview.py:127
 #, python-brace-format
 msgid "<b>{purpose}</b> sent by <b>{sender}</b>"
 msgstr "<b>{purpose}</b> enviado por <b>{sender}</b>"
 
-#: MiAZ/frontend/desktop/widgets/gridview.py:270
+#: MiAZ/frontend/desktop/widgets/gridview.py:271
 msgid "Smaller pages"
 msgstr "Páginas más pequeñas"
 
-#: MiAZ/frontend/desktop/widgets/gridview.py:274
+#: MiAZ/frontend/desktop/widgets/gridview.py:275
 msgid "Bigger pages"
 msgstr "Páginas más grandes"
 
-#: MiAZ/frontend/desktop/widgets/helpwindow.py:47
+#: MiAZ/frontend/desktop/widgets/helpwindow.py:54
 msgid "Forward"
 msgstr "Adelante"
 
-#: MiAZ/frontend/desktop/widgets/helpwindow.py:50
+#: MiAZ/frontend/desktop/widgets/helpwindow.py:57
 msgid "Help contents"
 msgstr "Índice de la ayuda"
 
-#: MiAZ/frontend/desktop/widgets/helpwindow.py:56
+#: MiAZ/frontend/desktop/widgets/helpwindow.py:63
 msgid "Open in the web browser"
 msgstr "Abrir en el navegador web"
 
@@ -2842,72 +2879,119 @@ msgstr "Detener"
 msgid "{label}: failed"
 msgstr "{label}: falló"
 
-#: MiAZ/frontend/desktop/widgets/mainwindow.py:140
+#: MiAZ/frontend/desktop/widgets/mainwindow.py:32
+#, python-brace-format
+msgid "{total} document"
+msgid_plural "{total} documents"
+msgstr[0] "{total} documento"
+msgstr[1] "{total} documentos"
+
+#: MiAZ/frontend/desktop/widgets/mainwindow.py:35
+#, python-brace-format
+msgid "{shown} of {total} document"
+msgid_plural "{shown} of {total} documents"
+msgstr[0] "{shown} de {total} documento"
+msgstr[1] "{shown} de {total} documentos"
+
+#: MiAZ/frontend/desktop/widgets/mainwindow.py:38
+#: MiAZ/frontend/desktop/widgets/mainwindow.py:706
+#, python-brace-format
+msgid "{count} selected"
+msgid_plural "{count} selected"
+msgstr[0] "{count} seleccionado"
+msgstr[1] "{count} seleccionados"
+
+#: MiAZ/frontend/desktop/widgets/mainwindow.py:168
 #: MiAZ/frontend/desktop/widgets/notesmodel.py:35
 msgid "Review"
 msgstr "Revisar"
 
-#: MiAZ/frontend/desktop/widgets/mainwindow.py:141
+#: MiAZ/frontend/desktop/widgets/mainwindow.py:169
 msgid "There are documents pending of review"
 msgstr "Hay documentos pendientes de revisión"
 
-#: MiAZ/frontend/desktop/widgets/mainwindow.py:153
-msgid ""
-"Show or hide the sidebar.\n"
-"Press F9 to toggle it.\n"
-"You can hide this button in Settings ▸ User Interface."
-msgstr ""
-"Mostrar u ocultar la barra lateral.\n"
-"Pulse F9 para alternarla.\n"
-"Puede ocultar este botón en Ajustes ▸ Interfaz de usuario."
+#: MiAZ/frontend/desktop/widgets/mainwindow.py:180
+msgid "Show or hide the sidebar"
+msgstr "Mostrar u ocultar la barra lateral"
 
-#: MiAZ/frontend/desktop/widgets/mainwindow.py:222
+#: MiAZ/frontend/desktop/widgets/mainwindow.py:241
 msgid "Add or import documents"
 msgstr "Añadir o importar documentos"
 
-#: MiAZ/frontend/desktop/widgets/mainwindow.py:241
+#: MiAZ/frontend/desktop/widgets/mainwindow.py:242
+msgid "files"
+msgstr "archivos"
+
+#: MiAZ/frontend/desktop/widgets/mainwindow.py:242
+msgid "folder"
+msgstr "carpeta"
+
+#: MiAZ/frontend/desktop/widgets/mainwindow.py:270
 msgid "Actions for the selected documents"
 msgstr "Acciones para los documentos seleccionados"
 
-#: MiAZ/frontend/desktop/widgets/mainwindow.py:256
-#: MiAZ/frontend/desktop/widgets/mainwindow.py:359
-msgid "View document"
-msgstr "Ver documento"
+#: MiAZ/frontend/desktop/widgets/mainwindow.py:282
+#: data/resources/plugins/MiAZDoctor/doctor.py:187
+#: data/resources/plugins/MiAZRelated/relateddocs.py:137
+msgid "Open"
+msgstr "Abrir"
 
-#: MiAZ/frontend/desktop/widgets/mainwindow.py:278
+#: MiAZ/frontend/desktop/widgets/mainwindow.py:283
+#: MiAZ/frontend/desktop/widgets/mainwindow.py:286
+msgid "Open the document in its application"
+msgstr "Abrir el documento en su aplicación"
+
+#: MiAZ/frontend/desktop/widgets/mainwindow.py:294
+#: MiAZ/frontend/desktop/widgets/mainwindow.py:305
+msgid "Rename…"
+msgstr "Renombrar…"
+
+#: MiAZ/frontend/desktop/widgets/mainwindow.py:306
 msgid "Mass rename documents"
 msgstr "Renombrado masivo de documentos"
 
-#: MiAZ/frontend/desktop/widgets/mainwindow.py:579
-#, python-brace-format
-msgid "{ns} documents selected\n"
-msgstr "{ns} documentos seleccionados\n"
+#. Copy names
+#: MiAZ/frontend/desktop/widgets/mainwindow.py:315
+msgid "Copy names"
+msgstr "Copiar nombres"
 
-#: MiAZ/frontend/desktop/widgets/mainwindow.py:580
-#, python-brace-format
-msgid "{nv} documents in this view\n"
-msgstr "{nv} documentos en esta vista\n"
+#: MiAZ/frontend/desktop/widgets/mainwindow.py:318
+msgid "Copy the names of the selected documents"
+msgstr "Copiar los nombres de los documentos seleccionados"
 
-#: MiAZ/frontend/desktop/widgets/mainwindow.py:581
-#, python-brace-format
-msgid "{nr} documents in this repository"
-msgstr "{nr} documentos en este repositorio"
+#: MiAZ/frontend/desktop/widgets/mainwindow.py:326
+#: MiAZ/frontend/desktop/widgets/mainwindow.py:458
+#: data/resources/plugins/MiAZInsights/insights/render.py:50
+msgid "More"
+msgstr "Más"
 
-#: MiAZ/frontend/desktop/widgets/mainwindow.py:674
+#: MiAZ/frontend/desktop/widgets/mainwindow.py:328
+msgid "More actions for the selected documents"
+msgstr "Más acciones para los documentos seleccionados"
+
+#: MiAZ/frontend/desktop/widgets/mainwindow.py:337
+msgid "Move to Trash"
+msgstr "Mover a la papelera"
+
+#: MiAZ/frontend/desktop/widgets/mainwindow.py:440
+msgid "View document"
+msgstr "Ver documento"
+
+#: MiAZ/frontend/desktop/widgets/mainwindow.py:807
 #, python-brace-format
 msgid "Repository {name}"
 msgstr "Repositorio {name}"
 
-#: MiAZ/frontend/desktop/widgets/mainwindow.py:701
+#: MiAZ/frontend/desktop/widgets/mainwindow.py:834
 msgid "Keyboard Shortcuts"
 msgstr "Atajos de teclado"
 
-#: MiAZ/frontend/desktop/widgets/mainwindow.py:713
+#: MiAZ/frontend/desktop/widgets/mainwindow.py:846
 #: data/io.github.t00m.MiAZ.metainfo.xml.in:66
 msgid "About MiAZ"
 msgstr "Acerca de MiAZ"
 
-#: MiAZ/frontend/desktop/widgets/mainwindow.py:722
+#: MiAZ/frontend/desktop/widgets/mainwindow.py:855
 msgid "Main Menu"
 msgstr "Menú principal"
 
@@ -2954,7 +3038,7 @@ msgstr "Nota (Markdown)"
 #: MiAZ/frontend/desktop/widgets/selector.py:61
 #: MiAZ/frontend/desktop/widgets/selector.py:81
 #: data/resources/plugins/MiAZContacts/contacts/card.py:115
-#: data/resources/plugins/MiAZContacts/contacts/manager.py:84
+#: data/resources/plugins/MiAZContacts/contacts/manager.py:117
 msgid "Edit"
 msgstr "Editar"
 
@@ -3094,6 +3178,7 @@ msgid "Deleted {count} note(s)"
 msgstr "Se borró {count} nota(s)"
 
 #: MiAZ/frontend/desktop/widgets/notesmodel.py:16
+#: MiAZ/frontend/desktop/widgets/settings.py:449
 #: data/resources/plugins/MiAZAIAssistant/miazai/ui/settings.py:47
 msgid "General"
 msgstr "General"
@@ -3143,100 +3228,154 @@ msgstr "{n} nota(s) · {doc}"
 msgid "(empty note)"
 msgstr "(nota vacía)"
 
-#: MiAZ/frontend/desktop/widgets/pages.py:22
+#: MiAZ/frontend/desktop/widgets/pages.py:24
 #, python-brace-format
 msgid "Welcome to {shortname}"
 msgstr "Te damos la bienvenida a {shortname}"
 
-#: MiAZ/frontend/desktop/widgets/pages.py:23
+#: MiAZ/frontend/desktop/widgets/pages.py:25
 msgid "No active repositories have been found"
 msgstr "No se ha encontrado ningún repositorio activo"
 
 #. Primary action: the guided first-run assistant.
-#: MiAZ/frontend/desktop/widgets/pages.py:32
+#: MiAZ/frontend/desktop/widgets/pages.py:34
 msgid "Set up a repository"
 msgstr "Configurar un repositorio"
 
 #. Secondary action: the advanced repository manager.
-#: MiAZ/frontend/desktop/widgets/pages.py:40
+#: MiAZ/frontend/desktop/widgets/pages.py:42
 msgid "Manage repositories"
 msgstr "Gestionar repositorios"
 
-#: MiAZ/frontend/desktop/widgets/pages.py:63
+#: MiAZ/frontend/desktop/widgets/pages.py:65
 msgid "No documents found"
 msgstr "No se han encontrado documentos"
 
-#: MiAZ/frontend/desktop/widgets/pages.py:64
+#: MiAZ/frontend/desktop/widgets/pages.py:66
 msgid "Try a different search, reset filters or add new documents"
 msgstr "Prueba otra búsqueda, restablece los filtros o añade nuevos documentos"
 
-#: MiAZ/frontend/desktop/widgets/pages.py:76
+#. The same menu as the toolbar Add button, so every enabled Import
+#. plugin (scanner, ZIP file) has its entry here too.
+#. When filters hide everything, clearing them is the way back.
+#: MiAZ/frontend/desktop/widgets/pages.py:77
+msgid "Clear Filters"
+msgstr "Quitar filtros"
+
+#: MiAZ/frontend/desktop/widgets/pages.py:86
 msgid "Add documents"
 msgstr "Añadir documentos"
 
-#: MiAZ/frontend/desktop/widgets/pages.py:101
-#: MiAZ/frontend/desktop/widgets/workspace.py:1527
-#, python-brace-format
-msgid "Review ({review})"
-msgstr "Revisar ({review})"
+#: MiAZ/frontend/desktop/widgets/pages.py:118
+msgid "No documents yet"
+msgstr "Aún no hay documentos"
 
-#: MiAZ/frontend/desktop/widgets/rename.py:86
+#: MiAZ/frontend/desktop/widgets/pages.py:120
+msgid "Add the first one from a file or a folder, or drop it here."
+msgstr "Añade el primero desde un archivo o una carpeta, o suéltalo aquí."
+
+#: MiAZ/frontend/desktop/widgets/pages.py:125
+msgid "No documents match"
+msgstr "Ningún documento coincide"
+
+#: MiAZ/frontend/desktop/widgets/pages.py:126
+#, python-brace-format
+msgid "{count} document is hidden."
+msgid_plural "{count} documents are hidden."
+msgstr[0] "{count} documento está oculto."
+msgstr[1] "{count} documentos están ocultos."
+
+#: MiAZ/frontend/desktop/widgets/pages.py:130
+#, python-brace-format
+msgid "The filter {names} leaves nothing."
+msgid_plural "The filters {names} together leave nothing."
+msgstr[0] "El filtro {names} no deja nada."
+msgstr[1] "Los filtros {names} juntos no dejan nada."
+
+#: MiAZ/frontend/desktop/widgets/pages.py:149
+#: MiAZ/frontend/desktop/widgets/workspace.py:1650
+#, python-brace-format
+msgid "{review} to review"
+msgid_plural "{review} to review"
+msgstr[0] "{review} por revisar"
+msgstr[1] "{review} por revisar"
+
+#: MiAZ/frontend/desktop/widgets/rename.py:45
+msgid "New country…"
+msgstr "Nuevo país…"
+
+#: MiAZ/frontend/desktop/widgets/rename.py:46
+msgid "New group…"
+msgstr "Nuevo grupo…"
+
+#: MiAZ/frontend/desktop/widgets/rename.py:47
+msgid "New sender…"
+msgstr "Nuevo remitente…"
+
+#: MiAZ/frontend/desktop/widgets/rename.py:48
+msgid "New purpose…"
+msgstr "Nuevo propósito…"
+
+#: MiAZ/frontend/desktop/widgets/rename.py:49
+msgid "New recipient…"
+msgstr "Nuevo destinatario…"
+
+#: MiAZ/frontend/desktop/widgets/rename.py:177
 msgid "Fields"
 msgstr "Campos"
 
-#: MiAZ/frontend/desktop/widgets/rename.py:215
+#: MiAZ/frontend/desktop/widgets/rename.py:356
 msgid "Choose a concept"
 msgstr "Elige un concepto"
 
-#: MiAZ/frontend/desktop/widgets/rename.py:270
-#, python-brace-format
-msgid "Add a new {title} to this repository"
-msgstr "Añadir un nuevo {title} a este repositorio"
-
-#: MiAZ/frontend/desktop/widgets/rename.py:362
+#: MiAZ/frontend/desktop/widgets/rename.py:544
 msgid "No suggestions"
 msgstr "Sin sugerencias"
 
-#: MiAZ/frontend/desktop/widgets/rename.py:363
+#: MiAZ/frontend/desktop/widgets/rename.py:545
 msgid "No other documents share this concept yet."
 msgstr "Todavía no hay otros documentos que compartan este concepto."
 
-#: MiAZ/frontend/desktop/widgets/rename.py:369
+#: MiAZ/frontend/desktop/widgets/rename.py:551
 msgid "Suggested metadata"
 msgstr "Metadatos sugeridos"
 
-#: MiAZ/frontend/desktop/widgets/rename.py:453
+#: MiAZ/frontend/desktop/widgets/rename.py:584
+msgid "Type the date as YYYYMMDD, or pick it in the calendar."
+msgstr "Escribe la fecha como AAAAMMDD, o elígela en el calendario."
+
+#: MiAZ/frontend/desktop/widgets/rename.py:630
 msgid "Detecting all fields"
 msgstr "Detectando todos los campos"
 
-#: MiAZ/frontend/desktop/widgets/rename.py:459
+#: MiAZ/frontend/desktop/widgets/rename.py:636
 #, python-brace-format
 msgid "Detecting {field}"
 msgstr "Detectando {field}"
 
-#: MiAZ/frontend/desktop/widgets/rename.py:521
+#: MiAZ/frontend/desktop/widgets/rename.py:698
 msgid ""
 "The document text could not be read. If it is a scan, run OCR on it first."
 msgstr ""
 "No se pudo leer el texto del documento. Si es un escaneo, páselo antes por "
 "OCR."
 
-#: MiAZ/frontend/desktop/widgets/rename.py:525
+#: MiAZ/frontend/desktop/widgets/rename.py:702
 msgid "No known country, sender or recipient in the document text"
 msgstr ""
 "El texto del documento no nombra ningún país, remitente o destinatario "
 "conocido"
 
-#: MiAZ/frontend/desktop/widgets/rename.py:534
+#: MiAZ/frontend/desktop/widgets/rename.py:711
 msgid "Field detection failed"
 msgstr "Falló la detección de campos"
 
-#: MiAZ/frontend/desktop/widgets/rename.py:566
+#: MiAZ/frontend/desktop/widgets/rename.py:743
 #: data/resources/plugins/MiAZOCR/ocr.py:199
 msgid "OCR tools not installed"
 msgstr "Herramientas de OCR no instaladas"
 
-#: MiAZ/frontend/desktop/widgets/rename.py:568
+#: MiAZ/frontend/desktop/widgets/rename.py:745
 #, python-brace-format
 msgid ""
 "Detecting fields needs the following command line tool(s), which are not "
@@ -3265,27 +3404,41 @@ msgstr ""
 "ocr-eng</tt>\n"
 "• Arch: <tt>sudo pacman -S poppler tesseract tesseract-data-eng</tt>"
 
-#: MiAZ/frontend/desktop/widgets/rename.py:614
+#: MiAZ/frontend/desktop/widgets/rename.py:782
 msgid "Type to filter existing concepts…"
 msgstr "Escribe para filtrar los conceptos existentes…"
 
-#. Current filename
-#: MiAZ/frontend/desktop/widgets/rename.py:696
-msgid "Current filename"
-msgstr "Nombre de fichero actual"
+#: MiAZ/frontend/desktop/widgets/rename.py:873
+msgid "new name"
+msgstr "nombre nuevo"
 
-#. New filename
-#: MiAZ/frontend/desktop/widgets/rename.py:706
-msgid "New filename"
-msgstr "Nuevo nombre de fichero"
+#: MiAZ/frontend/desktop/widgets/rename.py:1039
+msgid "Choose one from the list, or add a new one. Rename waits for it."
+msgstr ""
+"Elige uno de la lista, o añade uno nuevo. Renombrar espera a que lo hagas."
 
-#: MiAZ/frontend/desktop/widgets/rename.py:927
+#: MiAZ/frontend/desktop/widgets/rename.py:1040
+msgid "Not set. The document will wait in Review until it is."
+msgstr "Sin valor. El documento esperará en Revisar hasta que lo tenga."
+
+#: MiAZ/frontend/desktop/widgets/rename.py:1045
+msgid "Type a few words that say what the document is."
+msgstr "Escribe unas palabras que digan qué es el documento."
+
+#: MiAZ/frontend/desktop/widgets/rename.py:1059
+#, python-brace-format
+msgid "current name, {count} field changed"
+msgid_plural "current name, {count} fields changed"
+msgstr[0] "nombre actual, {count} campo cambiado"
+msgstr[1] "nombre actual, {count} campos cambiados"
+
+#: MiAZ/frontend/desktop/widgets/rename.py:1077
 #: MiAZ/frontend/desktop/widgets/selector.py:224
 #, python-brace-format
 msgid "Add {title}"
 msgstr "Añadir {title}"
 
-#: MiAZ/frontend/desktop/widgets/rename.py:928
+#: MiAZ/frontend/desktop/widgets/rename.py:1078
 #: MiAZ/frontend/desktop/widgets/selector.py:225
 #: MiAZ/frontend/desktop/widgets/selector.py:270
 #: data/resources/plugins/MiAZAIAssistant/miazai/ui/dialog.py:326
@@ -3293,26 +3446,26 @@ msgstr "Añadir {title}"
 msgid "{title} key"
 msgstr "Clave de {title}"
 
-#: MiAZ/frontend/desktop/widgets/reposettingspage.py:142
-#: MiAZ/frontend/desktop/widgets/reposettingspage.py:167
+#: MiAZ/frontend/desktop/widgets/reposettingspage.py:184
+#: MiAZ/frontend/desktop/widgets/reposettingspage.py:209
 msgid "Other plugins"
 msgstr "Otros complementos"
 
-#: MiAZ/frontend/desktop/widgets/reposettingspage.py:145
+#: MiAZ/frontend/desktop/widgets/reposettingspage.py:187
 msgid "Configure"
 msgstr "Configurar"
 
-#: MiAZ/frontend/desktop/widgets/reposettingspage.py:189
+#: MiAZ/frontend/desktop/widgets/reposettingspage.py:231
 #: data/resources/plugins/MiAZContacts/contacts/editor.py:163
-#: data/resources/plugins/MiAZContacts/contacts/manager.py:168
+#: data/resources/plugins/MiAZContacts/contacts/manager.py:201
 msgid "Name"
 msgstr "Nombre"
 
-#: MiAZ/frontend/desktop/widgets/reposettingspage.py:203
+#: MiAZ/frontend/desktop/widgets/reposettingspage.py:245
 msgid "Remote repository"
 msgstr "Repositorio remoto"
 
-#: MiAZ/frontend/desktop/widgets/reposettingspage.py:205
+#: MiAZ/frontend/desktop/widgets/reposettingspage.py:247
 msgid ""
 "Disables the grid, timeline and conversation views and the duplicate scan. "
 "Those read every document, which is slow over a network."
@@ -3321,24 +3474,24 @@ msgstr ""
 "de duplicados. Esas leen todos los documentos, lo que es lento a través de "
 "la red."
 
-#: MiAZ/frontend/desktop/widgets/reposettingspage.py:217
+#: MiAZ/frontend/desktop/widgets/reposettingspage.py:259
 msgid "Detected"
 msgstr "Detectado"
 
-#: MiAZ/frontend/desktop/widgets/reposettingspage.py:242
-#: MiAZ/frontend/desktop/widgets/reposettingspage.py:244
+#: MiAZ/frontend/desktop/widgets/reposettingspage.py:284
+#: MiAZ/frontend/desktop/widgets/reposettingspage.py:286
 msgid "unknown"
 msgstr "desconocido"
 
-#: MiAZ/frontend/desktop/widgets/reposettingspage.py:245
+#: MiAZ/frontend/desktop/widgets/reposettingspage.py:287
 msgid "remote"
 msgstr "remoto"
 
-#: MiAZ/frontend/desktop/widgets/reposettingspage.py:245
+#: MiAZ/frontend/desktop/widgets/reposettingspage.py:287
 msgid "local"
 msgstr "local"
 
-#: MiAZ/frontend/desktop/widgets/reposettingspage.py:246
+#: MiAZ/frontend/desktop/widgets/reposettingspage.py:288
 #, python-brace-format
 msgid "Filesystem {fstype}, reported as {reported}"
 msgstr "Sistema de archivos {fstype}, detectado como {reported}"
@@ -3355,10 +3508,10 @@ msgid "restart"
 msgstr "reiniciar"
 
 #: MiAZ/frontend/desktop/widgets/selector.py:59
-#: MiAZ/frontend/desktop/widgets/settings.py:193
+#: MiAZ/frontend/desktop/widgets/settings.py:196
 #: data/resources/plugins/MiAZContacts/contacts/editor.py:46
 #: data/resources/plugins/MiAZDoctor/doctor.py:454
-#: data/resources/plugins/MiAZProjectMgt/projmgt.py:873
+#: data/resources/plugins/MiAZProjectMgt/projmgt.py:874
 msgid "Remove"
 msgstr "Eliminar"
 
@@ -3439,35 +3592,35 @@ msgstr "{title} {desc} no eliminado"
 msgid "{num} {title} enabled"
 msgstr "{num} {title} habilitado(s)"
 
-#: MiAZ/frontend/desktop/widgets/settings.py:85
+#: MiAZ/frontend/desktop/widgets/settings.py:88
 msgid "Application settings"
 msgstr "Ajustes de la aplicación"
 
 #. Create preferences page
-#: MiAZ/frontend/desktop/widgets/settings.py:97
+#: MiAZ/frontend/desktop/widgets/settings.py:100
 msgid "Aspect"
 msgstr "Aspecto"
 
-#: MiAZ/frontend/desktop/widgets/settings.py:105
+#: MiAZ/frontend/desktop/widgets/settings.py:108
 msgid "User interface"
 msgstr "Interface de usuario"
 
 #. Create preferences page
-#: MiAZ/frontend/desktop/widgets/settings.py:113
+#: MiAZ/frontend/desktop/widgets/settings.py:116
 msgid "Preferences"
 msgstr "Preferencias"
 
 #. ## Row Repositories
 #. ### View active repository / Select repository
-#: MiAZ/frontend/desktop/widgets/settings.py:125
+#: MiAZ/frontend/desktop/widgets/settings.py:128
 msgid "Active repository"
 msgstr "Repositorio activo"
 
-#: MiAZ/frontend/desktop/widgets/settings.py:159
+#: MiAZ/frontend/desktop/widgets/settings.py:162
 msgid "User Interface"
 msgstr "Interfaz de usuario"
 
-#: MiAZ/frontend/desktop/widgets/settings.py:173
+#: MiAZ/frontend/desktop/widgets/settings.py:176
 msgid ""
 "Optional Python libraries some plugins need (for example AI providers). MiAZ "
 "installs them in a private virtualenv in your home directory, never into the "
@@ -3477,92 +3630,96 @@ msgstr ""
 "los proveedores de IA). MiAZ las instala en un entorno virtual privado de tu "
 "directorio personal, nunca en el Python del sistema."
 
-#: MiAZ/frontend/desktop/widgets/settings.py:188
+#: MiAZ/frontend/desktop/widgets/settings.py:191
 msgid "Install / Update"
 msgstr "Instalar / Actualizar"
 
-#: MiAZ/frontend/desktop/widgets/settings.py:212
+#: MiAZ/frontend/desktop/widgets/settings.py:215
 msgid "Not installed. Install to download them."
 msgstr "Sin instalar. Pulsa Instalar para descargarlas."
 
-#: MiAZ/frontend/desktop/widgets/settings.py:217
+#: MiAZ/frontend/desktop/widgets/settings.py:220
 msgid "Installed for a different Python version. Reinstall to rebuild."
 msgstr ""
 "Instaladas para otra versión de Python. Reinstala para volver a generarlas."
 
-#: MiAZ/frontend/desktop/widgets/settings.py:227
+#: MiAZ/frontend/desktop/widgets/settings.py:230
 #, python-brace-format
 msgid "{count} libraries installed"
 msgstr "{count} librerías instaladas"
 
-#: MiAZ/frontend/desktop/widgets/settings.py:233
+#: MiAZ/frontend/desktop/widgets/settings.py:236
 #, python-brace-format
 msgid "{version}, required by {plugins}"
 msgstr "{version}, necesaria para {plugins}"
 
-#: MiAZ/frontend/desktop/widgets/settings.py:257
+#: MiAZ/frontend/desktop/widgets/settings.py:260
 msgid "External libraries removed"
 msgstr "Librerías externas eliminadas"
 
-#: MiAZ/frontend/desktop/widgets/settings.py:264
+#: MiAZ/frontend/desktop/widgets/settings.py:267
 msgid "Display sidebar toggle button"
 msgstr "Mostrar el botón de la barra lateral"
 
-#: MiAZ/frontend/desktop/widgets/settings.py:265
+#: MiAZ/frontend/desktop/widgets/settings.py:268
 msgid ""
-"Show the headerbar icon that reveals or hides the sidebar. The sidebar can "
-"also be toggled with the F9 key."
+"Show the headerbar icon that reveals or hides the sidebar. It can also be "
+"shown or hidden with Escape, while the document list has focus."
 msgstr ""
 "Mostrar el icono de la barra de cabecera que muestra u oculta la barra "
-"lateral. La barra lateral también se alterna con la tecla F9."
+"lateral. También se puede mostrar u ocultar con Escape, mientras la lista de "
+"documentos tiene el foco."
 
-#: MiAZ/frontend/desktop/widgets/settings.py:308
+#: MiAZ/frontend/desktop/widgets/settings.py:311
 #, python-brace-format
 msgid "Would you like to switch to the repository {repository}?"
 msgstr "¿Quieres cambiar al repositorio {repository}?"
 
-#: MiAZ/frontend/desktop/widgets/settings.py:309
+#: MiAZ/frontend/desktop/widgets/settings.py:312
 msgid "Its documents, vocabularies and plugins replace the ones in use."
 msgstr ""
 "Sus documentos, vocabularios y plug-ins sustituyen a los que están en uso."
 
-#: MiAZ/frontend/desktop/widgets/settings.py:311
+#: MiAZ/frontend/desktop/widgets/settings.py:314
 msgid "Set as the default repository"
 msgstr "Establecer como repositorio predeterminado"
 
-#: MiAZ/frontend/desktop/widgets/settings.py:313
+#: MiAZ/frontend/desktop/widgets/settings.py:316
 msgid "The repository MiAZ opens the next time it starts"
 msgstr "El repositorio que MiAZ abrirá la próxima vez que arranque"
 
-#: MiAZ/frontend/desktop/widgets/settings.py:335
+#: MiAZ/frontend/desktop/widgets/settings.py:338
 #, python-brace-format
 msgid "Switched to {repository}, now the default one"
 msgstr "Cambiado a {repository}, que pasa a ser el predeterminado"
 
-#: MiAZ/frontend/desktop/widgets/settings.py:337
+#: MiAZ/frontend/desktop/widgets/settings.py:340
 #, python-brace-format
 msgid "Switched to {repository}"
 msgstr "Cambiado a {repository}"
 
-#: MiAZ/frontend/desktop/widgets/settings.py:341
+#: MiAZ/frontend/desktop/widgets/settings.py:344
 #, python-brace-format
 msgid "{repository} could not be loaded"
 msgstr "No se ha podido cargar {repository}"
 
-#: MiAZ/frontend/desktop/widgets/settings.py:344
+#: MiAZ/frontend/desktop/widgets/settings.py:347
 msgid "Action canceled. Repository not switched"
 msgstr "Acción cancelada. No se ha cambiado de repositorio"
 
-#: MiAZ/frontend/desktop/widgets/settings.py:388
-#: MiAZ/frontend/desktop/widgets/settings.py:458
+#: MiAZ/frontend/desktop/widgets/settings.py:391
 msgid "Settings for repository"
 msgstr "Ajustes del repositorio"
 
-#: MiAZ/frontend/desktop/widgets/settings.py:422
-msgid "Metadata"
-msgstr "Metadatos"
+#: MiAZ/frontend/desktop/widgets/settings.py:451
+msgid "Vocabulary"
+msgstr "Vocabulario"
 
-#: MiAZ/frontend/desktop/widgets/timelineview.py:175
+#: MiAZ/frontend/desktop/widgets/settings.py:456
+msgid "Turn plugins on and off"
+msgstr "Activar y desactivar plug-ins"
+
+#: MiAZ/frontend/desktop/widgets/timelineview.py:176
 #, python-brace-format
 msgid "No documents for {months} months"
 msgstr "Sin documentos desde hace {months} meses"
@@ -3573,88 +3730,88 @@ msgstr "Activo"
 
 #. ~ self.column_icon = Gtk.ColumnViewColumn.new("Icon", self.factory_icon)
 #: MiAZ/frontend/desktop/widgets/views.py:73
-#: MiAZ/frontend/desktop/widgets/workspace.py:830
+#: MiAZ/frontend/desktop/widgets/workspace.py:833
 #: data/resources/plugins/MiAZOikos/oikos/editor.py:131
 msgid "Type"
 msgstr "Tipo"
 
-#: MiAZ/frontend/desktop/widgets/views.py:275
+#: MiAZ/frontend/desktop/widgets/views.py:294
 msgid "already filed"
 msgstr "ya archivado"
 
-#: MiAZ/frontend/desktop/widgets/views.py:276
+#: MiAZ/frontend/desktop/widgets/views.py:295
 msgid "also pending"
 msgstr "también pendiente"
 
-#: MiAZ/frontend/desktop/widgets/views.py:279
+#: MiAZ/frontend/desktop/widgets/views.py:298
 msgid "Same content as:"
 msgstr "Mismo contenido que:"
 
-#: MiAZ/frontend/desktop/widgets/views.py:414
-#: MiAZ/frontend/desktop/widgets/workspace.py:829
+#: MiAZ/frontend/desktop/widgets/views.py:433
+#: MiAZ/frontend/desktop/widgets/workspace.py:832
 msgid "Flag"
 msgstr "Bandera"
 
-#: MiAZ/frontend/desktop/widgets/views.py:420
-#: MiAZ/frontend/desktop/widgets/views.py:476
-#: MiAZ/frontend/desktop/widgets/views.py:535
-#: MiAZ/frontend/desktop/widgets/views.py:553
-#: MiAZ/frontend/desktop/widgets/views.py:570
-#: MiAZ/frontend/desktop/widgets/views.py:587
+#: MiAZ/frontend/desktop/widgets/views.py:439
+#: MiAZ/frontend/desktop/widgets/views.py:495
+#: MiAZ/frontend/desktop/widgets/views.py:554
+#: MiAZ/frontend/desktop/widgets/views.py:572
+#: MiAZ/frontend/desktop/widgets/views.py:589
+#: MiAZ/frontend/desktop/widgets/views.py:606
 msgid "available"
 msgstr "disponibles"
 
-#: MiAZ/frontend/desktop/widgets/views.py:422
-#: MiAZ/frontend/desktop/widgets/views.py:478
-#: MiAZ/frontend/desktop/widgets/views.py:537
-#: MiAZ/frontend/desktop/widgets/views.py:555
-#: MiAZ/frontend/desktop/widgets/views.py:572
-#: MiAZ/frontend/desktop/widgets/views.py:589
+#: MiAZ/frontend/desktop/widgets/views.py:441
+#: MiAZ/frontend/desktop/widgets/views.py:497
+#: MiAZ/frontend/desktop/widgets/views.py:556
+#: MiAZ/frontend/desktop/widgets/views.py:574
+#: MiAZ/frontend/desktop/widgets/views.py:591
+#: MiAZ/frontend/desktop/widgets/views.py:608
 msgid "enabled"
 msgstr "en uso"
 
-#: MiAZ/frontend/desktop/widgets/views.py:480
+#: MiAZ/frontend/desktop/widgets/views.py:499
 msgid "Path"
 msgstr "Ruta"
 
-#: MiAZ/frontend/desktop/widgets/views.py:531
+#: MiAZ/frontend/desktop/widgets/views.py:550
 msgid "Group Id"
 msgstr "Grupo"
 
-#: MiAZ/frontend/desktop/widgets/views.py:550
+#: MiAZ/frontend/desktop/widgets/views.py:569
 msgid "Purpose Id"
 msgstr "Propósito"
 
-#: MiAZ/frontend/desktop/widgets/views.py:567
+#: MiAZ/frontend/desktop/widgets/views.py:586
 msgid "Concept Id"
 msgstr "Concepto"
 
-#: MiAZ/frontend/desktop/widgets/views.py:583
+#: MiAZ/frontend/desktop/widgets/views.py:602
 msgid "Initials"
 msgstr "Iniciales"
 
-#: MiAZ/frontend/desktop/widgets/views.py:600
+#: MiAZ/frontend/desktop/widgets/views.py:619
 #: data/resources/plugins/MiAZAutoScan/autoscan.py:710
 msgid "Source"
 msgstr "Origen"
 
-#: MiAZ/frontend/desktop/widgets/views.py:603
+#: MiAZ/frontend/desktop/widgets/views.py:622
 msgid "Target"
 msgstr "Destino"
 
-#: MiAZ/frontend/desktop/widgets/views.py:614
+#: MiAZ/frontend/desktop/widgets/views.py:633
 msgid "Filename"
 msgstr "Nombre de fichero"
 
-#: MiAZ/frontend/desktop/widgets/views.py:628
+#: MiAZ/frontend/desktop/widgets/views.py:647
 msgid "Plugin Id"
 msgstr "Plug-in"
 
-#: MiAZ/frontend/desktop/widgets/views.py:646
+#: MiAZ/frontend/desktop/widgets/views.py:665
 msgid "Sent By"
 msgstr "Enviado por"
 
-#: MiAZ/frontend/desktop/widgets/views.py:647
+#: MiAZ/frontend/desktop/widgets/views.py:666
 msgid "Sent To"
 msgstr "Enviado a"
 
@@ -3719,31 +3876,60 @@ msgstr "Futuro"
 msgid "All documents"
 msgstr "Todos los documentos"
 
-#: MiAZ/frontend/desktop/widgets/workspace.py:786
+#: MiAZ/frontend/desktop/widgets/workspace.py:789
 msgid "Browser"
 msgstr "Navegador"
 
-#: MiAZ/frontend/desktop/widgets/workspace.py:1326
+#: MiAZ/frontend/desktop/widgets/workspace.py:887
+#: data/resources/plugins/MiAZContacts/contacts/card.py:89
+#: data/resources/plugins/MiAZDoctor/doctor.py:406
+msgid "Show"
+msgstr "Mostrar"
+
+#. Packed before the start box, so the main window's Add, which it
+#. prepends to that box, stays right of the caption.
+#: MiAZ/frontend/desktop/widgets/workspace.py:927
+msgid "Actions"
+msgstr "Acciones"
+
+#: MiAZ/frontend/desktop/widgets/workspace.py:929
+#: data/resources/plugins/MiAZOikos/miazoikos.py:262
+msgid "Clear"
+msgstr "Quitar"
+
+#: MiAZ/frontend/desktop/widgets/workspace.py:930
+msgid "Select nothing"
+msgstr "No seleccionar nada"
+
+#. Captioned like the Show and Actions bars, so the three read as one
+#. set. The caption sits outside the flowbox, which is rebuilt with
+#. every filter change.
+#: MiAZ/frontend/desktop/widgets/workspace.py:1289
+msgid "Filtered by"
+msgstr "Filtrado por"
+
+#: MiAZ/frontend/desktop/widgets/workspace.py:1411
 #, python-brace-format
 msgid "Remove filter: {field}"
 msgstr "Quitar filtro: {field}"
 
-#: MiAZ/frontend/desktop/widgets/workspace.py:1375
+#: MiAZ/frontend/desktop/widgets/workspace.py:1472
+#: MiAZ/frontend/desktop/widgets/workspace.py:1532
+msgid "Plugin filter"
+msgstr "Filtro de plugin"
+
+#: MiAZ/frontend/desktop/widgets/workspace.py:1498
 #, python-brace-format
 msgid "{count} documents"
 msgstr "{count} documentos"
 
-#: MiAZ/frontend/desktop/widgets/workspace.py:1378
+#: MiAZ/frontend/desktop/widgets/workspace.py:1501
 msgid "Showing"
 msgstr "Mostrando"
 
-#: MiAZ/frontend/desktop/widgets/workspace.py:1381
+#: MiAZ/frontend/desktop/widgets/workspace.py:1504
 msgid "Show every document again"
 msgstr "Volver a mostrar todos los documentos"
-
-#: MiAZ/frontend/desktop/widgets/workspace.py:1409
-msgid "Plugin filter"
-msgstr "Filtro de plugin"
 
 #: data/io.github.t00m.MiAZ.desktop.in:2
 #: data/io.github.t00m.MiAZ.metainfo.xml.in:6
@@ -5148,11 +5334,6 @@ msgstr "Guardar los datos de remitentes y destinatarios"
 msgid "Saved {name}"
 msgstr "Guardado {name}"
 
-#: data/resources/plugins/MiAZContacts/contacts/card.py:89
-#: data/resources/plugins/MiAZDoctor/doctor.py:406
-msgid "Show"
-msgstr "Mostrar"
-
 #: data/resources/plugins/MiAZContacts/contacts/card.py:90
 msgid "Show this contact documents"
 msgstr "Mostrar los documentos de este contacto"
@@ -5311,20 +5492,40 @@ msgstr "Nota"
 msgid "Contact"
 msgstr "Contacto"
 
-#: data/resources/plugins/MiAZContacts/contacts/manager.py:37
+#: data/resources/plugins/MiAZContacts/contacts/manager.py:38
 msgid "Search contacts"
 msgstr "Buscar contactos"
 
-#: data/resources/plugins/MiAZContacts/contacts/manager.py:76
+#: data/resources/plugins/MiAZContacts/contacts/manager.py:49
+msgid "No contacts yet"
+msgstr "Aún no hay contactos"
+
+#: data/resources/plugins/MiAZContacts/contacts/manager.py:50
+msgid ""
+"Keep the address, phone and IBAN of the people who send and receive your "
+"documents."
+msgstr ""
+"Guarda la dirección, el teléfono y el IBAN de quienes envían y reciben tus "
+"documentos."
+
+#: data/resources/plugins/MiAZContacts/contacts/manager.py:54
+msgid "New Contact"
+msgstr "Nuevo contacto"
+
+#: data/resources/plugins/MiAZContacts/contacts/manager.py:59
+msgid "Import vCard…"
+msgstr "Importar vCard…"
+
+#: data/resources/plugins/MiAZContacts/contacts/manager.py:105
 #, python-brace-format
 msgid "This contact file could not be read: {error}"
 msgstr "No se pudo leer este archivo de contactos: {error}"
 
-#: data/resources/plugins/MiAZContacts/contacts/manager.py:114
+#: data/resources/plugins/MiAZContacts/contacts/manager.py:147
 msgid "Delete these details?"
 msgstr "¿Borrar estos datos?"
 
-#: data/resources/plugins/MiAZContacts/contacts/manager.py:115
+#: data/resources/plugins/MiAZContacts/contacts/manager.py:148
 #, python-brace-format
 msgid ""
 "The details of {name} are deleted. {key} stays in the vocabulary, because "
@@ -5333,48 +5534,43 @@ msgstr ""
 "Los datos de {name} se borran. {key} se queda en el vocabulario, porque hay "
 "documentos archivados con él."
 
-#: data/resources/plugins/MiAZContacts/contacts/manager.py:178
+#: data/resources/plugins/MiAZContacts/contacts/manager.py:211
 msgid "New contact"
 msgstr "Contacto nuevo"
 
-#: data/resources/plugins/MiAZContacts/contacts/manager.py:178
+#: data/resources/plugins/MiAZContacts/contacts/manager.py:211
 msgid "Name of the new contact"
 msgstr "Nombre del contacto nuevo"
 
-#: data/resources/plugins/MiAZContacts/contacts/manager.py:185
+#: data/resources/plugins/MiAZContacts/contacts/manager.py:219
 msgid "Import contacts"
 msgstr "Importar contactos"
 
-#: data/resources/plugins/MiAZContacts/contacts/manager.py:195
+#: data/resources/plugins/MiAZContacts/contacts/manager.py:231
 #, python-brace-format
 msgid "{added} added, {updated} updated, {failed} failed"
 msgstr "{added} añadidos, {updated} actualizados, {failed} fallidos"
 
-#: data/resources/plugins/MiAZContacts/contacts/manager.py:207
+#: data/resources/plugins/MiAZContacts/contacts/manager.py:244
 msgid "Export contacts"
 msgstr "Exportar contactos"
 
-#: data/resources/plugins/MiAZContacts/contacts/manager.py:219
+#: data/resources/plugins/MiAZContacts/contacts/manager.py:258
 msgid "The contacts could not be exported"
 msgstr "No se pudieron exportar los contactos"
 
-#: data/resources/plugins/MiAZContacts/contacts/manager.py:224
+#: data/resources/plugins/MiAZContacts/contacts/manager.py:263
 #, python-brace-format
 msgid "{count} contact exported"
 msgid_plural "{count} contacts exported"
 msgstr[0] "{count} contacto exportado"
 msgstr[1] "{count} contactos exportados"
 
-#: data/resources/plugins/MiAZContacts/contacts/manager.py:240
+#. The tools of the list go in the header bar, as in any GNOME dialog
+#. showing a collection: New first, Import and Export after it.
+#: data/resources/plugins/MiAZContacts/contacts/manager.py:276
 msgid "New"
 msgstr "Nuevo"
-
-#: data/resources/plugins/MiAZContacts/contacts/manager.py:254
-#, python-brace-format
-msgid "{count} contact"
-msgid_plural "{count} contacts"
-msgstr[0] "{count} contacto"
-msgstr[1] "{count} contactos"
 
 #: data/resources/plugins/MiAZDoctor/doctor.py:32
 msgid "Run every repository health check in one pass and repair the vocabulary"
@@ -5467,11 +5663,6 @@ msgstr ""
 msgid "The repository is in good order"
 msgstr "El repositorio está en buen estado"
 
-#: data/resources/plugins/MiAZDoctor/doctor.py:187
-#: data/resources/plugins/MiAZRelated/relateddocs.py:137
-msgid "Open"
-msgstr "Abrir"
-
 #: data/resources/plugins/MiAZDoctor/doctor.py:263
 msgid "Examining the repository…"
 msgstr "Examinando el repositorio…"
@@ -5506,13 +5697,6 @@ msgid "{count} thing worth cleaning"
 msgid_plural "{count} things worth cleaning"
 msgstr[0] "{count} cosa que conviene limpiar"
 msgstr[1] "{count} cosas que conviene limpiar"
-
-#: data/resources/plugins/MiAZDoctor/doctor.py:373
-#, python-brace-format
-msgid "{count} note"
-msgid_plural "{count} notes"
-msgstr[0] "{count} nota"
-msgstr[1] "{count} notas"
 
 #: data/resources/plugins/MiAZDoctor/doctor.py:409
 #, python-brace-format
@@ -5695,20 +5879,20 @@ msgstr[1] "y {count} más"
 msgid "Export to CSV"
 msgstr "Exportar a CSV"
 
-#: data/resources/plugins/MiAZExport2CSV/export2csv.py:120
+#: data/resources/plugins/MiAZExport2CSV/export2csv.py:121
 msgid "Send by"
 msgstr "Enviado por"
 
-#: data/resources/plugins/MiAZExport2CSV/export2csv.py:121
+#: data/resources/plugins/MiAZExport2CSV/export2csv.py:122
 msgid "Send to"
 msgstr "Enviado a"
 
-#: data/resources/plugins/MiAZExport2CSV/export2csv.py:126
+#: data/resources/plugins/MiAZExport2CSV/export2csv.py:127
 msgid "The CSV file could not be saved"
 msgstr "No se pudo guardar el archivo CSV"
 
-#: data/resources/plugins/MiAZExport2CSV/export2csv.py:130
-#: data/resources/plugins/MiAZExport2Text/export2text.py:111
+#: data/resources/plugins/MiAZExport2CSV/export2csv.py:131
+#: data/resources/plugins/MiAZExport2Text/export2text.py:112
 #, python-brace-format
 msgid "Saved as {name}"
 msgstr "Guardado como {name}"
@@ -5744,25 +5928,47 @@ msgstr "no se pudo copiar el archivo"
 
 #: data/resources/plugins/MiAZExport2Dir/export2dir.py:25
 #: data/resources/plugins/MiAZExport2Dir/export2dir.py:33
-#: data/resources/plugins/MiAZExport2Dir/export2dir.py:189
-#: data/resources/plugins/MiAZExport2Dir/export2dir.py:283
+#: data/resources/plugins/MiAZExport2Dir/export2dir.py:198
+#: data/resources/plugins/MiAZExport2Dir/export2dir.py:333
 msgid "Export to directory"
 msgstr "Exportar a un directorio"
 
-#: data/resources/plugins/MiAZExport2Dir/export2dir.py:151
+#: data/resources/plugins/MiAZExport2Dir/export2dir.py:153
+msgid "Select target folder"
+msgstr "Seleccionar el directorio destino"
+
+#: data/resources/plugins/MiAZExport2Dir/export2dir.py:154
+msgid "No target folder set yet"
+msgstr "Aún no se ha definido una carpeta de destino"
+
+#. # Everything else is optional, so it waits behind an expander whose
+#. # subtitle says what the export will do without opening it.
+#: data/resources/plugins/MiAZExport2Dir/export2dir.py:162
+msgid "Options"
+msgstr "Opciones"
+
+#: data/resources/plugins/MiAZExport2Dir/export2dir.py:170
 msgid "Folders by date"
 msgstr "Carpetas por fecha"
 
-#: data/resources/plugins/MiAZExport2Dir/export2dir.py:152
+#: data/resources/plugins/MiAZExport2Dir/export2dir.py:171
 msgid "Folders by field"
 msgstr "Carpetas por campo"
 
-#. # Readable names row
-#: data/resources/plugins/MiAZExport2Dir/export2dir.py:155
-msgid "Readable names"
-msgstr "Nombres legibles"
+#: data/resources/plugins/MiAZExport2Dir/export2dir.py:179
+msgid "Use readable names"
+msgstr "Usar nombres legibles"
 
-#: data/resources/plugins/MiAZExport2Dir/export2dir.py:159
+#: data/resources/plugins/MiAZExport2Dir/export2dir.py:180
+msgid "The documents in the repository are not renamed"
+msgstr "Los documentos del repositorio no se renombran"
+
+#. # Example row, last: every row above it feeds the path it shows
+#: data/resources/plugins/MiAZExport2Dir/export2dir.py:187
+msgid "Example"
+msgstr "Ejemplo"
+
+#: data/resources/plugins/MiAZExport2Dir/export2dir.py:230
 msgid ""
 "Rename the exported copies using the descriptions,\n"
 "for someone who does not know MiAZ filenames."
@@ -5770,79 +5976,88 @@ msgstr ""
 "Renombra las copias exportadas usando las descripciones,\n"
 "para quien no conoce los nombres de archivo de MiAZ."
 
-#: data/resources/plugins/MiAZExport2Dir/export2dir.py:161
-msgid "Use readable names"
-msgstr "Usar nombres legibles"
+#: data/resources/plugins/MiAZExport2Dir/export2dir.py:238
+#, python-brace-format
+msgid ""
+"For example:\n"
+"{original}\n"
+"is exported as\n"
+"{readable}"
+msgstr ""
+"Por ejemplo:\n"
+"{original}\n"
+"se exporta como\n"
+"{readable}"
 
-#: data/resources/plugins/MiAZExport2Dir/export2dir.py:162
-msgid "The documents in the repository are not renamed"
-msgstr "Los documentos del repositorio no se renombran"
+#: data/resources/plugins/MiAZExport2Dir/export2dir.py:251
+#, python-brace-format
+msgid "Folders by {fields}"
+msgstr "Carpetas por {fields}"
 
-#: data/resources/plugins/MiAZExport2Dir/export2dir.py:171
-msgid "Select target folder"
-msgstr "Seleccionar el directorio destino"
+#: data/resources/plugins/MiAZExport2Dir/export2dir.py:254
+msgid "No subfolders"
+msgstr "Sin subcarpetas"
 
-#: data/resources/plugins/MiAZExport2Dir/export2dir.py:172
-msgid "No target folder set yet"
-msgstr "Aún no se ha definido una carpeta de destino"
+#: data/resources/plugins/MiAZExport2Dir/export2dir.py:255
+msgid "readable names"
+msgstr "nombres legibles"
 
-#. # Example row, last: every row above it feeds the path it shows
-#: data/resources/plugins/MiAZExport2Dir/export2dir.py:177
-msgid "Example"
-msgstr "Ejemplo"
+#: data/resources/plugins/MiAZExport2Dir/export2dir.py:255
+msgid "original names"
+msgstr "nombres originales"
 
-#: data/resources/plugins/MiAZExport2Dir/export2dir.py:222
+#: data/resources/plugins/MiAZExport2Dir/export2dir.py:271
 msgid "the target folder"
 msgstr "la carpeta de destino"
 
 #. The first selected document is not in MiAZ format. The export
 #. will say so; the example has nothing to show.
-#: data/resources/plugins/MiAZExport2Dir/export2dir.py:235
+#: data/resources/plugins/MiAZExport2Dir/export2dir.py:284
 msgid "This document cannot be exported with folders"
 msgstr "Este documento no se puede exportar con carpetas"
 
-#: data/resources/plugins/MiAZExport2Dir/export2dir.py:250
+#: data/resources/plugins/MiAZExport2Dir/export2dir.py:300
 msgid "Error selecting files"
 msgstr "Error al seleccionar archivos"
 
-#: data/resources/plugins/MiAZExport2Dir/export2dir.py:257
+#: data/resources/plugins/MiAZExport2Dir/export2dir.py:307
 msgid "Action canceled"
 msgstr "Acción cancelada"
 
-#: data/resources/plugins/MiAZExport2Dir/export2dir.py:257
+#: data/resources/plugins/MiAZExport2Dir/export2dir.py:307
 msgid "No documents exported"
 msgstr "No se exportó ningún documento"
 
-#: data/resources/plugins/MiAZExport2Dir/export2dir.py:263
+#: data/resources/plugins/MiAZExport2Dir/export2dir.py:313
 msgid "No target folder"
 msgstr "Sin carpeta de destino"
 
-#: data/resources/plugins/MiAZExport2Dir/export2dir.py:264
+#: data/resources/plugins/MiAZExport2Dir/export2dir.py:314
 msgid "Choose an existing folder before exporting"
 msgstr "Elija una carpeta existente antes de exportar"
 
-#: data/resources/plugins/MiAZExport2Dir/export2dir.py:284
+#: data/resources/plugins/MiAZExport2Dir/export2dir.py:334
 #, python-brace-format
 msgid "Exporting {total} document…"
 msgid_plural "Exporting {total} documents…"
 msgstr[0] "Exportando {total} documento…"
 msgstr[1] "Exportando {total} documentos…"
 
-#: data/resources/plugins/MiAZExport2Dir/export2dir.py:325
+#: data/resources/plugins/MiAZExport2Dir/export2dir.py:375
 #, python-brace-format
 msgid "Stopped: {count} document was not exported."
 msgid_plural "Stopped: {count} documents were not exported."
 msgstr[0] "Detenido: {count} documento no se exportó."
 msgstr[1] "Detenido: {count} documentos no se exportaron."
 
-#: data/resources/plugins/MiAZExport2Dir/export2dir.py:332
+#: data/resources/plugins/MiAZExport2Dir/export2dir.py:382
 #, python-brace-format
 msgid "{copied} of {total} document exported"
 msgid_plural "{copied} of {total} documents exported"
 msgstr[0] "{copied} de {total} documento exportado"
 msgstr[1] "{copied} de {total} documentos exportados"
 
-#: data/resources/plugins/MiAZExport2Dir/export2dir.py:341
+#: data/resources/plugins/MiAZExport2Dir/export2dir.py:391
 #, python-brace-format
 msgid "and {rest} more, in the log"
 msgstr "y {rest} más, en el registro"
@@ -5852,7 +6067,7 @@ msgstr "y {rest} más, en el registro"
 msgid "Export to text editor"
 msgstr "Exportar a un editor de texto"
 
-#: data/resources/plugins/MiAZExport2Text/export2text.py:107
+#: data/resources/plugins/MiAZExport2Text/export2text.py:108
 msgid "The text file could not be saved"
 msgstr "No se pudo guardar el archivo de texto"
 
@@ -5861,58 +6076,58 @@ msgid "Compress documents into a ZIP file"
 msgstr "Comprimir documentos en un archivo ZIP"
 
 #: data/resources/plugins/MiAZExport2Zip/export2zip.py:33
-#: data/resources/plugins/MiAZExport2Zip/export2zip.py:140
+#: data/resources/plugins/MiAZExport2Zip/export2zip.py:141
 msgid "Create a ZIP file"
 msgstr "Crear un archivo ZIP"
 
-#: data/resources/plugins/MiAZExport2Zip/export2zip.py:130
+#: data/resources/plugins/MiAZExport2Zip/export2zip.py:131
 msgid "Export error"
 msgstr "Error de exportación"
 
-#: data/resources/plugins/MiAZExport2Zip/export2zip.py:131
+#: data/resources/plugins/MiAZExport2Zip/export2zip.py:132
 msgid "That directory is not there any more."
 msgstr "Ese directorio ya no está."
 
-#: data/resources/plugins/MiAZExport2Zip/export2zip.py:141
+#: data/resources/plugins/MiAZExport2Zip/export2zip.py:142
 #, python-brace-format
 msgid "Compressing {total} document…"
 msgid_plural "Compressing {total} documents…"
 msgstr[0] "Comprimiendo {total} documento…"
 msgstr[1] "Comprimiendo {total} documentos…"
 
-#: data/resources/plugins/MiAZExport2Zip/export2zip.py:163
+#: data/resources/plugins/MiAZExport2Zip/export2zip.py:164
 msgid "Cancelled. No ZIP file was made."
 msgstr "Cancelado. No se creó ningún archivo ZIP."
 
-#: data/resources/plugins/MiAZExport2Zip/export2zip.py:172
+#: data/resources/plugins/MiAZExport2Zip/export2zip.py:173
 msgid "No document could be copied, so no ZIP file was made."
 msgstr ""
 "No se pudo copiar ningún documento, así que no se creó ningún archivo ZIP."
 
-#: data/resources/plugins/MiAZExport2Zip/export2zip.py:173
+#: data/resources/plugins/MiAZExport2Zip/export2zip.py:174
 msgid "Compressing…"
 msgstr "Comprimiendo…"
 
-#: data/resources/plugins/MiAZExport2Zip/export2zip.py:178
+#: data/resources/plugins/MiAZExport2Zip/export2zip.py:179
 #, python-brace-format
 msgid "The ZIP file could not be written in {folder}: {reason}"
 msgstr "No se pudo escribir el archivo ZIP en {folder}: {reason}"
 
-#: data/resources/plugins/MiAZExport2Zip/export2zip.py:182
+#: data/resources/plugins/MiAZExport2Zip/export2zip.py:183
 #, python-brace-format
 msgid "{total} document compressed into {name}"
 msgid_plural "{total} documents compressed into {name}"
 msgstr[0] "{total} documento comprimido en {name}"
 msgstr[1] "{total} documentos comprimidos en {name}"
 
-#: data/resources/plugins/MiAZExport2Zip/export2zip.py:187
+#: data/resources/plugins/MiAZExport2Zip/export2zip.py:188
 msgid "This document could not be copied and is not in the ZIP file:"
 msgid_plural "These documents could not be copied and are not in the ZIP file:"
 msgstr[0] "Este documento no se pudo copiar y no está en el archivo ZIP:"
 msgstr[1] ""
 "Estos documentos no se pudieron copiar y no están en el archivo ZIP:"
 
-#: data/resources/plugins/MiAZExport2Zip/export2zip.py:197
+#: data/resources/plugins/MiAZExport2Zip/export2zip.py:198
 msgid "Check your default file browser"
 msgstr "Consulte su navegador de archivos predeterminado"
 
@@ -6276,55 +6491,55 @@ msgstr "Seleccionar un archivo ZIP"
 msgid "ZIP archives"
 msgstr "Archivos ZIP"
 
-#: data/resources/plugins/MiAZImportFromZip/importfromzip.py:187
-#: data/resources/plugins/MiAZImportFromZip/importfromzip.py:292
+#: data/resources/plugins/MiAZImportFromZip/importfromzip.py:188
+#: data/resources/plugins/MiAZImportFromZip/importfromzip.py:293
 msgid "Import error"
 msgstr "Error de importación"
 
-#: data/resources/plugins/MiAZImportFromZip/importfromzip.py:188
+#: data/resources/plugins/MiAZImportFromZip/importfromzip.py:189
 #, python-brace-format
 msgid "<b>{name}</b> is not a ZIP file MiAZ can read."
 msgstr "<b>{name}</b> no es un archivo ZIP que MiAZ pueda leer."
 
-#: data/resources/plugins/MiAZImportFromZip/importfromzip.py:193
+#: data/resources/plugins/MiAZImportFromZip/importfromzip.py:194
 msgid "Nothing to import"
 msgstr "Nada que importar"
 
-#: data/resources/plugins/MiAZImportFromZip/importfromzip.py:194
+#: data/resources/plugins/MiAZImportFromZip/importfromzip.py:195
 #, python-brace-format
 msgid "<b>{name}</b> holds no documents."
 msgstr "<b>{name}</b> no contiene documentos."
 
-#: data/resources/plugins/MiAZImportFromZip/importfromzip.py:197
+#: data/resources/plugins/MiAZImportFromZip/importfromzip.py:198
 #, python-brace-format
 msgid "<b>{name}</b> holds {count} document."
 msgid_plural "<b>{name}</b> holds {count} documents."
 msgstr[0] "<b>{name}</b> contiene {count} documento."
 msgstr[1] "<b>{name}</b> contiene {count} documentos."
 
-#: data/resources/plugins/MiAZImportFromZip/importfromzip.py:204
+#: data/resources/plugins/MiAZImportFromZip/importfromzip.py:205
 #, python-brace-format
 msgid "{count} system file, such as Thumbs.db, is left out."
 msgid_plural "{count} system files, such as Thumbs.db, are left out."
 msgstr[0] "Se deja fuera {count} archivo del sistema, como Thumbs.db."
 msgstr[1] "Se dejan fuera {count} archivos del sistema, como Thumbs.db."
 
-#: data/resources/plugins/MiAZImportFromZip/importfromzip.py:207
+#: data/resources/plugins/MiAZImportFromZip/importfromzip.py:208
 msgid "Documents already in the repository are skipped."
 msgstr "Los documentos que ya están en el repositorio se omiten."
 
-#: data/resources/plugins/MiAZImportFromZip/importfromzip.py:209
+#: data/resources/plugins/MiAZImportFromZip/importfromzip.py:210
 #, python-brace-format
 msgid "Import {count} document?"
 msgid_plural "Import {count} documents?"
 msgstr[0] "¿Importar {count} documento?"
 msgstr[1] "¿Importar {count} documentos?"
 
-#: data/resources/plugins/MiAZImportFromZip/importfromzip.py:230
+#: data/resources/plugins/MiAZImportFromZip/importfromzip.py:231
 msgid "Importing a ZIP file"
 msgstr "Importando un archivo ZIP"
 
-#: data/resources/plugins/MiAZImportFromZip/importfromzip.py:262
+#: data/resources/plugins/MiAZImportFromZip/importfromzip.py:263
 #, python-brace-format
 msgid ""
 "These documents could not be imported:\n"
@@ -6333,7 +6548,7 @@ msgstr ""
 "Estos documentos no se pudieron importar:\n"
 "{names}"
 
-#: data/resources/plugins/MiAZImportFromZip/importfromzip.py:266
+#: data/resources/plugins/MiAZImportFromZip/importfromzip.py:267
 msgid ""
 "The ZIP file could not be unpacked. It may be damaged or protected with a "
 "password."
@@ -6341,19 +6556,19 @@ msgstr ""
 "No se pudo desempaquetar el archivo ZIP. Puede estar dañado o protegido con "
 "contraseña."
 
-#: data/resources/plugins/MiAZImportFromZip/importfromzip.py:270
+#: data/resources/plugins/MiAZImportFromZip/importfromzip.py:271
 #, python-brace-format
 msgid "The documents could not be copied: {reason}"
 msgstr "No se pudieron copiar los documentos: {reason}"
 
-#: data/resources/plugins/MiAZImportFromZip/importfromzip.py:302
+#: data/resources/plugins/MiAZImportFromZip/importfromzip.py:303
 #, python-brace-format
 msgid "{count} document imported from ZIP"
 msgid_plural "{count} documents imported from ZIP"
 msgstr[0] "{count} documento importado del ZIP"
 msgstr[1] "{count} documentos importados del ZIP"
 
-#: data/resources/plugins/MiAZImportFromZip/importfromzip.py:306
+#: data/resources/plugins/MiAZImportFromZip/importfromzip.py:307
 #, python-brace-format
 msgid "{count} already there"
 msgid_plural "{count} already there"
@@ -6509,10 +6724,6 @@ msgstr "Propósito principal"
 #: data/resources/plugins/MiAZInsights/insights/render.py:48
 msgid "Less"
 msgstr "Menos"
-
-#: data/resources/plugins/MiAZInsights/insights/render.py:50
-msgid "More"
-msgstr "Más"
 
 #: data/resources/plugins/MiAZInsights/insights/render.py:51
 msgid "Rank movers"
@@ -6787,7 +6998,7 @@ msgstr ""
 "• Arch: <tt>sudo pacman -S ocrmypdf poppler</tt>"
 
 #: data/resources/plugins/MiAZOCR/ocr.py:245
-#: data/resources/plugins/MiAZOCR/ocr.py:397
+#: data/resources/plugins/MiAZOCR/ocr.py:401
 msgid "OCR"
 msgstr "OCR"
 
@@ -6804,7 +7015,7 @@ msgid "OCR runs only on PDF documents. Other files are skipped."
 msgstr "El OCR solo funciona con documentos PDF. Los demás archivos se omiten."
 
 #: data/resources/plugins/MiAZOCR/ocr.py:273
-#: data/resources/plugins/MiAZOCR/ocr.py:401
+#: data/resources/plugins/MiAZOCR/ocr.py:405
 msgid "Document language"
 msgstr "Idioma del documento"
 
@@ -6817,40 +7028,47 @@ msgid "Force OCR"
 msgstr "Forzar OCR"
 
 #: data/resources/plugins/MiAZOCR/ocr.py:285
-msgid "OCR options"
-msgstr "Opciones de OCR"
+#, python-brace-format
+msgid "Extract text from {count} document"
+msgid_plural "Extract text from {count} documents"
+msgstr[0] "Extraer el texto de {count} documento"
+msgstr[1] "Extraer el texto de {count} documentos"
 
-#: data/resources/plugins/MiAZOCR/ocr.py:306
+#: data/resources/plugins/MiAZOCR/ocr.py:289
+msgid "Extract"
+msgstr "Extraer"
+
+#: data/resources/plugins/MiAZOCR/ocr.py:310
 msgid "Reading text from documents"
 msgstr "Leyendo el texto de los documentos"
 
-#: data/resources/plugins/MiAZOCR/ocr.py:320
+#: data/resources/plugins/MiAZOCR/ocr.py:324
 msgid "OCR failed"
 msgstr "El OCR ha fallado"
 
-#: data/resources/plugins/MiAZOCR/ocr.py:383
+#: data/resources/plugins/MiAZOCR/ocr.py:387
 #, python-brace-format
 msgid "{n} note created"
 msgid_plural "{n} notes created"
 msgstr[0] "{n} nota creada"
 msgstr[1] "{n} notas creadas"
 
-#: data/resources/plugins/MiAZOCR/ocr.py:385
+#: data/resources/plugins/MiAZOCR/ocr.py:389
 #, python-brace-format
 msgid "{n} failed"
 msgstr "{n} con error"
 
-#: data/resources/plugins/MiAZOCR/ocr.py:387
+#: data/resources/plugins/MiAZOCR/ocr.py:391
 #, python-brace-format
 msgid "{n} skipped"
 msgstr "{n} omitida(s)"
 
-#: data/resources/plugins/MiAZOCR/ocr.py:388
+#: data/resources/plugins/MiAZOCR/ocr.py:392
 #, python-brace-format
 msgid "OCR finished: {summary}"
 msgstr "OCR finalizado: {summary}"
 
-#: data/resources/plugins/MiAZOCR/ocr.py:402
+#: data/resources/plugins/MiAZOCR/ocr.py:406
 msgid "Default language used by the OCR engine"
 msgstr "Idioma por defecto que usa el motor de OCR"
 
@@ -6883,7 +7101,7 @@ msgid "Currencies"
 msgstr "Monedas"
 
 #: data/resources/plugins/MiAZOikos/miazoikos.py:151
-#: data/resources/plugins/MiAZOikos/miazoikos.py:308
+#: data/resources/plugins/MiAZOikos/miazoikos.py:309
 msgid "Income or expense"
 msgstr "Ingreso o gasto"
 
@@ -6918,78 +7136,79 @@ msgid "Amounts were not saved"
 msgstr "No se guardaron los importes"
 
 #: data/resources/plugins/MiAZOikos/miazoikos.py:219
-#: data/resources/plugins/MiAZOikos/miazoikos.py:252
-#: data/resources/plugins/MiAZPeriodicity/periodicity.py:360
+#: data/resources/plugins/MiAZOikos/miazoikos.py:253
+#: data/resources/plugins/MiAZPeriodicity/periodicity.py:366
 #: data/resources/plugins/MiAZProjectMgt/projmgt.py:786
 msgid "Action ignored"
 msgstr "Acción ignorada"
 
 #: data/resources/plugins/MiAZOikos/miazoikos.py:220
-#: data/resources/plugins/MiAZPeriodicity/periodicity.py:360
+#: data/resources/plugins/MiAZPeriodicity/periodicity.py:366
 #: data/resources/plugins/MiAZProjectMgt/projmgt.py:787
 msgid "You must select at least one document"
 msgstr "Debes seleccionar al menos un documento"
 
 #: data/resources/plugins/MiAZOikos/miazoikos.py:224
 #, python-brace-format
-msgid "Income or expense of {count} document"
-msgid_plural "Income or expense of {count} documents"
-msgstr[0] "Ingreso o gasto de {count} documento"
-msgstr[1] "Ingreso o gasto de {count} documentos"
+msgid "Set income or expense of {count} document"
+msgid_plural "Set income or expense of {count} documents"
+msgstr[0] "Fijar ingreso o gasto de {count} documento"
+msgstr[1] "Fijar ingreso o gasto de {count} documentos"
 
-#: data/resources/plugins/MiAZOikos/miazoikos.py:242
+#: data/resources/plugins/MiAZOikos/miazoikos.py:228
+#: data/resources/plugins/MiAZPeriodicity/periodicity.py:362
+msgid "Set"
+msgstr "Fijar"
+
+#: data/resources/plugins/MiAZOikos/miazoikos.py:243
 #, python-brace-format
 msgid "Income or expense saved for {count} document"
 msgid_plural "Income or expense saved for {count} documents"
 msgstr[0] "Ingreso o gasto guardado para {count} documento"
 msgstr[1] "Ingreso o gasto guardado para {count} documentos"
 
-#: data/resources/plugins/MiAZOikos/miazoikos.py:253
+#: data/resources/plugins/MiAZOikos/miazoikos.py:254
 msgid "None of the selected documents has an income or expense"
 msgstr "Ninguno de los documentos seleccionados tiene un ingreso o gasto"
 
-#: data/resources/plugins/MiAZOikos/miazoikos.py:256
+#: data/resources/plugins/MiAZOikos/miazoikos.py:257
 #, python-brace-format
 msgid "The amount recorded for {count} document will be forgotten."
 msgid_plural "The amounts recorded for {count} documents will be forgotten."
 msgstr[0] "Se olvidará el importe registrado para {count} documento."
 msgstr[1] "Se olvidarán los importes registrados para {count} documentos."
 
-#: data/resources/plugins/MiAZOikos/miazoikos.py:260
+#: data/resources/plugins/MiAZOikos/miazoikos.py:261
 msgid "Clear income or expense?"
 msgstr "¿Quitar ingreso o gasto?"
 
-#: data/resources/plugins/MiAZOikos/miazoikos.py:261
-msgid "Clear"
-msgstr "Quitar"
-
-#: data/resources/plugins/MiAZOikos/miazoikos.py:268
+#: data/resources/plugins/MiAZOikos/miazoikos.py:269
 #, python-brace-format
 msgid "Cleared {count} document"
 msgid_plural "Cleared {count} documents"
 msgstr[0] "Se ha quitado {count} documento"
 msgstr[1] "Se han quitado {count} documentos"
 
-#: data/resources/plugins/MiAZOikos/miazoikos.py:289
-#: data/resources/plugins/MiAZOikos/miazoikos.py:335
+#: data/resources/plugins/MiAZOikos/miazoikos.py:290
+#: data/resources/plugins/MiAZOikos/miazoikos.py:336
 msgid "Income and expenses"
 msgstr "Ingresos y gastos"
 
-#: data/resources/plugins/MiAZOikos/miazoikos.py:298
+#: data/resources/plugins/MiAZOikos/miazoikos.py:299
 #: data/resources/plugins/MiAZOikos/oikos/column.py:33
 #: data/resources/plugins/MiAZOikos/oikos/editor.py:199
 msgid "Amount"
 msgstr "Importe"
 
-#: data/resources/plugins/MiAZOikos/miazoikos.py:336
-msgid "Enable more currencies in Metadata > Currencies"
-msgstr "Habilite más monedas en Metadatos > Monedas"
+#: data/resources/plugins/MiAZOikos/miazoikos.py:337
+msgid "Enable more currencies in Vocabulary > Currencies"
+msgstr "Habilite más monedas en Vocabulario > Monedas"
 
-#: data/resources/plugins/MiAZOikos/miazoikos.py:339
+#: data/resources/plugins/MiAZOikos/miazoikos.py:340
 msgid "Default currency"
 msgstr "Moneda predeterminada"
 
-#: data/resources/plugins/MiAZOikos/miazoikos.py:340
+#: data/resources/plugins/MiAZOikos/miazoikos.py:341
 msgid "Chosen for documents that have none yet"
 msgstr "La que se elige para los documentos que aún no tienen ninguna"
 
@@ -7343,7 +7562,7 @@ msgid "Manage periodicity"
 msgstr "Gestionar periodicidad"
 
 #: data/resources/plugins/MiAZPeriodicity/periodicity.py:46
-#: data/resources/plugins/MiAZPeriodicity/periodicity.py:437
+#: data/resources/plugins/MiAZPeriodicity/periodicity.py:443
 msgid "On demand"
 msgstr "Bajo demanda"
 
@@ -7408,20 +7627,23 @@ msgstr "Id {title}"
 msgid "How often this document is expected to arrive"
 msgstr "Cada cuánto se espera que llegue este documento"
 
-#: data/resources/plugins/MiAZPeriodicity/periodicity.py:356
-#: data/resources/plugins/MiAZProjectMgt/projmgt.py:512
+#. The title says what the menu said, with the count; the button
+#. says the verb.
+#: data/resources/plugins/MiAZPeriodicity/periodicity.py:358
 #, python-brace-format
-msgid "Manage {i_confname}"
-msgstr "Gestionar {i_confname}"
+msgid "Set periodicity of {count} document"
+msgid_plural "Set periodicity of {count} documents"
+msgstr[0] "Fijar la periodicidad de {count} documento"
+msgstr[1] "Fijar la periodicidad de {count} documentos"
 
-#: data/resources/plugins/MiAZPeriodicity/periodicity.py:401
+#: data/resources/plugins/MiAZPeriodicity/periodicity.py:407
 #, python-brace-format
 msgid "{i_title} {title} set to {count} document"
 msgid_plural "{i_title} {title} set to {count} documents"
 msgstr[0] "{i_title} {title} asignado a {count} documento"
 msgstr[1] "{i_title} {title} asignado a {count} documentos"
 
-#: data/resources/plugins/MiAZPeriodicity/periodicity.py:469
+#: data/resources/plugins/MiAZPeriodicity/periodicity.py:475
 #, python-brace-format
 msgid "Reset {i_confname} to default for selected documents"
 msgstr ""
@@ -7506,6 +7728,11 @@ msgstr "Acción no posible"
 msgid "Projects this document belongs to"
 msgstr "Proyectos a los que pertenece este documento"
 
+#: data/resources/plugins/MiAZProjectMgt/projmgt.py:512
+#, python-brace-format
+msgid "Manage {i_confname}"
+msgstr "Gestionar {i_confname}"
+
 #: data/resources/plugins/MiAZProjectMgt/projmgt.py:513
 #, python-brace-format
 msgid "Create, rename or delete {i_confname}"
@@ -7539,21 +7766,21 @@ msgstr[1] "Añadir {count} documentos a un proyecto"
 msgid "Other projects of these documents are kept."
 msgstr "Se conservan los demás proyectos de estos documentos."
 
-#: data/resources/plugins/MiAZProjectMgt/projmgt.py:860
+#: data/resources/plugins/MiAZProjectMgt/projmgt.py:861
 #, python-brace-format
 msgid "The document belongs to no project"
 msgid_plural "These {count} documents belong to no project"
 msgstr[0] "El documento no pertenece a ningún proyecto"
 msgstr[1] "Estos {count} documentos no pertenecen a ningún proyecto"
 
-#: data/resources/plugins/MiAZProjectMgt/projmgt.py:867
+#: data/resources/plugins/MiAZProjectMgt/projmgt.py:868
 #, python-brace-format
 msgid "Remove {count} document from all its projects?"
 msgid_plural "Remove {count} documents from all their projects?"
 msgstr[0] "¿Quitar {count} documento de todos sus proyectos?"
 msgstr[1] "¿Quitar {count} documentos de todos sus proyectos?"
 
-#: data/resources/plugins/MiAZProjectMgt/projmgt.py:870
+#: data/resources/plugins/MiAZProjectMgt/projmgt.py:871
 #, python-brace-format
 msgid ""
 "Project affected:\n"
@@ -7572,21 +7799,21 @@ msgstr[1] ""
 "\n"
 "{names}"
 
-#: data/resources/plugins/MiAZProjectMgt/projmgt.py:887
+#: data/resources/plugins/MiAZProjectMgt/projmgt.py:888
 #, python-brace-format
 msgid "{count} document removed from {projects}"
 msgid_plural "{count} documents removed from {projects}"
 msgstr[0] "{count} documento quitado de {projects}"
 msgstr[1] "{count} documentos quitados de {projects}"
 
-#: data/resources/plugins/MiAZProjectMgt/projmgt.py:911
+#: data/resources/plugins/MiAZProjectMgt/projmgt.py:912
 #, python-brace-format
 msgid "{count} document in project {pid}"
 msgid_plural "{count} documents in project {pid}"
 msgstr[0] "{count} documento en el proyecto {pid}"
 msgstr[1] "{count} documentos en el proyecto {pid}"
 
-#: data/resources/plugins/MiAZProjectMgt/projmgt.py:931
+#: data/resources/plugins/MiAZProjectMgt/projmgt.py:932
 msgid "Documents per project"
 msgstr "Documentos por proyecto"
 
@@ -7662,6 +7889,92 @@ msgstr "Usar la fuente del sistema"
 #: data/resources/plugins/MiAZWSFont/wsfont.py:183
 msgid "Reset"
 msgstr "Restablecer"
+
+#: MiAZ/frontend/desktop/widgets/pluginlist.py:92
+msgid "Search plugins"
+msgstr "Buscar plug-ins"
+
+#: MiAZ/frontend/desktop/widgets/pluginlist.py:96
+msgid "Install from ZIP…"
+msgstr "Instalar desde ZIP…"
+
+#: MiAZ/frontend/desktop/widgets/pluginlist.py:97
+msgid "Add a plugin from a ZIP file"
+msgstr "Añadir un plug-in desde un archivo ZIP"
+
+#: MiAZ/frontend/desktop/widgets/pluginlist.py:167
+msgid "Open the settings of this plugin"
+msgstr "Abrir los ajustes de este plug-in"
+
+#: MiAZ/frontend/desktop/widgets/pluginlist.py:176
+msgid "Help for this plugin"
+msgstr "Ayuda de este plug-in"
+
+#~ msgid ""
+#~ "Show or hide the sidebar.\n"
+#~ "Press F9 to toggle it.\n"
+#~ "You can hide this button in Settings ▸ User Interface."
+#~ msgstr ""
+#~ "Mostrar u ocultar la barra lateral.\n"
+#~ "Pulse F9 para alternarla.\n"
+#~ "Puede ocultar este botón en Ajustes ▸ Interfaz de usuario."
+
+#, python-brace-format
+#~ msgid "{ns} documents selected\n"
+#~ msgstr "{ns} documentos seleccionados\n"
+
+#, python-brace-format
+#~ msgid "{nv} documents in this view\n"
+#~ msgstr "{nv} documentos en esta vista\n"
+
+#, python-brace-format
+#~ msgid "{nr} documents in this repository"
+#~ msgstr "{nr} documentos en este repositorio"
+
+#, python-brace-format
+#~ msgid "Review ({review})"
+#~ msgstr "Revisar ({review})"
+
+#, python-brace-format
+#~ msgid "Add a new {title} to this repository"
+#~ msgstr "Añadir un nuevo {title} a este repositorio"
+
+#~ msgid "Current filename"
+#~ msgstr "Nombre de fichero actual"
+
+#~ msgid "New filename"
+#~ msgstr "Nuevo nombre de fichero"
+
+#~ msgid ""
+#~ "Show the headerbar icon that reveals or hides the sidebar. The sidebar "
+#~ "can also be toggled with the F9 key."
+#~ msgstr ""
+#~ "Mostrar el icono de la barra de cabecera que muestra u oculta la barra "
+#~ "lateral. La barra lateral también se alterna con la tecla F9."
+
+#~ msgid "Metadata"
+#~ msgstr "Metadatos"
+
+#, python-brace-format
+#~ msgid "{count} contact"
+#~ msgid_plural "{count} contacts"
+#~ msgstr[0] "{count} contacto"
+#~ msgstr[1] "{count} contactos"
+
+#~ msgid "Readable names"
+#~ msgstr "Nombres legibles"
+
+#~ msgid "OCR options"
+#~ msgstr "Opciones de OCR"
+
+#, python-brace-format
+#~ msgid "Income or expense of {count} document"
+#~ msgid_plural "Income or expense of {count} documents"
+#~ msgstr[0] "Ingreso o gasto de {count} documento"
+#~ msgstr[1] "Ingreso o gasto de {count} documentos"
+
+#~ msgid "Enable more currencies in Metadata > Currencies"
+#~ msgstr "Habilite más monedas en Metadatos > Monedas"
 
 #~ msgid "The following documents will be permanently deleted:"
 #~ msgstr "Los siguientes documentos se borrarán de forma permanente:"
@@ -8565,280 +8878,10 @@ msgstr "Restablecer"
 #~ msgid "Repository target folder updated"
 #~ msgstr "Se ha actualizado el directorio destino para el repositorio "
 
-#: data/resources/plugins/MiAZExport2Dir/export2dir.py
-msgid "Options"
-msgstr "Opciones"
+#~ msgid "{count} field changed · was"
+#~ msgid_plural "{count} fields changed · was"
+#~ msgstr[0] "{count} campo cambiado · antes"
+#~ msgstr[1] "{count} campos cambiados · antes"
 
-#: data/resources/plugins/MiAZExport2Dir/export2dir.py
-msgid ""
-"For example:\n"
-"{original}\n"
-"is exported as\n"
-"{readable}"
-msgstr ""
-"Por ejemplo:\n"
-"{original}\n"
-"se exporta como\n"
-"{readable}"
-
-#: data/resources/plugins/MiAZExport2Dir/export2dir.py
-msgid "Folders by {fields}"
-msgstr "Carpetas por {fields}"
-
-#: data/resources/plugins/MiAZExport2Dir/export2dir.py
-msgid "No subfolders"
-msgstr "Sin subcarpetas"
-
-#: data/resources/plugins/MiAZExport2Dir/export2dir.py
-msgid "readable names"
-msgstr "nombres legibles"
-
-#: data/resources/plugins/MiAZExport2Dir/export2dir.py
-msgid "original names"
-msgstr "nombres originales"
-
-#: MiAZ/backend/index.py
-msgid "Unknown date"
-msgstr "Fecha desconocida"
-
-#: MiAZ/frontend/desktop/widgets/mainwindow.py
-msgid "{total} document"
-msgid_plural "{total} documents"
-msgstr[0] "{total} documento"
-msgstr[1] "{total} documentos"
-
-#: MiAZ/frontend/desktop/widgets/mainwindow.py
-msgid "{shown} of {total} document"
-msgid_plural "{shown} of {total} documents"
-msgstr[0] "{shown} de {total} documento"
-msgstr[1] "{shown} de {total} documentos"
-
-#: MiAZ/frontend/desktop/widgets/mainwindow.py
-msgid "{count} selected"
-msgid_plural "{count} selected"
-msgstr[0] "{count} seleccionado"
-msgstr[1] "{count} seleccionados"
-
-#: MiAZ/frontend/desktop/widgets/rename.py
-msgid "New country…"
-msgstr "Nuevo país…"
-
-#: MiAZ/frontend/desktop/widgets/rename.py
-msgid "New group…"
-msgstr "Nuevo grupo…"
-
-#: MiAZ/frontend/desktop/widgets/rename.py
-msgid "New sender…"
-msgstr "Nuevo remitente…"
-
-#: MiAZ/frontend/desktop/widgets/rename.py
-msgid "New purpose…"
-msgstr "Nuevo propósito…"
-
-#: MiAZ/frontend/desktop/widgets/rename.py
-msgid "New recipient…"
-msgstr "Nuevo destinatario…"
-
-#: MiAZ/frontend/desktop/widgets/rename.py
-msgid "Type the date as YYYYMMDD, or pick it in the calendar."
-msgstr "Escribe la fecha como AAAAMMDD, o elígela en el calendario."
-
-#: MiAZ/frontend/desktop/widgets/rename.py
-msgid "Choose one from the list, or add a new one. Rename waits for it."
-msgstr "Elige uno de la lista, o añade uno nuevo. Renombrar espera a que lo hagas."
-
-#: MiAZ/frontend/desktop/widgets/rename.py
-msgid "Not set. The document will wait in Review until it is."
-msgstr "Sin valor. El documento esperará en Revisar hasta que lo tenga."
-
-#: MiAZ/frontend/desktop/widgets/rename.py
-msgid "Type a few words that say what the document is."
-msgstr "Escribe unas palabras que digan qué es el documento."
-
-#: MiAZ/frontend/desktop/widgets/rename.py
-msgid "{count} field changed · was"
-msgid_plural "{count} fields changed · was"
-msgstr[0] "{count} campo cambiado · antes"
-msgstr[1] "{count} campos cambiados · antes"
-
-#: MiAZ/frontend/desktop/widgets/rename.py
-msgid "No changes · current name"
-msgstr "Sin cambios · nombre actual"
-
-#: MiAZ/frontend/desktop/widgets/workspace.py
-msgid "{review} to review"
-msgid_plural "{review} to review"
-msgstr[0] "{review} por revisar"
-msgstr[1] "{review} por revisar"
-
-#: MiAZ/frontend/desktop/widgets/mainwindow.py
-msgid "Rename…"
-msgstr "Renombrar…"
-
-#: MiAZ/frontend/desktop/widgets/mainwindow.py
-msgid "Copy names"
-msgstr "Copiar nombres"
-
-#: MiAZ/frontend/desktop/widgets/mainwindow.py
-msgid "Move to Trash"
-msgstr "Mover a la papelera"
-
-#: MiAZ/frontend/desktop/widgets/workspace.py
-msgid "Select nothing"
-msgstr "No seleccionar nada"
-
-#: MiAZ/frontend/desktop/widgets/mainwindow.py
-msgid "Open the document in its application"
-msgstr "Abrir el documento en su aplicación"
-
-#: MiAZ/frontend/desktop/widgets/mainwindow.py
-msgid "Copy the names of the selected documents"
-msgstr "Copiar los nombres de los documentos seleccionados"
-
-#: MiAZ/frontend/desktop/widgets/mainwindow.py
-msgid "More actions for the selected documents"
-msgstr "Más acciones para los documentos seleccionados"
-
-#: MiAZ/frontend/desktop/widgets/dateentry.py
-msgid "Today"
-msgstr "Hoy"
-
-#: MiAZ/frontend/desktop/widgets/dateentry.py
-msgid "Set today's date"
-msgstr "Poner la fecha de hoy"
-
-#: MiAZ/frontend/desktop/widgets/rename.py
-msgid "new name"
-msgstr "nombre nuevo"
-
-#: MiAZ/frontend/desktop/widgets/rename.py
-msgid "current name, {count} field changed"
-msgid_plural "current name, {count} fields changed"
-msgstr[0] "nombre actual, {count} campo cambiado"
-msgstr[1] "nombre actual, {count} campos cambiados"
-
-#: MiAZ/frontend/desktop/widgets/mainwindow.py
-msgid "files"
-msgstr "archivos"
-
-#: MiAZ/frontend/desktop/widgets/mainwindow.py
-msgid "folder"
-msgstr "carpeta"
-
-#: MiAZ/frontend/desktop/widgets/mainwindow.py
-msgid "Show or hide the sidebar"
-msgstr "Mostrar u ocultar la barra lateral"
-
-#: data/resources/plugins/MiAZPeriodicity/periodicity.py
-msgid "Set periodicity of {count} document"
-msgid_plural "Set periodicity of {count} documents"
-msgstr[0] "Fijar la periodicidad de {count} documento"
-msgstr[1] "Fijar la periodicidad de {count} documentos"
-
-#: data/resources/plugins/MiAZPeriodicity/periodicity.py
-msgid "Set"
-msgstr "Fijar"
-
-#: data/resources/plugins/MiAZOCR/ocr.py
-msgid "Extract text from {count} document"
-msgid_plural "Extract text from {count} documents"
-msgstr[0] "Extraer el texto de {count} documento"
-msgstr[1] "Extraer el texto de {count} documentos"
-
-#: data/resources/plugins/MiAZOCR/ocr.py
-msgid "Extract"
-msgstr "Extraer"
-
-#: data/resources/plugins/MiAZOikos/miazoikos.py
-msgid "Set income or expense of {count} document"
-msgid_plural "Set income or expense of {count} documents"
-msgstr[0] "Fijar ingreso o gasto de {count} documento"
-msgstr[1] "Fijar ingreso o gasto de {count} documentos"
-
-#: MiAZ/frontend/desktop/widgets/pages.py
-msgid "Clear Filters"
-msgstr "Quitar filtros"
-
-#: MiAZ/frontend/desktop/widgets/pages.py
-msgid "No documents yet"
-msgstr "Aún no hay documentos"
-
-#: MiAZ/frontend/desktop/widgets/pages.py
-msgid "Add the first one from a file or a folder, or drop it here."
-msgstr "Añade el primero desde un archivo o una carpeta, o suéltalo aquí."
-
-#: MiAZ/frontend/desktop/widgets/pages.py
-msgid "No documents match"
-msgstr "Ningún documento coincide"
-
-#: MiAZ/frontend/desktop/widgets/pages.py
-msgid "{count} document is hidden."
-msgid_plural "{count} documents are hidden."
-msgstr[0] "{count} documento está oculto."
-msgstr[1] "{count} documentos están ocultos."
-
-#: MiAZ/frontend/desktop/widgets/pages.py
-msgid "The filter {names} leaves nothing."
-msgid_plural "The filters {names} together leave nothing."
-msgstr[0] "El filtro {names} no deja nada."
-msgstr[1] "Los filtros {names} juntos no dejan nada."
-
-#: data/resources/plugins/MiAZContacts/contacts/manager.py
-msgid "No contacts yet"
-msgstr "Aún no hay contactos"
-
-#: data/resources/plugins/MiAZContacts/contacts/manager.py
-msgid "Keep the address, phone and IBAN of the people who send and receive your documents."
-msgstr "Guarda la dirección, el teléfono y el IBAN de quienes envían y reciben tus documentos."
-
-#: data/resources/plugins/MiAZContacts/contacts/manager.py
-msgid "New Contact"
-msgstr "Nuevo contacto"
-
-#: data/resources/plugins/MiAZContacts/contacts/manager.py
-msgid "Import vCard…"
-msgstr "Importar vCard…"
-
-#: MiAZ/frontend/desktop/widgets/settings.py
-msgid "Vocabulary"
-msgstr "Vocabulario"
-
-#: MiAZ/frontend/desktop/widgets/settings.py
-msgid "Turn plugins on and off"
-msgstr "Activar y desactivar plug-ins"
-
-#: MiAZ/frontend/desktop/widgets/pluginlist.py
-msgid "Search plugins"
-msgstr "Buscar plug-ins"
-
-#: MiAZ/frontend/desktop/widgets/pluginlist.py
-msgid "Install from ZIP…"
-msgstr "Instalar desde ZIP…"
-
-#: MiAZ/frontend/desktop/widgets/pluginlist.py
-msgid "Add a plugin from a ZIP file"
-msgstr "Añadir un plug-in desde un archivo ZIP"
-
-#: MiAZ/frontend/desktop/widgets/pluginlist.py
-msgid "Open the settings of this plugin"
-msgstr "Abrir los ajustes de este plug-in"
-
-#: MiAZ/frontend/desktop/widgets/pluginlist.py
-msgid "Help for this plugin"
-msgstr "Ayuda de este plug-in"
-
-#: MiAZ/frontend/desktop/widgets/settings.py:268
-msgid ""
-"Show the headerbar icon that reveals or hides the sidebar. It can also be "
-"shown or hidden with Escape, while the document list has focus."
-msgstr ""
-"Mostrar el icono de la barra de cabecera que muestra u oculta la barra "
-"lateral. También se puede mostrar u ocultar con Escape, mientras la lista de "
-"documentos tiene el foco."
-
-#: data/resources/plugins/MiAZOikos/miazoikos.py:337
-msgid "Enable more currencies in Vocabulary > Currencies"
-msgstr "Habilite más monedas en Vocabulario > Monedas"
-
-msgid "Zoom"
-msgstr "Zoom"
+#~ msgid "No changes · current name"
+#~ msgstr "Sin cambios · nombre actual"

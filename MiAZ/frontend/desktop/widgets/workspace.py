@@ -967,7 +967,7 @@ class MiAZWorkspace(Gtk.Box):
         return button
 
     def _bar_caption(self, text):
-        """A small label naming what a bar holds: Show or Actions."""
+        """A small label naming what a bar holds: Show, Actions or Filtered by."""
         label = Gtk.Label(label=text)
         label.add_css_class('caption-heading')
         label.add_css_class('dim-label')
@@ -1283,10 +1283,21 @@ class MiAZWorkspace(Gtk.Box):
         flowbox.set_margin_start(6)
         flowbox.set_margin_end(6)
 
+        # Captioned like the Show and Actions bars, so the three read as one
+        # set. The caption sits outside the flowbox, which is rebuilt with
+        # every filter change.
+        caption = self._bar_caption(_('Filtered by'))
+        caption.set_valign(Gtk.Align.CENTER)
+        # The Show bar has a margin of its own; this lines the captions up.
+        caption.set_margin_start(12)
+        row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+        row.append(caption)
+        row.append(flowbox)
+
         revealer = Gtk.Revealer()
         revealer.set_transition_type(Gtk.RevealerTransitionType.SLIDE_DOWN)
         revealer.set_reveal_child(False)
-        revealer.set_child(flowbox)
+        revealer.set_child(row)
 
         self._filter_tags_flowbox = flowbox
         self._filter_tags_revealer = revealer

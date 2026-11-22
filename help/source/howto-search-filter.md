@@ -44,7 +44,7 @@ plugins add their own filters after a separator, for example
 
 ## See and remove active filters {#tags}
 
-Each active filter shows as a tag above the documents, plugin filters such as
+Each active filter shows as a tag in the **Filtered by** row above the documents, plugin filters such as
 a project or a periodicity included. Click a tag to remove that filter. To remove them all, press **Clear all filters** in the header bar,
 or <kbd>F8</kbd>.
 
