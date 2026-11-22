@@ -2,6 +2,8 @@
 
 """UI: the sidebar filters. Checklist section 3."""
 
+import pytest
+
 DATE_ENTRIES = [
     'this-month', 'past-month', 'last-3-months', 'last-6-months',
     'last-12-months', '2-years', '3-years', '5-years', '10-years',
@@ -87,3 +89,21 @@ def test_the_sidebar_can_be_hidden_and_shown(miaz):
     sidebar.set_visible(was_visible)
     miaz.pump(0.2)
     assert sidebar.get_visible() is was_visible
+
+
+# Spec 001, AC-7.1: the Clear filters button has an icon the theme can draw.
+
+@pytest.mark.xfail(strict=True, reason='spec 001 T-8')
+def test_sidebar_icons_resolve(clean_view):
+    from gi.repository import Gtk
+    button = clean_view.widget('headerbar-button-clear-filters')
+    assert button is not None
+    name = button.get_icon_name()
+    if not name:
+        child = button.get_first_child()
+        while child is not None and not isinstance(child, Gtk.Image):
+            child = child.get_first_child()
+        name = child.get_icon_name() if child is not None else None
+    theme = Gtk.IconTheme.get_for_display(button.get_display())
+    assert name and name.endswith('-symbolic'), name
+    assert theme.has_icon(name), name

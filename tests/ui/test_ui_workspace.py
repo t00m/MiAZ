@@ -6,6 +6,8 @@ import os
 import shutil
 import time
 
+import pytest
+
 
 def test_documents_are_listed(clean_view):
     """2.1: the repository's documents reach the view."""
@@ -239,3 +241,46 @@ def test_clear_filters_on_the_empty_page_brings_the_documents_back(clean_view):
     clean_view.wait_until(lambda: len(clean_view.displayed()) > 0,
                           message='the documents to come back')
     assert clean_view.widget('searchentry').get_text() == ''
+
+
+# Spec 001: the Type column shows MiAZ's own symbolic file type icon.
+
+def _descendants(widget):
+    child = widget.get_first_child()
+    while child is not None:
+        yield child
+        yield from _descendants(child)
+        child = child.get_next_sibling()
+
+
+def type_cell_images(driver):
+    """The images of the visible Type cells, found by their size class."""
+    view = driver.workspace.view
+    return [w for w in _descendants(view.cv)
+            if w.has_css_class('miaz-icon-list') and w.get_mapped()]
+
+
+def icon_of(image):
+    name = image.get_icon_name()
+    if name:
+        return name
+    gicon = image.get_gicon()
+    names = list(gicon.get_names()) if gicon is not None else []
+    return names[0] if names else None
+
+
+@pytest.mark.xfail(strict=True, reason='spec 001 T-6')
+def test_type_column_uses_symbolic_icon(clean_view):
+    column = clean_view.workspace.view.column_icon_type
+    visible = column.get_visible()
+    try:
+        column.set_visible(True)
+        clean_view.pump(0.4)
+        images = type_cell_images(clean_view)
+        assert images, 'no Type cell found'
+        # Every Alpha document is a PDF.
+        assert {icon_of(i) for i in images} == {
+            'io.github.t00m.MiAZ-filetype-pdf-symbolic'}
+    finally:
+        column.set_visible(visible)
+        clean_view.pump(0.2)

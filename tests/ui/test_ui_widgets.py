@@ -1569,3 +1569,315 @@ def test_settings_offer_a_style_per_bar(clean_view):
     finally:
         appconf.set(key, saved)
         clean_view.widget('mainwindow').apply_bar_styles()
+
+
+# Spec 001: symbolic icons, their sizes and the optional file type colours.
+#
+# Sizes come from CSS (-gtk-icon-size), so what is checked is the size an image
+# is drawn at, not get_pixel_size(), which stays unset. Colours are checked as
+# the computed colour: with no colour of its own an icon has its parent's.
+
+PREFIX = 'io.github.t00m.MiAZ-'
+
+
+def _walk_all(widget):
+    child = widget.get_first_child()
+    while child is not None:
+        yield child
+        yield from _walk_all(child)
+        child = child.get_next_sibling()
+
+
+def _type_images(driver):
+    return [w for w in _walk_all(driver.workspace.view.cv)
+            if w.has_css_class('miaz-icon-list') and w.get_mapped()]
+
+
+def _drawn_width(widget):
+    return widget.measure(Gtk.Orientation.HORIZONTAL, -1)[1]
+
+
+def _icon_of(image):
+    name = image.get_icon_name()
+    if name:
+        return name
+    gicon = image.get_gicon()
+    names = list(gicon.get_names()) if gicon is not None else []
+    return names[0] if names else None
+
+
+def _button_icon(button):
+    """The icon a button shows, whether set on it or on an image inside it."""
+    if isinstance(button, (Gtk.Button, Gtk.MenuButton)) and button.get_icon_name():
+        return button.get_icon_name()
+    for widget in _walk_all(button):
+        if isinstance(widget, Gtk.Image):
+            return _icon_of(widget)
+    return None
+
+
+def _hex_as_rgba_string(hex_colour):
+    from gi.repository import Gdk
+    colour = Gdk.RGBA()
+    colour.parse(hex_colour)
+    return colour.to_string()
+
+
+class _IconSettings:
+    """Save the three App configuration keys and put them back afterwards."""
+    KEYS = ('icon-size-list', 'icon-size-card', 'filetype-icon-colour')
+
+    def __init__(self, driver):
+        self.driver = driver
+        self.appconf = driver.app.get_config('App')
+        self.saved = {key: self.appconf.get(key) for key in self.KEYS}
+
+    def restore(self):
+        from MiAZ.frontend.desktop.widgets import iconstyle
+        for key, value in self.saved.items():
+            self.appconf.set(key, value)
+        iconstyle.apply(self.driver.app)
+        self.driver.pump(0.3)
+
+
+def _show_type_column(driver):
+    column = driver.workspace.view.column_icon_type
+    visible = column.get_visible()
+    column.set_visible(True)
+    driver.pump(0.4)
+    return column, visible
+
+
+def _badge_in_main_window(driver, filepath):
+    """A badge inside the main window, where the window's classes reach it."""
+    from MiAZ.frontend.desktop.widgets.filetypebadge import MiAZFileTypeBadge
+    badge = MiAZFileTypeBadge()
+    badge.set_filepath(filepath)
+    driver.workspace.append(badge)
+    driver.pump(0.3)
+    return badge
+
+
+# AC-4.1
+
+@pytest.mark.xfail(strict=True, reason='spec 001 T-6')
+def test_filetype_badge_uses_symbolic_icon(clean_view):
+    badge = _badge_in_main_window(clean_view, '/x/report.docx')
+    try:
+        assert _icon_of(badge.icon) == f'{PREFIX}filetype-document-symbolic'
+        assert badge.label.get_text() == 'DOCX'
+    finally:
+        clean_view.workspace.remove(badge)
+
+
+# AC-6.1
+
+@pytest.mark.xfail(strict=True, reason='spec 001 T-8')
+def test_window_icons_are_symbolic_and_installed(clean_view):
+    review = clean_view.widget('workspace-togglebutton-pending-docs')
+    stack = clean_view.widget('stack')
+    page = stack.get_page(clean_view.workspace)
+    names = {'review': _button_icon(review), 'documents page': page.get_icon_name()}
+
+    actions = clean_view.service('actions')
+    actions._document_rename_single('20260612-ES-FIN-BANKX-INV-mortgage-JOHNDOE.pdf')
+    clean_view.wait_until(lambda: clean_view.widget('dialog-rename') is not None,
+                          message='the rename dialog')
+    dialog = clean_view.widget('dialog-rename')
+    try:
+        clean_view.pump(0.3)
+        rename = clean_view.widget('rename-widget')
+        names['fields tab'] = rename.stack.get_page(
+            rename.stack.get_child_by_name('fields')).get_icon_name()
+        preview = clean_view.widget('rename-button-preview')
+        names['preview'] = _button_icon(preview)
+    finally:
+        dialog.emit('response', 'cancel')
+        clean_view.pump(0.3)
+
+    theme = Gtk.IconTheme.get_for_display(review.get_display())
+    wrong = {where: name for where, name in names.items()
+             if not (name and name.startswith(PREFIX) and name.endswith('-symbolic')
+                     and theme.has_icon(name))}
+    assert wrong == {}
+
+
+# AC-14.1
+
+@pytest.mark.xfail(strict=True, reason='spec 001 T-6')
+def test_icon_size_defaults(clean_view):
+    from MiAZ.frontend.desktop.widgets import iconstyle
+    settings = _IconSettings(clean_view)
+    column, visible = _show_type_column(clean_view)
+    badge = None
+    try:
+        for key in settings.KEYS:
+            settings.appconf.set(key, None)
+        iconstyle.apply(clean_view.app)
+        clean_view.pump(0.3)
+        images = _type_images(clean_view)
+        assert images, 'no Type cell found'
+        assert {_drawn_width(i) for i in images} == {16}
+        badge = _badge_in_main_window(clean_view, '/x/report.pdf')
+        assert _drawn_width(badge.icon) == 48
+    finally:
+        if badge is not None:
+            clean_view.workspace.remove(badge)
+        column.set_visible(visible)
+        settings.restore()
+
+
+# AC-15.1
+
+@pytest.mark.xfail(strict=True, reason='spec 001 T-7')
+def test_card_icon_size_row(clean_view):
+    from MiAZ.frontend.desktop.widgets import iconstyle
+    from MiAZ.frontend.desktop.widgets.settings import MiAZAppSettings
+    settings = _IconSettings(clean_view)
+    try:
+        MiAZAppSettings(clean_view.app)
+        row = clean_view.widget('window-settings-row-icon-size-card')
+        assert row is not None
+        row.set_selected(iconstyle.CARD_SIZES.index(64))
+        assert iconstyle.get_card_size(clean_view.app) == 64
+    finally:
+        settings.restore()
+
+
+# AC-16.1
+
+@pytest.mark.xfail(strict=True, reason='spec 001 T-7')
+def test_icon_size_settings_apply_live(clean_view):
+    from MiAZ.frontend.desktop.widgets import iconstyle
+    from MiAZ.frontend.desktop.widgets.settings import MiAZAppSettings
+    settings = _IconSettings(clean_view)
+    column, visible = _show_type_column(clean_view)
+    try:
+        MiAZAppSettings(clean_view.app)
+        row = clean_view.widget('window-settings-row-icon-size-list')
+        assert row is not None
+        row.set_selected(iconstyle.LIST_SIZES.index(24))
+        clean_view.pump(0.3)
+        assert iconstyle.get_list_size(clean_view.app) == 24
+        images = _type_images(clean_view)
+        assert images, 'no Type cell found'
+        assert {_drawn_width(i) for i in images} == {24}
+    finally:
+        column.set_visible(visible)
+        settings.restore()
+
+
+# AC-18.1
+
+@pytest.mark.xfail(strict=True, reason='spec 001 T-7')
+def test_filetype_colour_default_off(clean_view):
+    from MiAZ.frontend.desktop.widgets import iconstyle
+    from MiAZ.frontend.desktop.widgets.settings import MiAZAppSettings
+    settings = _IconSettings(clean_view)
+    try:
+        settings.appconf.set('filetype-icon-colour', None)
+        MiAZAppSettings(clean_view.app)
+        row = clean_view.widget('window-settings-row-filetype-icon-colour')
+        assert row is not None
+        assert row.get_active() is False
+        assert iconstyle.get_filetype_colour(clean_view.app) is False
+    finally:
+        settings.restore()
+
+
+def _with_scheme(driver, dark):
+    from gi.repository import Adw
+    manager = Adw.StyleManager.get_default()
+    manager.set_color_scheme(Adw.ColorScheme.FORCE_DARK if dark
+                             else Adw.ColorScheme.FORCE_LIGHT)
+    driver.pump(0.3)
+
+
+# AC-19.1
+
+@pytest.mark.xfail(strict=True, reason='spec 001 T-6')
+def test_symbolic_icons_follow_theme(clean_view):
+    from gi.repository import Adw
+    from MiAZ.frontend.desktop.widgets import iconstyle
+    settings = _IconSettings(clean_view)
+    column, visible = _show_type_column(clean_view)
+    window = clean_view.widget('window')
+    scheme = Adw.StyleManager.get_default().get_color_scheme()
+    try:
+        iconstyle.set_filetype_colour(clean_view.app, False)
+        iconstyle.apply(clean_view.app)
+        for dark in (False, True):
+            _with_scheme(clean_view, dark)
+            assert not window.has_css_class('miaz-filetype-colour')
+            images = _type_images(clean_view)
+            assert images, 'no Type cell found'
+            for image in images:
+                assert (image.get_color().to_string()
+                        == image.get_parent().get_color().to_string())
+    finally:
+        Adw.StyleManager.get_default().set_color_scheme(scheme)
+        column.set_visible(visible)
+        settings.restore()
+
+
+# AC-20.1
+
+@pytest.mark.xfail(strict=True, reason='spec 001 T-6')
+def test_filetype_icons_take_family_colour(clean_view):
+    from gi.repository import Adw
+    from MiAZ.frontend.desktop.widgets import iconstyle
+    from MiAZ.frontend.desktop.widgets.palette import FILETYPE_COLOURS
+    settings = _IconSettings(clean_view)
+    column, visible = _show_type_column(clean_view)
+    window = clean_view.widget('window')
+    scheme = Adw.StyleManager.get_default().get_color_scheme()
+    badge = None
+    try:
+        iconstyle.set_filetype_colour(clean_view.app, True)
+        iconstyle.apply(clean_view.app)
+        badge = _badge_in_main_window(clean_view, '/x/budget.xlsx')
+        for theme, dark in enumerate((False, True)):
+            _with_scheme(clean_view, dark)
+            assert window.has_css_class('miaz-filetype-colour')
+            images = _type_images(clean_view)
+            assert images, 'no Type cell found'
+            for image in images:
+                assert image.has_css_class('miaz-filetype-pdf')
+                assert image.get_color().to_string() == _hex_as_rgba_string(FILETYPE_COLOURS['pdf'][theme])
+            assert badge.icon.has_css_class('miaz-filetype-spreadsheet')
+            assert (badge.icon.get_color().to_string()
+                    == _hex_as_rgba_string(FILETYPE_COLOURS['spreadsheet'][theme]))
+    finally:
+        if badge is not None:
+            clean_view.workspace.remove(badge)
+        Adw.StyleManager.get_default().set_color_scheme(scheme)
+        column.set_visible(visible)
+        settings.restore()
+
+
+# AC-21.1
+
+@pytest.mark.xfail(strict=True, reason='spec 001 T-7')
+def test_filetype_colour_switch_applies_live(clean_view):
+    from MiAZ.frontend.desktop.widgets import iconstyle
+    from MiAZ.frontend.desktop.widgets.settings import MiAZAppSettings
+    settings = _IconSettings(clean_view)
+    column, visible = _show_type_column(clean_view)
+    window = clean_view.widget('window')
+    try:
+        iconstyle.set_filetype_colour(clean_view.app, True)
+        iconstyle.apply(clean_view.app)
+        MiAZAppSettings(clean_view.app)
+        row = clean_view.widget('window-settings-row-filetype-icon-colour')
+        assert row is not None and row.get_active() is True
+        row.set_active(False)
+        clean_view.pump(0.3)
+        assert not window.has_css_class('miaz-filetype-colour')
+        images = _type_images(clean_view)
+        assert images, 'no Type cell found'
+        for image in images:
+            assert (image.get_color().to_string()
+                    == image.get_parent().get_color().to_string())
+    finally:
+        column.set_visible(visible)
+        settings.restore()
