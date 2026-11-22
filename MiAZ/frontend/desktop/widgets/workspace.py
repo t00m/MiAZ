@@ -784,7 +784,7 @@ class MiAZWorkspace(Gtk.Box):
         page_content.append(Gtk.Separator(orientation=Gtk.Orientation.HORIZONTAL))
         page_content.append(self._content_stack)
         documents_page = self._stack.add_titled(page_content, 'workspace-default', _('Documents'))
-        documents_page.set_icon_name('io.github.t00m.MiAZ')
+        documents_page.set_icon_name('io.github.t00m.MiAZ-documents-symbolic')
         self._setup_drop_target(page_content)
 
         # Browser page. Hidden from the view switcher when no plugin registers a

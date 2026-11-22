@@ -1675,7 +1675,10 @@ def test_window_icons_are_symbolic_and_installed(clean_view):
     review = clean_view.widget('workspace-togglebutton-pending-docs')
     stack = clean_view.widget('stack')
     page = stack.get_page(clean_view.workspace)
-    names = {'review': _button_icon(review), 'documents page': page.get_icon_name()}
+    inner = clean_view.workspace.get_stack()
+    names = {'review': _button_icon(review), 'documents page': page.get_icon_name(),
+             'documents tab': inner.get_page(
+                 inner.get_child_by_name('workspace-default')).get_icon_name()}
 
     actions = clean_view.service('actions')
     actions._document_rename_single('20260612-ES-FIN-BANKX-INV-mortgage-JOHNDOE.pdf')
