@@ -71,9 +71,27 @@ class MiAZVenv(GObject.GObject):
     def is_busy(self):
         return self._busy
 
+    def site_packages_dirs(self):
+        """Every site-packages tree of the venv, pure (lib) first.
+
+        Fedora's venv keeps compiled wheels (pydantic_core, jiter) in a separate
+        lib64 tree. Debian makes lib64 a symlink to lib, so a tree reached twice
+        is listed once.
+        """
+        dirs = []
+        seen = set()
+        for libdir in ('lib', 'lib64'):
+            pattern = os.path.join(self.path(), libdir, 'python*', 'site-packages')
+            for hit in sorted(glob.glob(pattern)):
+                real = os.path.realpath(hit)
+                if real not in seen:
+                    seen.add(real)
+                    dirs.append(hit)
+        return dirs
+
     def site_packages(self):
-        hits = glob.glob(os.path.join(self.path(), 'lib', 'python*', 'site-packages'))
-        return hits[0] if hits else None
+        dirs = self.site_packages_dirs()
+        return dirs[0] if dirs else None
 
     def _pyver(self):
         return f'{sys.version_info.major}.{sys.version_info.minor}'
@@ -106,10 +124,11 @@ class MiAZVenv(GObject.GObject):
         """
         if not self.exists():
             return
-        site = self.site_packages()
-        if site and site not in sys.path:
-            sys.path.insert(0, site)
-            self.log.debug(f'Added venv site-packages to sys.path: {site}')
+        # Inserted in reverse so the trees keep their order at the front.
+        for site in reversed(self.site_packages_dirs()):
+            if site not in sys.path:
+                sys.path.insert(0, site)
+                self.log.debug(f'Added venv site-packages to sys.path: {site}')
 
     # Requirements
 
@@ -130,13 +149,16 @@ class MiAZVenv(GObject.GObject):
                 self.log.warning(f'Cannot read {path}: {error}')
         return reqs
 
+    def _dist_infos(self):
+        hits = []
+        for site in self.site_packages_dirs():
+            hits.extend(glob.glob(os.path.join(site, '*.dist-info')))
+        return hits
+
     def installed_details(self):
         """Distributions in the venv as a name -> version mapping."""
-        site = self.site_packages()
-        if not site:
-            return {}
         details = {}
-        for dist in glob.glob(os.path.join(site, '*.dist-info')):
+        for dist in self._dist_infos():
             base = os.path.basename(dist)[:-len('.dist-info')]
             name, _sep, version = base.partition('-')
             details[name.lower().replace('_', '-')] = version
@@ -154,15 +176,13 @@ class MiAZVenv(GObject.GObject):
         when the metadata carries no usable URL.
         """
         target = name.lower().replace('_', '-')
-        site = self.site_packages()
-        if site:
-            for dist in glob.glob(os.path.join(site, '*.dist-info')):
-                base = os.path.basename(dist)[:-len('.dist-info')]
-                if base.partition('-')[0].lower().replace('_', '-') == target:
-                    url = self._metadata_url(os.path.join(dist, 'METADATA'))
-                    if url:
-                        return url
-                    break
+        for dist in self._dist_infos():
+            base = os.path.basename(dist)[:-len('.dist-info')]
+            if base.partition('-')[0].lower().replace('_', '-') == target:
+                url = self._metadata_url(os.path.join(dist, 'METADATA'))
+                if url:
+                    return url
+                break
         return f'https://pypi.org/project/{target}/'
 
     def _metadata_url(self, path):

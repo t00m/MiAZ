@@ -10,6 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **The AI assistant loads its libraries on Fedora.** Asking the AI for a document's fields failed with "The installed pydantic-core version (2.46.5) is incompatible with the current pydantic version". Fedora's venv keeps compiled packages in a separate `lib64` tree, and MiAZ added only `lib` to `sys.path`, so the venv's pydantic met the older system `pydantic_core`. Every site-packages tree of `~/.MiAZ/opt/venv` now reaches `sys.path`, counted once where `lib64` is a symlink, and the installed list reads both.
+
 - **The bottom bar and the preview header fit a phone.** At 360 px the bar under the documents asked for more than the window, so "Move to Trash" was cut off, and the preview sheet lost its zoom buttons. Narrow, the bar keeps Add, the count and Move to Trash; Preview and Copy names join the actions menu, and Clear, More and the plugin buttons are left to the right-click menu. The preview header folds the two zoom buttons into one menu button. The page switcher bar is no longer revealed on the first-run welcome page, where it had no stack and showed an empty strip.
 
 - **A narrow window keeps the sidebar and the pages within reach.** At phone width the Documents, Browser and Notes switcher left the header bar and nothing replaced it, and the sidebar could only be opened with a keyboard when the sidebar toggle setting was off. A narrow window now always shows the sidebar toggle and carries the page switcher in a bar at the bottom; wide, the toggle follows the setting again.

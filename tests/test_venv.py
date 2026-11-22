@@ -102,3 +102,29 @@ def test_stale_marker(tmp_path):
     with open(marker, 'w', encoding='utf-8') as fh:
         fh.write('2.7')
     assert venv.stale() is True
+
+
+def test_lib64_site_packages_reach_syspath(tmp_path, monkeypatch):
+    """Fedora's venv puts compiled wheels (pydantic_core, jiter) in a separate
+    lib64 tree. Both trees must reach sys.path, or the system copy of a
+    compiled package shadows the venv one and its pure half refuses to load."""
+    import sys
+    venv_path = _make_venv(tmp_path, python='3.15', dists=['pydantic-2.14.4'])
+    plat = os.path.join(venv_path, 'lib64', 'python3.15', 'site-packages')
+    os.makedirs(os.path.join(plat, 'pydantic_core-2.50.5.dist-info'))
+    pure = os.path.join(venv_path, 'lib', 'python3.15', 'site-packages')
+
+    monkeypatch.setattr(sys, 'path', list(sys.path))
+    venv = MiAZVenv(StubApp(venv_path))
+    venv.ensure_on_syspath()
+    assert pure in sys.path and plat in sys.path
+    assert venv.installed_details() == {'pydantic': '2.14.4',
+                                        'pydantic-core': '2.50.5'}
+
+
+def test_lib64_symlink_counted_once(tmp_path):
+    """Debian makes lib64 a symlink to lib: one tree, listed once."""
+    venv_path = _make_venv(tmp_path, dists=['anthropic-0.40.0'])
+    os.symlink('lib', os.path.join(venv_path, 'lib64'))
+    venv = MiAZVenv(StubApp(venv_path))
+    assert len(venv.site_packages_dirs()) == 1
