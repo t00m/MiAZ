@@ -10,13 +10,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Icon size and colour settings.** Preferences > User Interface has **List icons** (16, 24 or 32 px; the Type column, 16 by default), **Card icons** (32, 48 or 64 px; the file type icon shown instead of a preview in Grid, Timeline and Conversations, 48 by default) and **Colour file type icons** (off by default), which gives PDFs, images, text, documents, spreadsheets, presentations and archives a colour each, with a light and a dark shade of at least 3:1 contrast. Changes apply at once, without reopening a view. Spanish included.
+
 - **Choose how the Show and Actions bars label their buttons.** Settings > Preferences > User Interface has a **Show bar** and an **Actions bar** row, each offering *Icons and text*, *Icons only* or *Text only*. The defaults keep today's look: icons and text for the views, text for the actions. The action buttons now have icons for the two styles that use them. A narrow window still shows the views and Add as icons. Spanish included.
 
 ### Changed
 
+- **File type and window icons match the rest of the window.** The Type column showed the desktop theme's full-colour mime type icons at 24 px, which looked out of place next to the monochrome header bar icons and differed between desktops. MiAZ now draws its own symbolic icon for eight file type families (PDF, image, text, document, spreadsheet, presentation, archive, anything else), decided from the extension, at 16 px in the text colour; the no-preview badge uses the same icons. Review, the Fields tab and Preview lost their multi-colour icons, the Documents page its theme icon, for new symbolic ones. The MiAZOikos, MiAZPeriodicity and MiAZProjectMgt icons are redrawn in one colour; plugin icons are exported as `miaz-plugin-<module>-symbolic` and still under the old name.
+
 - **Both workspace bars sit on top.** The bar with the document actions left the bottom of the window and now sits right under the views bar, above the documents. Each bar starts with a caption: **Show** for the views, the review button and the columns; **Actions** for Add, Open, Preview, Rename…, Copy names, More and Move to Trash. The actions bar is a lightly tinted band with a line under it, so the two read as separate bars. The row of active filter tags above them is captioned **Filtered by** the same way. A narrow window hides the captions. Spanish: Mostrar, Acciones, Filtrado por.
 
 ### Fixed
+
+- **Two icons were missing outside KDE, and Clear filters was a scaled-down picture.** The help window's "open in browser" button and MiAZDoctor's all-clear row asked for icons only the Breeze theme ships, so GNOME showed a missing-icon square. The sidebar's Clear filters button shrank a 48 px colour PNG that did not follow the theme. All three now use symbolic icons that MiAZ or libadwaita install.
 
 - **The AI assistant loads its libraries on Fedora.** Asking the AI for a document's fields failed with "The installed pydantic-core version (2.46.5) is incompatible with the current pydantic version". Fedora's venv keeps compiled packages in a separate `lib64` tree, and MiAZ added only `lib` to `sys.path`, so the venv's pydantic met the older system `pydantic_core`. Every site-packages tree of `~/.MiAZ/opt/venv` now reaches `sys.path`, counted once where `lib64` is a symlink, and the installed list reads both.
 
