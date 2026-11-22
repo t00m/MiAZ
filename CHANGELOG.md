@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Choose how the Show and Actions bars label their buttons.** Settings > Preferences > User Interface has a **Show bar** and an **Actions bar** row, each offering *Icons and text*, *Icons only* or *Text only*. The defaults keep today's look: icons and text for the views, text for the actions. The action buttons now have icons for the two styles that use them. A narrow window still shows the views and Add as icons. Spanish included.
+
 ### Changed
 
 - **Both workspace bars sit on top.** The bar with the document actions left the bottom of the window and now sits right under the views bar, above the documents. Each bar starts with a caption: **Show** for the views, the review button and the columns; **Actions** for Add, Open, Preview, Rename…, Copy names, More and Move to Trash. The actions bar is a lightly tinted band with a line under it, so the two read as separate bars. The row of active filter tags above them is captioned **Filtered by** the same way. A narrow window hides the captions. Spanish: Mostrar, Acciones, Filtrado por.

@@ -3892,6 +3892,34 @@ msgstr "Mostrar"
 msgid "Actions"
 msgstr "Acciones"
 
+#: MiAZ/frontend/desktop/widgets/barstyle.py
+msgid "Icons and text"
+msgstr "Iconos y texto"
+
+#: MiAZ/frontend/desktop/widgets/barstyle.py
+msgid "Icons only"
+msgstr "Solo iconos"
+
+#: MiAZ/frontend/desktop/widgets/barstyle.py
+msgid "Text only"
+msgstr "Solo texto"
+
+#: MiAZ/frontend/desktop/widgets/settings.py
+msgid "Show bar"
+msgstr "Barra Mostrar"
+
+#: MiAZ/frontend/desktop/widgets/settings.py
+msgid "The views and the Review button"
+msgstr "Las vistas y el botón Revisar"
+
+#: MiAZ/frontend/desktop/widgets/settings.py
+msgid "Actions bar"
+msgstr "Barra Acciones"
+
+#: MiAZ/frontend/desktop/widgets/settings.py
+msgid "The buttons that act on the documents"
+msgstr "Los botones que actúan sobre los documentos"
+
 #: MiAZ/frontend/desktop/widgets/workspace.py:929
 #: data/resources/plugins/MiAZOikos/miazoikos.py:262
 msgid "Clear"

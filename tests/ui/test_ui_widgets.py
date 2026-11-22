@@ -1501,3 +1501,71 @@ def test_the_empty_page_counts_review_like_the_toolbar(clean_view):
         expected = ngettext('{review} to review', '{review} to review',
                             count).format(review=count)
         assert empty.button_review.get_label() == expected
+
+
+def test_bar_styles_follow_the_setting(clean_view):
+    """Each bar shows icons and text, icons only or text only, as configured."""
+    from gi.repository import Adw
+    from MiAZ.frontend.desktop.widgets import barstyle
+
+    app = clean_view.app
+    mainwindow = clean_view.widget('mainwindow')
+    workspace = clean_view.workspace
+    appconf = app.get_config('App')
+    saved = {bar: appconf.get(barstyle.config_key(bar))
+             for bar in (barstyle.SHOW, barstyle.ACTIONS)}
+    view = workspace._view_buttons['details']
+    add = clean_view.widget('headerbar-button-add')
+    trash = clean_view.widget('headerbar-button-delete')
+    try:
+        mainwindow.set_property('narrow', False)
+        clean_view.pump(0.3)
+
+        barstyle.set_bar_style(app, barstyle.SHOW, barstyle.TEXT)
+        barstyle.set_bar_style(app, barstyle.ACTIONS, barstyle.ICONS)
+        mainwindow.apply_bar_styles()
+        assert view.get_label() == view.miaz_label
+        assert add.get_label() is None and add.get_icon_name() == 'list-add-symbolic'
+        assert trash.get_icon_name() == 'user-trash-symbolic'
+
+        barstyle.set_bar_style(app, barstyle.SHOW, barstyle.ICONS)
+        barstyle.set_bar_style(app, barstyle.ACTIONS, barstyle.BOTH)
+        mainwindow.apply_bar_styles()
+        assert view.get_icon_name() == view.miaz_icon
+        assert isinstance(add.get_child(), Adw.ButtonContent)
+        assert add.get_child().get_label() == 'Add'
+
+        barstyle.set_bar_style(app, barstyle.ACTIONS, barstyle.TEXT)
+        mainwindow.apply_bar_styles()
+        assert trash.get_label() == 'Move to Trash'
+
+        # Narrow, Add is an icon whatever the setting.
+        mainwindow.set_property('narrow', True)
+        clean_view.pump(0.3)
+        assert add.get_icon_name() == 'list-add-symbolic'
+    finally:
+        for bar, value in saved.items():
+            appconf.set(barstyle.config_key(bar), value)
+        mainwindow.set_property('narrow', False)
+        mainwindow.apply_bar_styles()
+        clean_view.pump(0.3)
+
+
+def test_settings_offer_a_style_per_bar(clean_view):
+    from MiAZ.frontend.desktop.widgets import barstyle
+    from MiAZ.frontend.desktop.widgets.settings import MiAZAppSettings
+
+    app = clean_view.app
+    appconf = app.get_config('App')
+    key = barstyle.config_key(barstyle.ACTIONS)
+    saved = appconf.get(key)
+    try:
+        MiAZAppSettings(app)
+        row = clean_view.widget(f'window-settings-row-toolbar-style-{barstyle.ACTIONS}')
+        assert row is not None
+        row.set_selected(barstyle.STYLES.index(barstyle.ICONS))
+        assert barstyle.get_bar_style(app, barstyle.ACTIONS) == barstyle.ICONS
+        assert clean_view.widget('headerbar-button-add').get_icon_name() == 'list-add-symbolic'
+    finally:
+        appconf.set(key, saved)
+        clean_view.widget('mainwindow').apply_bar_styles()

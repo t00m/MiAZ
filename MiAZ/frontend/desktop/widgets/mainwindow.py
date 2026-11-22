@@ -18,6 +18,8 @@ from MiAZ.frontend.desktop.widgets.webbrowser import MiAZWebBrowser
 from MiAZ.frontend.desktop.widgets.sidebar import MiAZSidebar
 from MiAZ.frontend.desktop.widgets.workspace import MiAZWorkspace
 from MiAZ.frontend.desktop.widgets.jobindicator import MiAZJobIndicator
+from MiAZ.frontend.desktop.widgets import barstyle
+
 
 
 def document_count_text(selected: int, shown: int, total: int) -> str:
@@ -369,12 +371,8 @@ class MiAZMainWindow(Gtk.Box):
         """
         narrow = self.get_property('narrow')
 
-        # The Add button keeps its icon and drops the word next to it.
-        btn_add = self.app.get_widget('headerbar-button-add')
-        if btn_add is not None:
-            content = btn_add.get_child()
-            if isinstance(content, Adw.ButtonContent):
-                content.set_label('' if narrow else _('Add'))
+        # Narrow, Add keeps its icon and drops the word next to it.
+        self.apply_actions_bar_style()
 
         # The Review toggle carries a word and a count; narrow it keeps the
         # count. The workspace owns that string, so it does the relabelling.
@@ -405,6 +403,43 @@ class MiAZMainWindow(Gtk.Box):
             switcher_bar.set_reveal(bool(narrow and switcher_bar.get_stack() is not None))
 
         self._update_selection_widgets()
+
+    def apply_bar_styles(self):
+        """Restyle both bars after the setting changed."""
+        self.apply_actions_bar_style()
+        workspace = self.app.get_widget('workspace')
+        if workspace is not None:
+            workspace.apply_show_bar_style()
+
+    def apply_actions_bar_style(self):
+        """Label the Actions bar buttons the way its style says.
+
+        A narrow window shows Add as an icon and Move to Trash as a word
+        (unless icons only was chosen): the bar must fit in 360px.
+        """
+        narrow = self.get_property('narrow')
+        style = barstyle.get_bar_style(self.app, barstyle.ACTIONS)
+        buttons = (
+            ('headerbar-button-add', 'list-add-symbolic', _('Add')),
+            ('workspace-selection-clear', 'edit-clear-symbolic', _('Clear')),
+            ('headerbar-button-view', 'document-open-symbolic', _('Open')),
+            ('headerbar-button-preview', 'view-reveal-symbolic', _('Preview')),
+            ('headerbar-button-rename', 'document-edit-symbolic', _('Rename…')),
+            ('headerbar-button-massrename', 'document-edit-symbolic', _('Rename…')),
+            ('selection-button-copy-names', 'edit-copy-symbolic', _('Copy names')),
+            ('selection-button-more', 'view-more-symbolic', _('More')),
+            ('headerbar-button-delete', 'user-trash-symbolic', _('Move to Trash')),
+        )
+        for key, icon_name, label in buttons:
+            button = self.app.get_widget(key)
+            if button is None:
+                continue
+            effective = style
+            if narrow and key == 'headerbar-button-add':
+                effective = barstyle.ICONS
+            elif narrow and key == 'headerbar-button-delete' and style == barstyle.BOTH:
+                effective = barstyle.TEXT
+            barstyle.style_button(button, icon_name, label, effective)
 
     def _set_tooltip(self, widget, text, *actions):
         """A tooltip with the keys of `actions` on a second line."""
@@ -558,6 +593,8 @@ class MiAZMainWindow(Gtk.Box):
         if start is not None and btn_review is not None and btn_review.get_parent() is not start:
             headerbar.remove(btn_review)
             start.append(btn_review)
+        # The Clear button arrived with the workspace; style the bar as a whole.
+        self.apply_actions_bar_style()
 
     def _on_application_started(self, *args):
         GLib.idle_add(self._append_footer_menu_deferred)

@@ -28,6 +28,7 @@ from MiAZ.frontend.desktop.widgets.reposettingspage import MiAZRepoSettingsPage,
 from MiAZ.frontend.desktop.widgets.settingsnav import MiAZSettingsNavigator
 from MiAZ.frontend.desktop.widgets.pluginlist import MiAZPluginList
 from MiAZ.frontend.desktop.widgets.metadatapage import MiAZMetadataPage
+from MiAZ.frontend.desktop.widgets import barstyle
 
 Configview = {}
 Configview['Country'] = MiAZCountries
@@ -167,6 +168,12 @@ class MiAZAppSettings(Adw.PreferencesDialog):
         # MiAZSidebarTB plugin).
         self._build_sidebar_toggle_row(ui_group)
 
+        # How the Show and Actions bars above the documents label their buttons.
+        self._build_bar_style_row(ui_group, barstyle.SHOW, _('Show bar'),
+                                  _('The views and the Review button'))
+        self._build_bar_style_row(ui_group, barstyle.ACTIONS, _('Actions bar'),
+                                  _('The buttons that act on the documents'))
+
         # Optional external libraries (per-user venv for plugin dependencies).
         self._build_external_libraries_group(page)
 
@@ -271,6 +278,24 @@ class MiAZAppSettings(Adw.PreferencesDialog):
         row.set_active(bool(visible))
         row.connect('notify::active', self._on_sidebar_toggle_visibility)
         group.add(row)
+
+    def _build_bar_style_row(self, group, bar, title, subtitle):
+        row = Adw.ComboRow(title=title, subtitle=subtitle)
+        row.set_model(Gtk.StringList.new(barstyle.style_labels()))
+        current = barstyle.get_bar_style(self.app, bar)
+        row.set_selected(barstyle.STYLES.index(current))
+        row.connect('notify::selected', self._on_bar_style_selected, bar)
+        self.app.add_widget(f'window-settings-row-toolbar-style-{bar}', row)
+        group.add(row)
+
+    def _on_bar_style_selected(self, row, gparam, bar):
+        index = row.get_selected()
+        if not 0 <= index < len(barstyle.STYLES):
+            return
+        barstyle.set_bar_style(self.app, bar, barstyle.STYLES[index])
+        window = self.app.get_widget('mainwindow')
+        if window is not None:
+            window.apply_bar_styles()
 
     def _on_sidebar_toggle_visibility(self, row, gparam):
         visible = row.get_active()

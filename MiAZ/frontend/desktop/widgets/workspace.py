@@ -40,6 +40,7 @@ from MiAZ.frontend.desktop.widgets.filenamesview import MiAZFilenamesView
 from MiAZ.frontend.desktop.widgets.gridview import MiAZGridView
 from MiAZ.frontend.desktop.widgets.pages import MiAZPageNotFound
 from MiAZ.frontend.desktop.widgets import palette
+from MiAZ.frontend.desktop.widgets import barstyle
 from MiAZ.frontend.desktop.widgets.timelineview import MiAZTimelineView
 from MiAZ.frontend.desktop.services.shortcuts import LIST as SHORTCUT_LIST
 from MiAZ.frontend.desktop.widgets.dragout import (install_for_workspace_selection,
@@ -55,6 +56,9 @@ Configview['Purpose'] = MiAZPurposes
 Configview['SentBy'] = MiAZPeopleSentBy
 Configview['SentTo'] = MiAZPeopleSentTo
 Configview['Date'] = Gtk.Calendar
+
+# The Review toggle's icon, the same one the main window builds it with.
+REVIEW_ICON = 'io.github.t00m.MiAZ-rename'
 
 
 def pick_date_preset(current_index, item_dates, presets):
@@ -949,22 +953,30 @@ class MiAZWorkspace(Gtk.Box):
         return bar
 
     def _make_view_button(self, icon_name, label, name=None):
-        """One view toggle: icon and name, or the icon alone when narrow.
+        """One view toggle, labelled the way the Show bar style says.
 
         Built-in views and the ones plugins add (Contacts, Income and
         expenses) go through here, so every view is named the same way.
         """
-        mainwindow = self.app.get_widget('mainwindow')
-        narrow = mainwindow is not None and mainwindow.get_property('narrow')
         button = Gtk.ToggleButton()
-        button.set_child(Adw.ButtonContent(icon_name=icon_name,
-                                           label='' if narrow else label))
         button.miaz_label = label
+        button.miaz_icon = icon_name
+        barstyle.style_button(button, icon_name, label, self._show_bar_style())
         # Built-in views have Ctrl+1 to Ctrl+5; a plugin view has no key.
         srvsct = self.app.get_service('shortcuts')
         tooltip = srvsct.tooltip(label, f'view-{name}') if (srvsct and name) else label
         button.set_tooltip_text(tooltip)
         return button
+
+    def _is_narrow(self):
+        mainwindow = self.app.get_widget('mainwindow')
+        return mainwindow is not None and mainwindow.get_property('narrow')
+
+    def _show_bar_style(self):
+        """The Show bar style in effect: a narrow window has room for icons only."""
+        if self._is_narrow():
+            return barstyle.ICONS
+        return barstyle.get_bar_style(self.app, barstyle.SHOW)
 
     def _bar_caption(self, text):
         """A small label naming what a bar holds: Show, Actions or Filtered by."""
@@ -978,14 +990,20 @@ class MiAZWorkspace(Gtk.Box):
         return label
 
     def set_view_labels(self, show):
-        """Words next to the view icons when there is room, icons alone when not."""
+        """Show the bar captions when there is room, and restyle the view buttons."""
         # The captions are the first thing a phone-width window cannot afford.
         for caption in getattr(self, '_bar_captions', ()):
             caption.set_visible(show)
-        for name, button in self._view_buttons.items():
-            content = button.get_child()
-            if isinstance(content, Adw.ButtonContent):
-                content.set_label(button.miaz_label if show else '')
+        self.apply_show_bar_style()
+
+    def apply_show_bar_style(self):
+        """Label the view buttons and Review as the Show bar style says."""
+        style = self._show_bar_style()
+        for button in getattr(self, '_view_buttons', {}).values():
+            label = getattr(button, 'miaz_label', None)
+            if label is not None:
+                barstyle.style_button(button, button.miaz_icon, label, style)
+        self.update_review_button()
 
     def _setup_columns_menu(self):
         """The View menu: which columns the document table shows.
@@ -1641,18 +1659,22 @@ class MiAZWorkspace(Gtk.Box):
     def update_review_button(self):
         """Label the Review toggle, short enough for the window it is in.
 
-        Gtk.Button.set_label replaces the whole child, so the icon the factory
-        put there is long gone by now: the word is all there is to shorten, and
-        narrow it goes down to the count. The tooltip always says it in full.
+        Narrow it goes down to the count. With icons only it keeps the icon and
+        the count. The tooltip always says it in full.
         """
         togglebutton = self.app.get_widget('workspace-togglebutton-pending-docs')
         if togglebutton is None:
             return
         review = getattr(self, '_review_count', 0)
         full = ngettext('{review} to review', '{review} to review', review).format(review=review)
-        mainwindow = self.app.get_widget('mainwindow')
-        narrow = mainwindow is not None and mainwindow.get_property('narrow')
-        togglebutton.set_label(str(review) if narrow else full)
+        style = self._show_bar_style()
+        if self._is_narrow():
+            togglebutton.set_label(str(review))
+        elif style == barstyle.ICONS:
+            # The count is what Review is for, so it stays next to the icon.
+            togglebutton.set_child(Adw.ButtonContent(icon_name=REVIEW_ICON, label=str(review)))
+        else:
+            barstyle.style_button(togglebutton, REVIEW_ICON, full, style)
         togglebutton.set_tooltip_text(full)
 
     def get_workspace_view(self):
