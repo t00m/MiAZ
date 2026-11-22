@@ -120,3 +120,189 @@ def test_resource_icon_names_an_installed_symbolic_icon(item_type):
 @pytest.mark.parametrize('field', ['date', 'concept', 'plugins'])
 def test_resource_icon_for_the_other_fields(field):
     assert (SCALABLE / f'{resource_icon(field)}.svg').exists()
+
+
+# Spec 001: symbolic icons everywhere in the interface.
+#
+# The tests below that fail today carry a strict xfail naming the task of
+# docs/specs/changes/001 that makes them pass; that task removes the marker.
+
+import ast
+import logging
+
+FAMILIES = ('pdf', 'image', 'text', 'document', 'spreadsheet', 'presentation',
+            'archive', 'generic')
+PLUGINS = ROOT / 'data' / 'resources' / 'plugins'
+UI_SOURCES = [ROOT / 'MiAZ' / 'frontend', PLUGINS]
+ADWAITA = Path('/usr/share/icons/Adwaita')
+HICOLOR = ROOT / 'data' / 'resources' / 'icons' / 'hicolor'
+
+# Brand artwork stays in colour (spec 001, non-goals).
+COLOUR_ALLOWED = {'io.github.t00m.MiAZ', 'io.github.t00m.MiAZ-logo'}
+# Icons libadwaita carries in its own resources, not in the Adwaita theme.
+LIBADWAITA_ICONS = {'adw-external-link-symbolic'}
+# Calls whose first argument is an icon name.
+ICON_CALLS = {'set_icon_name', 'set_from_icon_name', 'new_from_icon_name',
+              'get_image_by_name'}
+
+
+def _family_icon(family):
+    return f'{PREFIX}filetype-{family}-symbolic'
+
+
+def _icon_names_in(tree):
+    """Yield (line, name) for every icon name written as a literal."""
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Call):
+            func = node.func
+            attr = getattr(func, 'attr', None) or getattr(func, 'id', '')
+            first = node.args[0] if node.args else None
+            is_text = isinstance(first, ast.Constant) and isinstance(first.value, str)
+            if attr in ICON_CALLS and is_text:
+                yield first.lineno, first.value
+            elif (attr == 'new' and is_text
+                    and getattr(func.value, 'attr', None) == 'ThemedIcon'):
+                yield first.lineno, first.value
+            for keyword in node.keywords:
+                value = keyword.value
+                if (keyword.arg == 'icon_name' and isinstance(value, ast.Constant)
+                        and isinstance(value.value, str)):
+                    yield value.lineno, value.value
+        elif (isinstance(node, ast.Assign) and isinstance(node.value, ast.Constant)
+                and isinstance(node.value.value, str)):
+            for target in node.targets:
+                if isinstance(target, ast.Name) and target.id.endswith('_ICON'):
+                    yield node.lineno, node.value.value
+
+
+def _ui_icon_names():
+    """Yield (file:line, name) for every icon named in interface code."""
+    for base in UI_SOURCES:
+        for path in sorted(base.rglob('*.py')):
+            tree = ast.parse(path.read_text(encoding='utf-8'))
+            for line, name in _icon_names_in(tree):
+                yield f'{path.relative_to(ROOT)}:{line}', name
+
+
+def _non_symbolic(names):
+    return [f'{where}: {name}' for where, name in names
+            if not name.endswith('-symbolic') and name not in COLOUR_ALLOWED]
+
+
+def _icon_manager():
+    from MiAZ.frontend.desktop.services.icm import MiAZIconManager
+    return MiAZIconManager(None)
+
+
+def _gicon_names(gicon):
+    return list(gicon.get_names())
+
+
+# The detectors themselves, so a guard that finds nothing is not trusted blindly.
+
+def test_icon_name_detector_finds_each_form():
+    source = (
+        "b = factory.create_button(icon_name='a-one')\n"
+        "image.set_icon_name('a-two')\n"
+        "Gtk.Image.new_from_icon_name('a-three')\n"
+        "Gio.ThemedIcon.new('a-four')\n"
+        "REVIEW_ICON = 'a-five'\n"
+    )
+    found = [name for _line, name in _icon_names_in(ast.parse(source))]
+    assert sorted(found) == ['a-five', 'a-four', 'a-one', 'a-three', 'a-two']
+
+
+def test_non_symbolic_detector_names_file_line_and_icon():
+    names = [('MiAZ/frontend/x.py:3', 'io.github.t00m.MiAZ-rename'),
+             ('MiAZ/frontend/x.py:4', 'list-add-symbolic'),
+             ('MiAZ/frontend/x.py:5', 'io.github.t00m.MiAZ')]
+    assert _non_symbolic(names) == ['MiAZ/frontend/x.py:3: io.github.t00m.MiAZ-rename']
+
+
+# AC-1.1
+
+@pytest.mark.xfail(strict=True, reason='spec 001 T-4')
+def test_filetype_icon_set_is_complete():
+    for family in FAMILIES:
+        path = SCALABLE / f'{_family_icon(family)}.svg'
+        assert path.exists(), path.name
+        assert is_single_colour(path.read_text(encoding='utf-8')), path.name
+
+
+# AC-2.1
+
+@pytest.mark.xfail(strict=True, reason='spec 001 T-6')
+def test_extension_maps_to_family_icon():
+    icm = _icon_manager()
+    cases = [('pdf', 'pdf'), ('odt', 'document'), ('xlsx', 'spreadsheet'),
+             ('odp', 'presentation'), ('jpg', 'image'), ('txt', 'text'),
+             ('zip', 'archive')]
+    got = [_gicon_names(icm.get_mimetype_icon_for_extension(ext)) for ext, _f in cases]
+    assert got == [[_family_icon(family)] for _ext, family in cases]
+
+
+# AC-5.1
+
+@pytest.mark.xfail(strict=True, reason='spec 001 T-6')
+def test_unknown_extension_falls_back_to_generic(caplog):
+    caplog.set_level(logging.DEBUG)
+    gicon = _icon_manager().get_mimetype_icon_for_extension('zzq')
+    assert _gicon_names(gicon) == [_family_icon('generic')]
+    assert [r for r in caplog.records if r.levelno > logging.DEBUG] == []
+
+
+# AC-5.2
+
+@pytest.mark.xfail(strict=True, reason='spec 001 T-6')
+def test_no_extension_falls_back_to_generic():
+    gicon = _icon_manager().get_mimetype_icon_for_extension('')
+    assert _gicon_names(gicon) == [_family_icon('generic')]
+
+
+# AC-8.1
+
+@pytest.mark.xfail(strict=True, reason='spec 001 T-9')
+def test_bundled_plugin_icons_are_single_colour():
+    offenders = []
+    for folder in sorted(p for p in PLUGINS.iterdir() if p.is_dir()):
+        if (folder / 'icon.png').exists():
+            offenders.append(f'{folder.name}/icon.png')
+        svg = folder / 'icon.svg'
+        if svg.exists() and not is_single_colour(svg.read_text(encoding='utf-8')):
+            offenders.append(f'{folder.name}/icon.svg')
+    assert offenders == []
+
+
+# AC-11.1
+
+@pytest.mark.xfail(strict=True, reason='spec 001 T-8')
+def test_ui_icons_are_symbolic():
+    assert _non_symbolic(_ui_icon_names()) == []
+
+
+# AC-12.1
+
+@pytest.mark.xfail(strict=True, reason='spec 001 T-8')
+def test_named_icons_are_installed():
+    if not ADWAITA.is_dir():
+        pytest.skip(f'{ADWAITA} is not installed; cannot tell a theme icon from a missing one')
+    own = {p.stem for p in HICOLOR.rglob('*') if p.suffix in ('.svg', '.png')}
+    theme = {p.stem for p in ADWAITA.rglob('*') if p.suffix in ('.svg', '.png')}
+    known = own | theme | LIBADWAITA_ICONS
+    missing = [f'{where}: {name}' for where, name in _ui_icon_names()
+               if name not in known]
+    assert missing == []
+
+
+# AC-13.1
+
+@pytest.mark.xfail(strict=True, reason='spec 001 T-6')
+def test_no_full_colour_mimetype_icons():
+    offenders = []
+    for base in UI_SOURCES:
+        for path in sorted(base.rglob('*.py')):
+            lines = path.read_text(encoding='utf-8').splitlines()
+            for number, text in enumerate(lines, start=1):
+                if 'content_type_get_icon(' in text:
+                    offenders.append(f'{path.relative_to(ROOT)}:{number}')
+    assert offenders == []
