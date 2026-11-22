@@ -103,6 +103,17 @@ def pick_date_preset(current_index, item_dates, presets):
     return current_index
 
 
+
+def actions_on_top():
+    """Whether MIAZ_ACTIONS_TOP asks for the actions bar above the documents.
+
+    A layout trial, not a setting: both bars go on top, one under the other,
+    each with a caption saying what it holds. Unset, the actions bar stays
+    under the documents.
+    """
+    return bool(os.environ.get('MIAZ_ACTIONS_TOP'))
+
+
 class MiAZWorkspace(Gtk.Box):
     """Workspace"""
     __gtype_name__ = 'MiAZWorkspace'
@@ -773,8 +784,14 @@ class MiAZWorkspace(Gtk.Box):
         page_content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, hexpand=True, vexpand=True)
         self._view_toolbar = self.app.add_widget('workspace-toolbar', self._setup_view_toolbar())
         page_content.append(self._view_toolbar)
-        page_content.append(self._content_stack)
-        page_content.append(self._setup_selection_bar())
+        selection_bar = self._setup_selection_bar()
+        if actions_on_top():
+            page_content.append(selection_bar)
+            page_content.append(Gtk.Separator(orientation=Gtk.Orientation.HORIZONTAL))
+            page_content.append(self._content_stack)
+        else:
+            page_content.append(self._content_stack)
+            page_content.append(selection_bar)
         documents_page = self._stack.add_titled(page_content, 'workspace-default', _('Documents'))
         documents_page.set_icon_name('io.github.t00m.MiAZ')
         self._setup_drop_target(page_content)
@@ -879,6 +896,9 @@ class MiAZWorkspace(Gtk.Box):
         # choosing which documents are on screen. The main window makes it
         # and moves it here, the way it does with the document actions.
         start = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+        self._bar_captions = []
+        if actions_on_top():
+            start.append(self._bar_caption(_('Show')))
         start.append(linked)
         bar.set_start_widget(start)
         self.app.add_widget('workspace-view-buttons', linked)
@@ -916,6 +936,11 @@ class MiAZWorkspace(Gtk.Box):
         """
         bar = Gtk.ActionBar()
         bar.add_css_class('miaz-selection-bar')
+        if actions_on_top():
+            bar.add_css_class('miaz-selection-bar-top')
+            # Packed before the start box, so the main window's Add, which it
+            # prepends to that box, stays right of the caption.
+            bar.pack_start(self._bar_caption(_('Actions')))
         start = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
         clear = Gtk.Button(label=_('Clear'))
         clear.set_tooltip_text(_('Select nothing'))
@@ -957,8 +982,22 @@ class MiAZWorkspace(Gtk.Box):
         button.set_tooltip_text(tooltip)
         return button
 
+    def _bar_caption(self, text):
+        """A small label naming what a bar holds, for the MIAZ_ACTIONS_TOP trial."""
+        label = Gtk.Label(label=text)
+        label.add_css_class('caption-heading')
+        label.add_css_class('dim-label')
+        label.set_width_chars(7)
+        label.set_xalign(0)
+        label.set_margin_start(6)
+        self._bar_captions.append(label)
+        return label
+
     def set_view_labels(self, show):
         """Words next to the view icons when there is room, icons alone when not."""
+        # The captions are the first thing a phone-width window cannot afford.
+        for caption in getattr(self, '_bar_captions', ()):
+            caption.set_visible(show)
         for name, button in self._view_buttons.items():
             content = button.get_child()
             if isinstance(content, Adw.ButtonContent):
@@ -1307,6 +1346,10 @@ class MiAZWorkspace(Gtk.Box):
             # versions and as an inset shadow on others, so both go.
             " actionbar.miaz-selection-bar > revealer > box {"
             " border-top: none; box-shadow: none; }"
+            # On top, the actions bar is set apart from the views bar above
+            # it by a tinted band; the separator under it closes it off.
+            " actionbar.miaz-selection-bar-top > revealer > box {"
+            " background-color: alpha(currentColor, 0.05); }"
         )
         provider = Gtk.CssProvider()
         provider.load_from_data(css.encode('utf-8'))
