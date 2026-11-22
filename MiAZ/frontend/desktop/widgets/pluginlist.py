@@ -13,7 +13,8 @@ from gi.repository import Gtk
 
 from MiAZ.backend.log import MiAZLog
 from MiAZ.backend.plugins import PLUGIN_DEFAULT_ICON
-from MiAZ.frontend.desktop.services.pluginsystem import format_load_failure_banner
+from MiAZ.frontend.desktop.services.pluginsystem import (export_plugin_icon,
+                                                         format_load_failure_banner)
 from MiAZ.frontend.desktop.widgets.configview import MiAZPluginToggle
 
 # Categories in the order a user meets them; anything else follows, sorted.
@@ -203,8 +204,9 @@ class MiAZPluginList(Gtk.Box):
                     continue
                 for ext in ('svg', 'png'):
                     path = os.path.join(base, folder, f'icon.{ext}')
-                    if os.path.exists(path) and icons is not None:
-                        name = icons.register_file_icon(f"miaz-plugin-{module.lower()}", path)
+                    if os.path.exists(path):
+                        name = export_plugin_icon(icons, module, path,
+                                                  info.get('Name', module))
                         if name:
                             return name
         return PLUGIN_DEFAULT_ICON

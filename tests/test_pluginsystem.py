@@ -155,7 +155,7 @@ def test_icon_name_exports_the_plugin_icon(dirs, tmp_path):
     app._services['icons'] = MiAZIconManager(app)
 
     plugin = make_plugin(app)
-    assert plugin.get_icon_name() == 'miaz-plugin-projmgt'
+    assert plugin.get_icon_name() == 'miaz-plugin-projmgt-symbolic'
     assert os.path.isfile(exported / 'miaz-plugin-projmgt.svg')
 
 
@@ -196,7 +196,6 @@ def _app_exporting_to(env, exported):
     return app
 
 
-@pytest.mark.xfail(strict=True, reason='spec 001 T-9')
 def test_plugin_icon_exported_under_both_names(dirs, tmp_path):
     system, user = dirs
     source = system / 'MiAZProjectMgt'
@@ -210,7 +209,6 @@ def test_plugin_icon_exported_under_both_names(dirs, tmp_path):
     assert (exported / 'miaz-plugin-projmgt.svg').is_file()
 
 
-@pytest.mark.xfail(strict=True, reason='spec 001 T-9')
 def test_raster_plugin_icon_still_exported(dirs, tmp_path, miaz_debug_log):
     system, user = dirs
     source = system / 'MiAZProjectMgt'

@@ -19,6 +19,7 @@ gi.require_version('Peas', '2')
 gi.require_version('Gtk', '4.0')
 from gi.repository import GObject, Gtk, Peas
 
+from MiAZ.backend.icons import is_single_colour
 from MiAZ.backend.log import MiAZLog
 # The frontend-neutral half lives in the backend so the console frontend can
 # use it too. Re-exported here because 20 plugins and the desktop app import
@@ -475,6 +476,45 @@ class PluginActionRegistry:
             registry.unregister_owner(owner)
 
 
+_icon_log = MiAZLog('MiAZ.PluginIcons')
+
+# Icon files already reported as not symbolic, so the note is written once
+# per run and not on every lookup.
+_not_symbolic_noted = set()
+
+
+def export_plugin_icon(icons, module, icon_path, plugin_name):
+    """Export a plugin icon file under its two names and return the symbolic one.
+
+    `miaz-plugin-<module>-symbolic` is the name MiAZ asks for, so the icon
+    follows the theme like every other icon in the window.
+    `miaz-plugin-<module>` is the name earlier releases used, kept for
+    out-of-tree code that still asks for it. An icon that is a PNG or drawn in
+    more than one colour is exported all the same, with a DEBUG note: GTK
+    cannot recolour it, so it keeps its own colours.
+    Returns None when the icon manager is missing or the export failed.
+    """
+    if icons is None or not icon_path:
+        return None
+    base = f"miaz-plugin-{module.lower()}"
+    if icon_path not in _not_symbolic_noted and not _is_symbolic_drawing(icon_path):
+        _not_symbolic_noted.add(icon_path)
+        _icon_log.debug(f"Plugin '{plugin_name}' icon {icon_path} is not symbolic "
+                        "(not a single-colour SVG); it keeps its own colours")
+    icons.register_file_icon(base, icon_path)
+    return icons.register_file_icon(f"{base}-symbolic", icon_path)
+
+
+def _is_symbolic_drawing(icon_path):
+    if not icon_path.lower().endswith('.svg'):
+        return False
+    try:
+        with open(icon_path, encoding='utf-8') as svg:
+            return is_single_colour(svg.read())
+    except (OSError, UnicodeDecodeError):
+        return False
+
+
 class MiAZPlugin(GObject.GObject):
     _started = False
 
@@ -774,19 +814,19 @@ class MiAZPlugin(GObject.GObject):
         """Themed icon name for this plugin. Never empty.
 
         A plugin ships its icon as icon.svg or icon.png next to its module.
-        Widgets take icon names rather than paths, so the file is exported once
-        into the user icon directory under a name unique to this plugin. A
-        plugin without an icon file, or whose icon cannot be exported, gets the
-        generic MiAZ plugin icon: every plugin has an icon to show.
+        Widgets take icon names rather than paths, so the file is exported
+        into the user icon directory under a name unique to this plugin (see
+        export_plugin_icon). A plugin without an icon file, or whose icon
+        cannot be exported, gets the generic MiAZ plugin icon: every plugin
+        has an icon to show.
         """
         icon_path = self.get_icon_path()
         if icon_path:
-            icons = self.app.get_service('icons')
-            if icons is not None:
-                module = self.info.get('Module', self.name)
-                name = icons.register_file_icon(f"miaz-plugin-{module.lower()}", icon_path)
-                if name:
-                    return name
+            module = self.info.get('Module', self.name)
+            name = export_plugin_icon(self.app.get_service('icons'), module,
+                                      icon_path, self.name)
+            if name:
+                return name
         return PLUGIN_DEFAULT_ICON
 
     def is_active(self) -> bool:
@@ -1116,10 +1156,9 @@ class MiAZPlugin(GObject.GObject):
 
     def _sidebar_row(self, widget):
         """The plugin's icon next to its widget, or the widget on its own."""
-        icon_path = self.get_icon_path()
-        if not icon_path:
+        if not self.get_icon_path():
             return widget
-        image = Gtk.Image.new_from_file(icon_path)
+        image = Gtk.Image.new_from_icon_name(self.get_icon_name())
         image.set_pixel_size(16)
         image.set_valign(Gtk.Align.CENTER)
         row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)

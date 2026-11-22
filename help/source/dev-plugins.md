@@ -116,6 +116,19 @@ when the plugin is turned off, so `do_deactivate` has nothing to undo for them:
   `workspace.show_stack_page('workspace-browser')`, then
   `app.get_widget('workspace-browser').show_page('<PluginName>')`
 
+## The icon {#icon}
+
+Put an `icon.svg` next to the module. Draw it in one colour on a 16 by 16
+grid: MiAZ exports it as `miaz-plugin-<module>-symbolic`, so GTK recolours it
+to follow the light or dark theme like the other icons in the window.
+`self.plugin.get_icon_name()` returns that name, and the sidebar, the plugin
+list, view buttons and rename tabs use it. The old name `miaz-plugin-<module>`
+is exported too, for code that still asks for it.
+
+An `icon.png`, or an SVG drawn in several colours, still works, but keeps its
+own colours; the log says so at DEBUG level. A plugin without an icon gets the
+generic MiAZ plugin icon.
+
 ## Dialogs {#dialogs}
 
 Use the `dialogs` service so a plugin dialog looks like the rest of MiAZ:

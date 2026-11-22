@@ -278,7 +278,6 @@ def test_no_extension_falls_back_to_generic():
 
 # AC-8.1
 
-@pytest.mark.xfail(strict=True, reason='spec 001 T-9')
 def test_bundled_plugin_icons_are_single_colour():
     offenders = []
     for folder in sorted(p for p in PLUGINS.iterdir() if p.is_dir()):
