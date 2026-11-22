@@ -51,6 +51,7 @@ def test_banner_empty_is_blank():
 # Plugin source directory and icon
 # ---------------------------------------------------------------------------
 
+import logging  # noqa: E402
 import os  # noqa: E402
 
 import pytest  # noqa: E402
@@ -156,6 +157,74 @@ def test_icon_name_exports_the_plugin_icon(dirs, tmp_path):
     plugin = make_plugin(app)
     assert plugin.get_icon_name() == 'miaz-plugin-projmgt'
     assert os.path.isfile(exported / 'miaz-plugin-projmgt.svg')
+
+
+# Spec 001: plugin icons as symbolic, the old name kept for out-of-tree plugins.
+
+SINGLE_COLOUR_SVG = ('<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16">'
+                     '<path fill="#2e3436" d="M1 1h14v14H1z"/></svg>')
+
+
+class _Recorder(logging.Handler):
+    def __init__(self):
+        super().__init__()
+        self.records = []
+
+    def emit(self, record):
+        self.records.append(record)
+
+
+@pytest.fixture
+def miaz_debug_log():
+    """DEBUG records off the 'MiAZ' logger, which does not propagate to caplog."""
+    from MiAZ.backend.log import ROOT as LOG_ROOT
+    logger = logging.getLogger(LOG_ROOT)
+    handler = _Recorder()
+    level = logger.level
+    logger.addHandler(handler)
+    logger.setLevel(logging.DEBUG)
+    yield handler
+    logger.setLevel(level)
+    logger.removeHandler(handler)
+
+
+def _app_exporting_to(env, exported):
+    from MiAZ.frontend.desktop.services.icm import MiAZIconManager
+    env['LPATH']['ICONS'] = str(exported)
+    app = FakeApp(env)
+    app._services['icons'] = MiAZIconManager(app)
+    return app
+
+
+@pytest.mark.xfail(strict=True, reason='spec 001 T-9')
+def test_plugin_icon_exported_under_both_names(dirs, tmp_path):
+    system, user = dirs
+    source = system / 'MiAZProjectMgt'
+    source.mkdir()
+    (source / 'icon.svg').write_text(SINGLE_COLOUR_SVG)
+    exported = tmp_path / 'icons'
+    plugin = make_plugin(_app_exporting_to(make_env(system, user), exported))
+
+    assert plugin.get_icon_name() == 'miaz-plugin-projmgt-symbolic'
+    assert (exported / 'miaz-plugin-projmgt-symbolic.svg').is_file()
+    assert (exported / 'miaz-plugin-projmgt.svg').is_file()
+
+
+@pytest.mark.xfail(strict=True, reason='spec 001 T-9')
+def test_raster_plugin_icon_still_exported(dirs, tmp_path, miaz_debug_log):
+    system, user = dirs
+    source = system / 'MiAZProjectMgt'
+    source.mkdir()
+    (source / 'icon.png').write_bytes(b'png')
+    exported = tmp_path / 'icons'
+    plugin = make_plugin(_app_exporting_to(make_env(system, user), exported))
+
+    assert plugin.get_icon_name() == 'miaz-plugin-projmgt-symbolic'
+    assert (exported / 'miaz-plugin-projmgt-symbolic.png').is_file()
+    assert (exported / 'miaz-plugin-projmgt.png').is_file()
+    notes = [r.getMessage() for r in miaz_debug_log.records
+             if r.levelno == logging.DEBUG and 'not symbolic' in r.getMessage()]
+    assert len(notes) == 1 and 'MiAZProjectMgt' in notes[0]
 
 
 # ---------------------------------------------------------------------------

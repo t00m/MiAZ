@@ -158,3 +158,31 @@ def test_counts_use_plural_forms():
              if count > KNOWN_COUNT_STRINGS.get(path, 0)}
     assert grown == {}, (
         f"Use ngettext for strings with a count in them: {grown}")
+
+
+# Spec 001, AC-22.1: the icon settings reach the Spanish catalogue.
+ICON_SETTING_STRINGS = ['List icons', 'Card icons', 'Colour file type icons', '{size} px']
+
+
+def _translations(path):
+    """msgid to msgstr, for single-line entries, which these are."""
+    entries = {}
+    msgid = None
+    with open(path, encoding='utf-8') as catalogue:
+        for line in catalogue:
+            if line.startswith('msgid "'):
+                msgid = line[7:].rstrip('\n')[:-1]
+            elif line.startswith('msgstr "') and msgid is not None:
+                entries[msgid] = line[8:].rstrip('\n')[:-1]
+                msgid = None
+    return entries
+
+
+import pytest  # noqa: E402
+
+
+@pytest.mark.xfail(strict=True, reason='spec 001 T-10')
+def test_icon_settings_are_translated():
+    spanish = _translations(os.path.join('po', 'es_ES.po'))
+    untranslated = [s for s in ICON_SETTING_STRINGS if not spanish.get(s)]
+    assert untranslated == []

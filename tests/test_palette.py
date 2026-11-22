@@ -180,3 +180,26 @@ def test_no_shape_rule_overrides_a_palette_colour():
                         f'{", ".join(sorted(clash))} which the palette colours on '
                         f'.{"/.".join(sorted(pclasses))}')
     assert sorted(set(offenders)) == []
+
+
+# Spec 001, AC-20.2: file type colours, used only when the user turns them on.
+# An icon is not text, so the bar is 3:1 (WCAG 1.4.11), against the view.
+VIEW_BACKGROUND = ('#ffffff', '#1e1e1e')
+
+
+@pytest.mark.xfail(strict=True, reason='spec 001 T-5')
+def test_filetype_colours_meet_3_to_1():
+    from MiAZ.frontend.desktop.widgets.palette import FILETYPE_COLOURS
+    families = {'pdf', 'image', 'text', 'document', 'spreadsheet', 'presentation',
+                'archive'}
+    assert set(FILETYPE_COLOURS) == families
+    weak = []
+    for family, pair in FILETYPE_COLOURS.items():
+        for theme, colour in enumerate(pair):
+            ratio = contrast_ratio(colour, VIEW_BACKGROUND[theme])
+            if ratio < 3:
+                weak.append(f'{family} {("light", "dark")[theme]} {colour}: {ratio:.2f}')
+    assert weak == []
+    css = stylesheet()
+    for family in families:
+        assert f'.miaz-filetype-colour .miaz-filetype-{family}' in css

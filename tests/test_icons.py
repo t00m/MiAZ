@@ -189,6 +189,26 @@ def _non_symbolic(names):
             if not name.endswith('-symbolic') and name not in COLOUR_ALLOWED]
 
 
+class _Recorder(logging.Handler):
+    def __init__(self):
+        super().__init__()
+        self.records = []
+
+    def emit(self, record):
+        self.records.append(record)
+
+
+@pytest.fixture
+def miaz_log():
+    """Records off the 'MiAZ' logger, which does not propagate to caplog."""
+    from MiAZ.backend.log import ROOT as LOG_ROOT
+    handler = _Recorder()
+    logger = logging.getLogger(LOG_ROOT)
+    logger.addHandler(handler)
+    yield handler
+    logger.removeHandler(handler)
+
+
 def _icon_manager():
     from MiAZ.frontend.desktop.services.icm import MiAZIconManager
     return MiAZIconManager(None)
@@ -244,11 +264,10 @@ def test_extension_maps_to_family_icon():
 # AC-5.1
 
 @pytest.mark.xfail(strict=True, reason='spec 001 T-6')
-def test_unknown_extension_falls_back_to_generic(caplog):
-    caplog.set_level(logging.DEBUG)
+def test_unknown_extension_falls_back_to_generic(miaz_log):
     gicon = _icon_manager().get_mimetype_icon_for_extension('zzq')
     assert _gicon_names(gicon) == [_family_icon('generic')]
-    assert [r for r in caplog.records if r.levelno > logging.DEBUG] == []
+    assert [r.getMessage() for r in miaz_log.records if r.levelno > logging.DEBUG] == []
 
 
 # AC-5.2
