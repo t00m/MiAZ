@@ -246,7 +246,7 @@ class MiAZMainWindow(Gtk.Box):
         self.app.add_widget('headerbar-button-add', btn_add)
 
         # Document preview, off by default. It comes up from the bottom. It
-        # acts on the selected document, so it lives in the bottom bar with
+        # acts on the selected document, so it lives in the actions bar with
         # the other actions (placed by _move_document_actions_to_toolbar).
         btn_preview = Gtk.ToggleButton(label=_('Preview'))
         btn_preview.add_css_class('flat')
@@ -255,9 +255,9 @@ class MiAZMainWindow(Gtk.Box):
         btn_preview.set_visible(False)
         self.app.add_widget('headerbar-button-preview', btn_preview)
 
-        # What acts on the selection lives in a bar under the documents that
-        # appears with the selection, as in Files: the toolbar above keeps to
-        # choosing what is on screen. Built here, placed by the workspace.
+        # What acts on the selection lives in the actions bar, under the views
+        # bar and above the documents: the views bar keeps to choosing what is
+        # on screen. Built here, placed by the workspace.
         self._selection_actions = []
 
         def bar(widget):
@@ -539,7 +539,7 @@ class MiAZMainWindow(Gtk.Box):
         btn_add = self.app.get_widget('headerbar-button-add')
         if selection_start is not None and btn_add is not None and btn_add.get_parent() is None:
             selection_start.prepend(btn_add)
-        # The selection actions go in the bar under the documents.
+        # The selection actions go in the actions bar.
         selection_center = self.app.get_widget('workspace-selection-center')
         selection_end = self.app.get_widget('workspace-selection-end')
         if selection_center is not None:

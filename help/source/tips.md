@@ -42,5 +42,5 @@ MiAZ then stops reading every file to draw thumbnails.
 
 ## Find what still needs a name {#review}
 
-**Review** in the toolbar lists the documents MiAZ cannot file yet.
+**Review** in the **Show** bar lists the documents MiAZ cannot file yet.
 [More](howto-review-documents.md)

@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Both workspace bars sit on top.** The bar with the document actions left the bottom of the window and now sits right under the views bar, above the documents. Each bar starts with a caption: **Show** for the views, the review button and the columns; **Actions** for Add, Open, Preview, Rename…, Copy names, More and Move to Trash. The actions bar is a lightly tinted band with a line under it, so the two read as separate bars. A narrow window hides the captions.
+
 ### Fixed
 
 - **The AI assistant loads its libraries on Fedora.** Asking the AI for a document's fields failed with "The installed pydantic-core version (2.46.5) is incompatible with the current pydantic version". Fedora's venv keeps compiled packages in a separate `lib64` tree, and MiAZ added only `lib` to `sys.path`, so the venv's pydantic met the older system `pydantic_core`. Every site-packages tree of `~/.MiAZ/opt/venv` now reaches `sys.path`, counted once where `lib64` is a symlink, and the installed list reads both.

@@ -13,7 +13,7 @@ Summary: Set the same field on many documents at once.
 Mass renaming changes one field on every selected document.
 
 1. Select two or more documents.
-2. Press **Rename…** in the bar under the documents, or right-click and open
+2. Press **Rename…** in the **Actions** bar above the documents, or right-click and open
    **Mass renaming**, or press <kbd>Ctrl</kbd>+<kbd>M</kbd>.
 3. Choose the field to change.
 4. Pick the new value. A preview lists every old and new name.

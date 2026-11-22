@@ -10,7 +10,7 @@ Summary: The five ways to see documents, the preview and the column chooser.
 
 # Views
 
-The buttons at the left of the toolbar switch the view. All views show the
+The buttons at the left of the **Show** bar switch the view. All views show the
 same filtered documents and share one selection.
 
 | View | Shortcut | Shows |
@@ -37,7 +37,7 @@ Plugins can add more views, for example **Income and expenses** and
 
 ## Grid {#grid}
 
-The page size controls at the right of the toolbar set how many thumbnails a
+The page size controls at the right of the **Show** bar set how many thumbnails a
 page holds.
 
 ## Timeline {#timeline}

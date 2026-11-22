@@ -18,7 +18,7 @@ why.
 
 ## Show them {#show}
 
-1. Press the amber **to review** button in the toolbar above the documents,
+1. Press the amber **to review** button in the **Show** bar above the documents,
    such as **31 to review**. It appears only when there is something to review.
 2. The list now holds only those documents.
 

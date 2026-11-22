@@ -104,15 +104,6 @@ def pick_date_preset(current_index, item_dates, presets):
 
 
 
-def actions_on_top():
-    """Whether MIAZ_ACTIONS_TOP asks for the actions bar above the documents.
-
-    A layout trial, not a setting: both bars go on top, one under the other,
-    each with a caption saying what it holds. Unset, the actions bar stays
-    under the documents.
-    """
-    return bool(os.environ.get('MIAZ_ACTIONS_TOP'))
-
 
 class MiAZWorkspace(Gtk.Box):
     """Workspace"""
@@ -784,14 +775,10 @@ class MiAZWorkspace(Gtk.Box):
         page_content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, hexpand=True, vexpand=True)
         self._view_toolbar = self.app.add_widget('workspace-toolbar', self._setup_view_toolbar())
         page_content.append(self._view_toolbar)
-        selection_bar = self._setup_selection_bar()
-        if actions_on_top():
-            page_content.append(selection_bar)
-            page_content.append(Gtk.Separator(orientation=Gtk.Orientation.HORIZONTAL))
-            page_content.append(self._content_stack)
-        else:
-            page_content.append(self._content_stack)
-            page_content.append(selection_bar)
+        # Both bars on top: what is on screen, then what acts on it.
+        page_content.append(self._setup_selection_bar())
+        page_content.append(Gtk.Separator(orientation=Gtk.Orientation.HORIZONTAL))
+        page_content.append(self._content_stack)
         documents_page = self._stack.add_titled(page_content, 'workspace-default', _('Documents'))
         documents_page.set_icon_name('io.github.t00m.MiAZ')
         self._setup_drop_target(page_content)
@@ -897,8 +884,7 @@ class MiAZWorkspace(Gtk.Box):
         # and moves it here, the way it does with the document actions.
         start = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
         self._bar_captions = []
-        if actions_on_top():
-            start.append(self._bar_caption(_('Show')))
+        start.append(self._bar_caption(_('Show')))
         start.append(linked)
         bar.set_start_widget(start)
         self.app.add_widget('workspace-view-buttons', linked)
@@ -925,22 +911,20 @@ class MiAZWorkspace(Gtk.Box):
         return bar
 
     def _setup_selection_bar(self):
-        """The bar under the documents that holds every document action.
+        """The bar under the views bar that holds every document action.
 
         Always shown. Add is on the left and needs no selection; the count,
         Clear and the actions on the selection (Open, Preview, Rename…, Copy
         names, More, Move to Trash) show only while something is selected.
-        The toolbar above only says what is on screen. The main window fills
+        The views bar above it only says what is on screen. The main window fills
         the bar, and plugin buttons arrive through 'headerbar-right-box', which
         sits in the middle.
         """
         bar = Gtk.ActionBar()
         bar.add_css_class('miaz-selection-bar')
-        if actions_on_top():
-            bar.add_css_class('miaz-selection-bar-top')
-            # Packed before the start box, so the main window's Add, which it
-            # prepends to that box, stays right of the caption.
-            bar.pack_start(self._bar_caption(_('Actions')))
+        # Packed before the start box, so the main window's Add, which it
+        # prepends to that box, stays right of the caption.
+        bar.pack_start(self._bar_caption(_('Actions')))
         start = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
         clear = Gtk.Button(label=_('Clear'))
         clear.set_tooltip_text(_('Select nothing'))
@@ -983,7 +967,7 @@ class MiAZWorkspace(Gtk.Box):
         return button
 
     def _bar_caption(self, text):
-        """A small label naming what a bar holds, for the MIAZ_ACTIONS_TOP trial."""
+        """A small label naming what a bar holds: Show or Actions."""
         label = Gtk.Label(label=text)
         label.add_css_class('caption-heading')
         label.add_css_class('dim-label')
@@ -1341,14 +1325,12 @@ class MiAZWorkspace(Gtk.Box):
             " background-image: image(alpha(currentColor, 0.08));"
             " outline: 2px dashed alpha(currentColor, 0.45);"
             " outline-offset: -4px; }"
-            # The bar under the documents sits flush with the list: no line
-            # on top of it. Adwaita draws that line as a border on some
-            # versions and as an inset shadow on others, so both go.
+            # The actions bar under the views bar is a tinted band with no
+            # line of its own; the separator under it closes it off. Adwaita
+            # draws that line as a border on some versions and as an inset
+            # shadow on others, so both go.
             " actionbar.miaz-selection-bar > revealer > box {"
-            " border-top: none; box-shadow: none; }"
-            # On top, the actions bar is set apart from the views bar above
-            # it by a tinted band; the separator under it closes it off.
-            " actionbar.miaz-selection-bar-top > revealer > box {"
+            " border-top: none; box-shadow: none;"
             " background-color: alpha(currentColor, 0.05); }"
         )
         provider = Gtk.CssProvider()
