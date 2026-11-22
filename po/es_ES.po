@@ -3920,6 +3920,34 @@ msgstr "Barra Acciones"
 msgid "The buttons that act on the documents"
 msgstr "Los botones que actúan sobre los documentos"
 
+#: MiAZ/frontend/desktop/widgets/settings.py
+msgid "List icons"
+msgstr "Iconos de lista"
+
+#: MiAZ/frontend/desktop/widgets/settings.py
+msgid "File type icons in the Type column"
+msgstr "Iconos de tipo de archivo en la columna Tipo"
+
+#: MiAZ/frontend/desktop/widgets/settings.py
+msgid "Card icons"
+msgstr "Iconos de tarjeta"
+
+#: MiAZ/frontend/desktop/widgets/settings.py
+msgid "File type icons shown in place of a preview"
+msgstr "Iconos de tipo de archivo que sustituyen a la vista previa"
+
+#: MiAZ/frontend/desktop/widgets/settings.py
+msgid "Colour file type icons"
+msgstr "Colorear los iconos de tipo de archivo"
+
+#: MiAZ/frontend/desktop/widgets/settings.py
+msgid "Give each file type its own colour"
+msgstr "Dar a cada tipo de archivo su propio color"
+
+#: MiAZ/frontend/desktop/widgets/iconstyle.py
+msgid "{size} px"
+msgstr "{size} px"
+
 #: MiAZ/frontend/desktop/widgets/workspace.py:929
 #: data/resources/plugins/MiAZOikos/miazoikos.py:262
 msgid "Clear"

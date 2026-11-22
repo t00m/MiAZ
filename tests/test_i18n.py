@@ -178,10 +178,6 @@ def _translations(path):
     return entries
 
 
-import pytest  # noqa: E402
-
-
-@pytest.mark.xfail(strict=True, reason='spec 001 T-10')
 def test_icon_settings_are_translated():
     spanish = _translations(os.path.join('po', 'es_ES.po'))
     untranslated = [s for s in ICON_SETTING_STRINGS if not spanish.get(s)]
