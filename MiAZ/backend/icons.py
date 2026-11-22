@@ -29,6 +29,33 @@ def resource_icon(name: str) -> str:
     return f'{ICON_PREFIX}res-{name}-symbolic'
 
 
+# File type families, each drawn by MiAZ as one symbolic icon. Decided from
+# the extension rather than from the shared MIME database, which differs
+# between distributions: the same document gets the same icon everywhere.
+FILETYPE_FAMILIES = {
+    'pdf': ('pdf',),
+    'image': ('png', 'jpg', 'jpeg', 'gif', 'webp', 'tif', 'tiff', 'svg'),
+    'text': ('txt', 'md'),
+    'document': ('odt', 'doc', 'docx', 'rtf'),
+    'spreadsheet': ('ods', 'xls', 'xlsx', 'csv'),
+    'presentation': ('odp', 'ppt', 'pptx'),
+    'archive': ('zip', '7z', 'tar', 'gz', 'rar'),
+    'generic': (),
+}
+
+_FAMILY_OF = {ext: family for family, exts in FILETYPE_FAMILIES.items() for ext in exts}
+
+
+def filetype_family(extension: str) -> str:
+    """The family of an extension ('PDF', '.pdf' and 'pdf' alike); 'generic' when unknown."""
+    return _FAMILY_OF.get((extension or '').lower().lstrip('.'), 'generic')
+
+
+def filetype_icon(family: str) -> str:
+    """Icon name of a file type family, as in filetype_icon('pdf')."""
+    return f'{ICON_PREFIX}filetype-{family}-symbolic'
+
+
 def _local(tag: str) -> str:
     return tag.rsplit('}', 1)[-1] if isinstance(tag, str) else ''
 

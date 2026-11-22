@@ -241,7 +241,6 @@ def test_non_symbolic_detector_names_file_line_and_icon():
 
 # AC-1.1
 
-@pytest.mark.xfail(strict=True, reason='spec 001 T-4')
 def test_filetype_icon_set_is_complete():
     for family in FAMILIES:
         path = SCALABLE / f'{_family_icon(family)}.svg'
@@ -325,3 +324,14 @@ def test_no_full_colour_mimetype_icons():
                 if 'content_type_get_icon(' in text:
                     offenders.append(f'{path.relative_to(ROOT)}:{number}')
     assert offenders == []
+
+
+# The mapping behind AC-2.1, without the icon manager.
+
+def test_filetype_family_reads_any_spelling_of_an_extension():
+    from MiAZ.backend.icons import filetype_family, filetype_icon
+    assert filetype_family('PDF') == filetype_family('.pdf') == 'pdf'
+    assert filetype_family('docx') == 'document'
+    assert filetype_family('') == 'generic'
+    assert filetype_family(None) == 'generic'
+    assert filetype_icon('pdf') == f'{PREFIX}filetype-pdf-symbolic'
