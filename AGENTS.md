@@ -67,6 +67,7 @@ MiAZ/
 │   │   ├── conversation.py       ← Conversation, Message (documents as an exchange)
 │   │   ├── gate.py               ← UpdateGate (reference-counted refresh suspension)
 │   │   ├── help.py               ← help_uri, is_help_uri (where the user help is, by help id)
+│   │   ├── icons.py              ← icon names, file type families, is_single_colour
 │   │   ├── crash.py              ← console/log-only excepthook (install_backend_excepthook)
 │   │   ├── doctor.py             ← Finding + the repository health checks, in one pass
 │   │   ├── dr.py                 ← MiAZDR (disaster recovery / backup)
@@ -113,7 +114,7 @@ MiAZ/
 │               ├── assistant.py, browserpage.py, button.py, chip.py
 │               ├── columnview.py, configview.py, conversationview.py
 │               ├── dateentry.py, docpreview.py, dr.py, filenamesview.py
-│               ├── filetypebadge.py, gridview.py, helpwindow.py, mainwindow.py
+│               ├── filetypebadge.py, gridview.py, helpwindow.py, iconstyle.py, mainwindow.py
 │               ├── jobindicator.py, markdownview.py, metadatapage.py
 │               ├── pages.py, pills.py
 │               ├── rename.py, reposettingspage.py, selector.py
@@ -600,6 +601,41 @@ A `Gtk.ActionBar` captioned **Actions** (`workspace-selection-bar`), under the v
 
 A `Gtk.MenuButton` (`headerbar-button-add`) with a persistent `Gio.Menu` (`headerbar-add-menu`) aggregates the core `importdoc` action plus every **Import**-subcategory plugin action, so documents can be added even when filters leave the workspace empty (the "No documents found" page has no context menu). Built in `_populate_add_menu`, which always appends the core service's `importdoc.menuitem` first, then reuses each loaded Import plugin's `plugin-menuitem-<name>` item; visibility kept in sync by `_update_add_button_visibility` (always visible now that a core entry always exists); rebuilt on `plugins-updated`.
 
+### Icons
+
+Every icon MiAZ asks for by name is symbolic: its name ends in `-symbolic`,
+so GTK draws it in the text colour and it follows the light or dark theme.
+MiAZ draws its own (`data/resources/icons/hicolor/scalable/io.github.t00m.MiAZ-*-symbolic.svg`,
+16 px, one fill colour) rather than relying on the desktop's icon theme, which
+differs between GNOME, KDE and the rest. The only multi-colour icons are the
+application icon and its logo. `backend/icons.py` holds the names and
+`is_single_colour(svg_text)`, the rule that tells a drawing that can be
+symbolic from one that cannot. `tests/test_icons.py` enforces all of it: it
+scans `MiAZ/frontend/` and `data/resources/plugins/` for icon names and fails
+on a name that is not symbolic, not installed, or a bundled plugin icon that
+is not single colour.
+
+**File types.** `filetype_family(extension)` maps an extension to one of eight
+families (`pdf`, `image`, `text`, `document`, `spreadsheet`, `presentation`,
+`archive`, `generic` for the rest), decided from the extension rather than the
+shared MIME database so a document gets the same icon on every distribution.
+`filetype_icon(family)` gives its icon name. `icm.get_mimetype_icon_for_extension`
+(Type column) and `MiAZFileTypeBadge` (the no-preview card in Grid, Timeline and
+Conversations) both go through them.
+
+**Sizes and colour** (`widgets/iconstyle.py`). Two App config keys,
+`icon-size-list` (16, 24 or 32; the Type column) and `icon-size-card` (32, 48
+or 64; the badge), and `filetype-icon-colour` (off by default). An image opts
+in with the CSS class `miaz-icon-list` or `miaz-icon-card` and sets no pixel
+size of its own; `iconstyle.apply(app)` loads both sizes into one CSS provider
+and queues a resize on the sized images on screen, since GTK does not always
+re-measure when only `-gtk-icon-size` changes. Each file type image also
+carries `miaz-filetype-<family>` (`set_family_class`, which drops the class a
+recycled cell had before). The family colours, a light and dark pair each in
+`FILETYPE_COLOURS` (`widgets/palette.py`), apply only below the class
+`miaz-filetype-colour`, which `apply` puts on the main window when the switch
+is on. The three rows are in Preferences, User Interface.
+
 ### Crash handling
 
 `MiAZCrashHandler` (`services/crash.py`, the first service installed) sets `sys.excepthook` and `threading.excepthook` to show a GUI crash dialog. `backend/crash.py` provides a console/log-only excepthook (`install_backend_excepthook`) for headless/backend contexts.
@@ -797,11 +833,16 @@ replaces it, and `MiAZPluginSystem.unload_plugin` drops a plugin's tabs even if
 it forgets to.
 
 **Icons.** Leave `icon_name` unset and the tab wears the plugin's own icon.
-Every plugin has one: ship `icon.svg` or `icon.png` next to the module and it is
-exported into `~/.MiAZ/opt/icons` as `miaz-plugin-<module>`, which the icon
-theme resolves; a plugin without an icon file gets the generic MiAZ plugin icon.
-`MiAZPlugin.get_icon_name()` returns that name and never an empty value, so it
-suits anything taking an icon name.
+Every plugin has one: ship `icon.svg` next to the module and
+`export_plugin_icon()` (`services/pluginsystem.py`) copies it into
+`~/.MiAZ/opt/icons` twice, as `miaz-plugin-<module>-symbolic` and as the old
+`miaz-plugin-<module>`, which out-of-tree code may still ask for. A plugin
+without an icon file gets the generic MiAZ plugin icon.
+`MiAZPlugin.get_icon_name()` returns the `-symbolic` name and never an empty
+value, so it suits anything taking an icon name. Draw the icon in one colour
+on a 16 px grid (see "Icons" below); an `icon.png` or a multi-colour SVG still
+loads, keeps its own colours, and gets one DEBUG line saying it is not
+symbolic.
 
 The widget answers a duck-typed contract:
 
