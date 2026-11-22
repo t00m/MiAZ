@@ -19,6 +19,7 @@ from MiAZ.frontend.desktop.widgets.sidebar import MiAZSidebar
 from MiAZ.frontend.desktop.widgets.workspace import MiAZWorkspace
 from MiAZ.frontend.desktop.widgets.jobindicator import MiAZJobIndicator
 from MiAZ.frontend.desktop.widgets import barstyle
+from MiAZ.frontend.desktop.widgets import iconstyle
 
 
 
@@ -60,6 +61,8 @@ class MiAZMainWindow(Gtk.Box):
         self._setup_ui()
         self._setup_event_listener()
         self.app.add_widget('mainwindow', self)
+        # Icon sizes and the file type colour class, from the App configuration.
+        iconstyle.apply(self.app)
 
     def _setup_ui(self):
         ENV = self.app.get_env()

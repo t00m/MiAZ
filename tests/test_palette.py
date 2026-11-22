@@ -187,7 +187,6 @@ def test_no_shape_rule_overrides_a_palette_colour():
 VIEW_BACKGROUND = ('#ffffff', '#1e1e1e')
 
 
-@pytest.mark.xfail(strict=True, reason='spec 001 T-5')
 def test_filetype_colours_meet_3_to_1():
     from MiAZ.frontend.desktop.widgets.palette import FILETYPE_COLOURS
     families = {'pdf', 'image', 'text', 'document', 'spreadsheet', 'presentation',

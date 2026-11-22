@@ -50,7 +50,6 @@ def _iconstyle():
 
 # R-17 with nothing stored.
 
-@pytest.mark.xfail(strict=True, reason='spec 001 T-5')
 def test_missing_values_give_the_defaults(miaz_log):
     iconstyle = _iconstyle()
     app = FakeApp()
@@ -62,7 +61,6 @@ def test_missing_values_give_the_defaults(miaz_log):
 
 # AC-17.1
 
-@pytest.mark.xfail(strict=True, reason='spec 001 T-5')
 def test_bad_values_fall_back_to_defaults(miaz_log):
     iconstyle = _iconstyle()
     app = FakeApp({'icon-size-list': 'huge', 'icon-size-card': 7})
@@ -75,7 +73,6 @@ def test_bad_values_fall_back_to_defaults(miaz_log):
     assert any('icon-size-card' in w for w in warnings)
 
 
-@pytest.mark.xfail(strict=True, reason='spec 001 T-5')
 def test_offered_values_are_kept():
     iconstyle = _iconstyle()
     app = FakeApp()

@@ -37,6 +37,19 @@ FIELD_COLOURS = {
     'SentTo':  ('#ffe2c7', '#684627'),
 }
 
+# File type icons, only while the user has turned colours on (iconstyle.py).
+# An icon is not text, so the bar is 3:1 against the view (WCAG 1.4.11);
+# each pair clears 4:1 against #ffffff and #1e1e1e.
+FILETYPE_COLOURS = {
+    'pdf':          ('#c01c28', '#ff7b63'),
+    'image':        ('#9141ac', '#dc8add'),
+    'text':         ('#5e5c64', '#c0bfbc'),
+    'document':     ('#1c71d8', '#62a0ea'),
+    'spreadsheet':  ('#1f8a4c', '#57e389'),
+    'presentation': ('#c64600', '#ffa348'),
+    'archive':      ('#865e3c', '#cdab8f'),
+}
+
 # A pill whose field has no value.
 MISSING_COLOURS = ('#f5c2c7', '#68272e')
 
@@ -120,6 +133,8 @@ def _rules(t):
         f".miaz-pill-missing {{ background-color: {MISSING_COLOURS[t]}; }}",
         f".miaz-chip {{ color: {text}; }}",
     ]
+    for family, pair in FILETYPE_COLOURS.items():
+        rules.append(f".miaz-filetype-colour .miaz-filetype-{family} {{ color: {pair[t]}; }}")
     for key, pair in FIELD_COLOURS.items():
         rules.append(f".miaz-pill-{key} {{ background-color: {pair[t]}; }}")
         rules.append(f".miaz-chip-{key} {{ background-color: {pair[t]}; }}")
