@@ -1727,7 +1727,6 @@ def test_icon_size_defaults(clean_view):
 
 # AC-15.1
 
-@pytest.mark.xfail(strict=True, reason='spec 001 T-7')
 def test_card_icon_size_row(clean_view):
     from MiAZ.frontend.desktop.widgets import iconstyle
     from MiAZ.frontend.desktop.widgets.settings import MiAZAppSettings
@@ -1744,7 +1743,6 @@ def test_card_icon_size_row(clean_view):
 
 # AC-16.1
 
-@pytest.mark.xfail(strict=True, reason='spec 001 T-7')
 def test_icon_size_settings_apply_live(clean_view):
     from MiAZ.frontend.desktop.widgets import iconstyle
     from MiAZ.frontend.desktop.widgets.settings import MiAZAppSettings
@@ -1767,7 +1765,6 @@ def test_icon_size_settings_apply_live(clean_view):
 
 # AC-18.1
 
-@pytest.mark.xfail(strict=True, reason='spec 001 T-7')
 def test_filetype_colour_default_off(clean_view):
     from MiAZ.frontend.desktop.widgets import iconstyle
     from MiAZ.frontend.desktop.widgets.settings import MiAZAppSettings
@@ -1853,7 +1850,6 @@ def test_filetype_icons_take_family_colour(clean_view):
 
 # AC-21.1
 
-@pytest.mark.xfail(strict=True, reason='spec 001 T-7')
 def test_filetype_colour_switch_applies_live(clean_view):
     from MiAZ.frontend.desktop.widgets import iconstyle
     from MiAZ.frontend.desktop.widgets.settings import MiAZAppSettings

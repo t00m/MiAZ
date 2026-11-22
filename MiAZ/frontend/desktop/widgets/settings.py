@@ -29,6 +29,7 @@ from MiAZ.frontend.desktop.widgets.settingsnav import MiAZSettingsNavigator
 from MiAZ.frontend.desktop.widgets.pluginlist import MiAZPluginList
 from MiAZ.frontend.desktop.widgets.metadatapage import MiAZMetadataPage
 from MiAZ.frontend.desktop.widgets import barstyle
+from MiAZ.frontend.desktop.widgets import iconstyle
 
 Configview = {}
 Configview['Country'] = MiAZCountries
@@ -174,6 +175,17 @@ class MiAZAppSettings(Adw.PreferencesDialog):
         self._build_bar_style_row(ui_group, barstyle.ACTIONS, _('Actions bar'),
                                   _('The buttons that act on the documents'))
 
+        # Icon sizes and file type colours (widgets/iconstyle.py).
+        self._build_icon_size_row(ui_group, 'list', _('List icons'),
+                                  _('File type icons in the Type column'),
+                                  iconstyle.LIST_SIZES, iconstyle.get_list_size,
+                                  iconstyle.set_list_size)
+        self._build_icon_size_row(ui_group, 'card', _('Card icons'),
+                                  _('File type icons shown in place of a preview'),
+                                  iconstyle.CARD_SIZES, iconstyle.get_card_size,
+                                  iconstyle.set_card_size)
+        self._build_filetype_colour_row(ui_group)
+
         # Optional external libraries (per-user venv for plugin dependencies).
         self._build_external_libraries_group(page)
 
@@ -287,6 +299,33 @@ class MiAZAppSettings(Adw.PreferencesDialog):
         row.connect('notify::selected', self._on_bar_style_selected, bar)
         self.app.add_widget(f'window-settings-row-toolbar-style-{bar}', row)
         group.add(row)
+
+    def _build_icon_size_row(self, group, kind, title, subtitle, sizes, getter, setter):
+        row = Adw.ComboRow(title=title, subtitle=subtitle)
+        row.set_model(Gtk.StringList.new(iconstyle.size_labels(sizes)))
+        row.set_selected(sizes.index(getter(self.app)))
+        row.connect('notify::selected', self._on_icon_size_selected, sizes, setter)
+        self.app.add_widget(f'window-settings-row-icon-size-{kind}', row)
+        group.add(row)
+
+    def _on_icon_size_selected(self, row, gparam, sizes, setter):
+        index = row.get_selected()
+        if not 0 <= index < len(sizes):
+            return
+        setter(self.app, sizes[index])
+        iconstyle.apply(self.app)
+
+    def _build_filetype_colour_row(self, group):
+        row = Adw.SwitchRow(title=_('Colour file type icons'))
+        row.set_subtitle(_('Give each file type its own colour'))
+        row.set_active(iconstyle.get_filetype_colour(self.app))
+        row.connect('notify::active', self._on_filetype_colour_toggled)
+        self.app.add_widget('window-settings-row-filetype-icon-colour', row)
+        group.add(row)
+
+    def _on_filetype_colour_toggled(self, row, gparam):
+        iconstyle.set_filetype_colour(self.app, row.get_active())
+        iconstyle.apply(self.app)
 
     def _on_bar_style_selected(self, row, gparam, bar):
         index = row.get_selected()

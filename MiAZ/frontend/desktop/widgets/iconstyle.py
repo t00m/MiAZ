@@ -124,6 +124,29 @@ def set_family_class(image, family):
     image.add_css_class(f'{FAMILY_CLASS_PREFIX}{family}')
 
 
+def _resize_sized_images():
+    """Ask every sized image to measure itself again.
+
+    GTK does not always queue a resize when only `-gtk-icon-size` changes, so
+    an image could keep its old size until something else relaid it out. Only
+    images on screen are walked: list rows are recycled, and a row bound later
+    is measured with the new style anyway.
+    """
+    from gi.repository import Gtk
+
+    def walk(widget):
+        if widget.has_css_class(LIST_CLASS) or widget.has_css_class(CARD_CLASS):
+            widget.queue_resize()
+        child = widget.get_first_child()
+        while child is not None:
+            walk(child)
+            child = child.get_next_sibling()
+
+    toplevels = Gtk.Window.get_toplevels()
+    for index in range(toplevels.get_n_items()):
+        walk(toplevels.get_item(index))
+
+
 def apply(app, display=None):
     """Load the sizes into the provider and put the colour class where it belongs."""
     from gi.repository import Gtk
@@ -138,6 +161,7 @@ def apply(app, display=None):
                 display, provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
             _providers[id(display)] = provider
         provider.load_from_string(stylesheet(get_list_size(app), get_card_size(app)))
+        _resize_sized_images()
     window = app.get_widget('window') if app is not None else None
     if window is not None:
         if get_filetype_colour(app):
