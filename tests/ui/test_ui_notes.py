@@ -99,17 +99,27 @@ def test_refreshing_the_notes_filter_does_not_rescan_the_repository(clean_view):
         workspace._parse_files_worker = original
 
 
-def test_notes_show_as_a_badge_after_the_concept_not_as_a_column(clean_view):
-    """A Notes column first in the table was empty for most rows."""
+def test_notes_column_comes_first_with_pin_and_count(clean_view):
+    """The Notes column is first, can be hidden, and shows a pin and the count."""
     notes = clean_view.service('notes')
+    workspace = clean_view.widget('workspace')
     view = clean_view.widget('workspace-view')
-    titles = [view.cv.get_columns().get_item(i).get_title()
-              for i in range(view.cv.get_columns().get_n_items())]
-    assert 'Notes' not in titles, titles
+    first = view.cv.get_columns().get_item(0)
+    assert first.get_title() == 'Notes'
+    assert 'notes' in workspace.get_extra_columns()
+    assert not hasattr(view, 'set_concept_badge_provider')
+
     document = clean_view.displayed()[0]
+    box = notes._notes_cell_box()
     notes._note_counts[document] = 2
     try:
-        assert notes._note_badge_text(document) == '2 notes'
+        notes._show_note_count(box, document)
+        pin, label = box.get_first_child(), box.get_last_child()
+        assert pin.get_icon_name() == 'io.github.t00m.MiAZ-view-pin-symbolic'
+        assert pin.get_visible() and label.get_visible()
+        assert label.get_text() == '2'
     finally:
         notes._note_counts.pop(document, None)
-    assert notes._note_badge_text('no-such-document') == ''
+    # A recycled cell for a document without notes shows nothing.
+    notes._show_note_count(box, 'no-such-document')
+    assert not pin.get_visible() and not label.get_visible()

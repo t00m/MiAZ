@@ -36,7 +36,7 @@ Plugins can add more views, for example **Income and expenses** and
   draws these icons itself, so they look the same on every desktop. **List
   icons** in [Preferences](reference-settings.md) sets their size, and
   **Colour file type icons** gives each kind of file its own colour.
-- A badge after the concept, such as **2 notes**: how many notes a document has.
+- **Notes** column, first: a pin and how many notes a document has.
 - **Copy** column: appears after a duplicate check finds documents with the
   same content.
 

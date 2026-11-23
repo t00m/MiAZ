@@ -206,10 +206,6 @@ def _rules(t):
 # the theme already.
 _NAMED = [
     "button.miaz-review:hover { background-image: image(alpha(currentColor, 0.08)); }",
-    # "2 notes" after a concept: a small pill in the accent colour.
-    ".miaz-note-badge { font-size: 0.8em; font-weight: 600;"
-    " padding: 1px 8px; border-radius: 999px;"
-    " background-color: alpha(@accent_bg_color, 0.15); color: @accent_color; }",
 ]
 
 

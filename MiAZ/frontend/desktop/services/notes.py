@@ -17,7 +17,6 @@ installed once and stay.
 
 import os
 from gettext import gettext as _
-from gettext import ngettext
 
 import gi
 gi.require_version('Gtk', '4.0')
@@ -101,6 +100,7 @@ class MiAZNotes(GObject.GObject):
         # {document id: note count} for the notes column cell, and the column
         # added to the workspace view.
         self._note_counts = {}
+        self._notes_column = None
         self._install_css()
 
         self.workspace = None
@@ -247,7 +247,8 @@ class MiAZNotes(GObject.GObject):
         self._h_view_filtered = self.workspace.connect(
             'workspace-view-filtered', self._on_workspace_view_changed)
 
-        # Mark documents that have notes with a badge in their concept cell. The counts are computed up front and kept current by
+        # The Notes column shows a pin and the note count for documents with
+        # notes. The counts are computed up front and kept current by
         # _refresh_notes_filter(); the column cell reads self._note_counts.
         self._docs_with_notes = self._compute_docs_with_notes()
         self._install_notes_column()
@@ -260,24 +261,52 @@ class MiAZNotes(GObject.GObject):
         self._started = True
         self._on_workspace_view_changed()
 
-    # Note badge in the concept cell (documents with notes)
+    # Notes column (documents with notes)
     def _install_notes_column(self):
-        """Mark documents with notes by a badge after their concept.
+        """Add the Notes column, first in the document table.
 
-        It used to be a Notes column of its own, first in the table and empty
-        for most rows. The badge says the same where the eye already is.
+        It shows a pin and the note count for documents with notes, and has
+        an entry in the column chooser so it can be hidden.
         """
-        wsview = self.app.get_widget('workspace-view')
-        if wsview is None or not hasattr(wsview, 'set_concept_badge_provider'):
+        if self.workspace is None or self._notes_column is not None:
             return
-        wsview.set_concept_badge_provider(self._note_badge_text)
+        factory = Gtk.SignalListItemFactory()
+        factory.connect('setup', self._on_notes_cell_setup)
+        factory.connect('bind', self._on_notes_cell_bind)
+        column = Gtk.ColumnViewColumn.new(_('Notes'), factory)
+        column.set_resizable(False)
+        self.workspace.add_column('notes', _('Notes'), column, position=0)
+        self._notes_column = column
 
-    def _note_badge_text(self, document_id):
-        """'2 notes' for a document with two notes, '' for one with none."""
+    @staticmethod
+    def _notes_cell_box():
+        box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=4)
+        box.set_halign(Gtk.Align.CENTER)
+        pin = Gtk.Image.new_from_icon_name('io.github.t00m.MiAZ-view-pin-symbolic')
+        label = Gtk.Label()
+        label.add_css_class('miaz-note-count')
+        box.append(pin)
+        box.append(label)
+        return box
+
+    def _on_notes_cell_setup(self, _factory, list_item):
+        list_item.set_child(self._notes_cell_box())
+
+    def _on_notes_cell_bind(self, _factory, list_item):
+        box = list_item.get_child()
+        item = list_item.get_item()
+        if box is not None and item is not None:
+            self._show_note_count(box, getattr(item, 'id', None))
+
+    def _show_note_count(self, box, document_id):
+        """Pin and count for a document with notes; nothing otherwise, so a
+        recycled cell does not keep the previous row's count."""
+        pin = box.get_first_child()
+        label = box.get_last_child()
         count = self._note_counts.get(document_id, 0)
-        if count <= 0:
-            return ''
-        return ngettext('{count} note', '{count} notes', count).format(count=count)
+        pin.set_visible(count > 0)
+        label.set_visible(count > 0)
+        label.set_text(str(count) if count > 0 else '')
 
     # Public API (for other plugins, e.g. MiAZOCR)
     def add_note(self, document_id, body, category='General',

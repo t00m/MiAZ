@@ -167,21 +167,8 @@ class MiAZColumnViewWorkspace(MiAZColumnView):
         self._context_popover.set_pointing_to(rect)
         self._context_popover.popup()
 
-    def set_concept_badge_provider(self, provider):
-        """Show a badge after the concept, with the text provider(item_id).
-
-        An empty text hides it. The notes service uses it for "2 notes".
-        """
-        self._concept_badge_provider = provider
-
     def _on_factory_setup_subtitle(self, factory, list_item):
         box = ColLabel()
-        box.set_spacing(8)
-        badge = Gtk.Label()
-        badge.add_css_class('miaz-note-badge')
-        badge.set_valign(Gtk.Align.CENTER)
-        badge.set_visible(False)
-        box.append(badge)
         list_item.set_child(box)
 
     def _on_factory_bind_subtitle(self, factory, list_item):
@@ -195,12 +182,6 @@ class MiAZColumnViewWorkspace(MiAZColumnView):
         # scrolls into the slot, so the class an inactive item adds has to come
         # off again for the next one. Without this, one inactive document makes
         # every later document in that row render destructive.
-        badge = label.get_next_sibling()
-        provider = getattr(self, '_concept_badge_provider', None)
-        text = provider(item.id) if provider is not None else ''
-        if badge is not None:
-            badge.set_text(text)
-            badge.set_visible(bool(text))
         if item.active:
             label.remove_css_class('destructive-action')
             label.set_markup(f"<b>{GLib.markup_escape_text(item.subtitle)}</b>")

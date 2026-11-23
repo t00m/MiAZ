@@ -1059,16 +1059,20 @@ class MiAZWorkspace(Gtk.Box):
             saved[name] = value.get_boolean()
             appconf.set(self.COLUMNS_CONFIG_KEY, saved)
 
-    def add_column(self, name, title, column):
+    def add_column(self, name, title, column, position=None):
         """Add a column to the document table, after the built-in ones.
 
-        It gets an entry in the column chooser like the columns MiAZ ships, so
-        it can be hidden and shown the same way. Adding a name twice replaces
-        the first column.
+        With position, it goes at that index instead (0 is first). It gets an
+        entry in the column chooser like the columns MiAZ ships, so it can be
+        hidden and shown the same way. Adding a name twice replaces the first
+        column.
         """
         if name in self._extra_columns:
             self.remove_column(name)
-        self.view.cv.append_column(column)
+        if position is None:
+            self.view.cv.append_column(column)
+        else:
+            self.view.cv.insert_column(position, column)
         action_name = f'column-extra-{name}'
         saved = self._saved_columns()
         if f'extra-{name}' in saved:
