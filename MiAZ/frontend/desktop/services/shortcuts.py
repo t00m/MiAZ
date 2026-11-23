@@ -95,8 +95,11 @@ CORE = (
     (SECTION_WORKSPACE, N_('Search in all fields'), 'search-focus', '<Control>f', GLOBAL),
     (SECTION_WORKSPACE, N_('Search in Concept field'), 'search-focus-concept', '<Control><Shift>f', GLOBAL),
     (SECTION_WORKSPACE, N_('Clear all filters'), 'filters-clear', 'F8', GLOBAL),
+    # F9 everywhere, as in other GNOME apps; Escape too, but only on the list,
+    # since everywhere else Escape cancels a search, a popover or a dialog.
+    (SECTION_WORKSPACE, N_('Toggle sidebar'), 'sidebar-toggle', 'F9', GLOBAL),
     (SECTION_WORKSPACE, N_('Toggle sidebar'), 'sidebar-toggle', 'Escape', LIST),
-    (SECTION_WORKSPACE, N_('Toggle document preview'), 'preview-toggle', 'F9', GLOBAL),
+    (SECTION_WORKSPACE, N_('Toggle document preview'), 'preview-toggle', 'F3', GLOBAL),
     (SECTION_WORKSPACE, N_('Choose the columns to show'), 'columns-choose', '<Control><Shift>k', GLOBAL),
 )
 

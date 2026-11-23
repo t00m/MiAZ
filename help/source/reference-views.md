@@ -63,7 +63,7 @@ one exchange. Case and underscores in the Concept do not matter.
 
 ## Preview {#preview}
 
-<kbd>F9</kbd> opens or closes a preview of the selected document.
+<kbd>F3</kbd> opens or closes a preview of the selected document.
 
 ## Remote repositories {#remote}
 

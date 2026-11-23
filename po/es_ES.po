@@ -3664,11 +3664,11 @@ msgstr "Mostrar el botón de la barra lateral"
 #: MiAZ/frontend/desktop/widgets/settings.py:268
 msgid ""
 "Show the headerbar icon that reveals or hides the sidebar. It can also be "
-"shown or hidden with Escape, while the document list has focus."
+"shown or hidden with F9, or with Escape while the document list has focus."
 msgstr ""
 "Mostrar el icono de la barra de cabecera que muestra u oculta la barra "
-"lateral. También se puede mostrar u ocultar con Escape, mientras la lista de "
-"documentos tiene el foco."
+"lateral. También se puede mostrar u ocultar con F9, o con Escape mientras la "
+"lista de documentos tiene el foco."
 
 #: MiAZ/frontend/desktop/widgets/settings.py:311
 #, python-brace-format

@@ -12,7 +12,7 @@ Summary: Narrow the documents with the search boxes, the date and the field filt
 # Search and filter documents
 
 The sidebar on the left holds every filter. If it is hidden, press
-<kbd>Esc</kbd> while the document list has focus. All filters combine: a document is shown only when it passes
+<kbd>F9</kbd>, or <kbd>Esc</kbd> while the document list has focus. All filters combine: a document is shown only when it passes
 every one.
 
 ## Search {#search}

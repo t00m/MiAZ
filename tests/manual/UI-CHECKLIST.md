@@ -110,8 +110,10 @@ automated UI suite, **[K]** needs a paid API key (skip unless you have one).
       together, and the document count matches what is listed.
 - [ ] **3.8** Toggle the sidebar with the header bar button. It hides and shows,
       and the setting survives a restart.
-- [ ] **3.9** Press `F9`. The sidebar toggles, same as the header bar button.
-- [ ] **3.10** Press `F8`. The document preview toggles.
+- [ ] **3.9** Press `F9`, with focus in the search box and again in the
+      document list. The sidebar toggles both times, same as the header bar
+      button. `Escape` toggles it too, but only from the document list.
+- [ ] **3.10** Press `F3`. The document preview toggles.
 
 ## 4. Rename dialog
 

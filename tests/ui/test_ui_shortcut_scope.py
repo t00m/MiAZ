@@ -57,8 +57,16 @@ def test_no_list_scoped_key_is_also_an_application_accelerator(miaz):
     set on the application, it would fire while the search entry had focus."""
     registry = miaz.service('shortcuts')
     for binding in registry.bindings(scope=sct.LIST):
-        assert miaz.app.get_accels_for_action(f'app.{binding.action}') == [], (
-            f'{binding.action} is list scoped but also bound globally')
+        # An action may also have a different global key (the sidebar has
+        # F9); the list key itself must never be one.
+        ok, key, mods = Gtk.accelerator_parse(binding.accelerator)
+        installed = set()
+        for accel in miaz.app.get_accels_for_action(f'app.{binding.action}'):
+            ok2, key2, mods2 = Gtk.accelerator_parse(accel)
+            installed.add((key2, mods2))
+        assert (key, mods) not in installed, (
+            f'{binding.accelerator} on {binding.action} is list scoped but '
+            'also bound globally')
 
 
 def test_the_hand_written_key_handler_is_gone(miaz):
@@ -80,7 +88,7 @@ def test_escape_is_not_a_global_accelerator(miaz):
     """A global accelerator is capture phase and runs before an
     Adw.AlertDialog, Adw.Dialog or Gtk.Popover gets to bubble-handle Escape
     itself, which would stop those dialogs and popovers from closing."""
-    assert miaz.app.get_accels_for_action('app.sidebar-toggle') == []
+    assert miaz.app.get_accels_for_action('app.sidebar-toggle') == ['F9']
 
 
 def test_escape_reaches_an_open_delete_confirmation_dialog(clean_view, monkeypatch):
@@ -135,9 +143,9 @@ def test_escape_reaches_an_open_delete_confirmation_dialog(clean_view, monkeypat
         # The bug: a GLOBAL accelerator is a capture phase controller on the
         # window, and capture runs before this open dialog's own bubble
         # phase Escape handling ever gets a look at the key.
-        assert clean_view.app.get_accels_for_action('app.sidebar-toggle') == [], (
-            'sidebar-toggle is a global accelerator: it would capture '
-            'Escape in the window before this open dialog ever saw it')
+        assert 'Escape' not in clean_view.app.get_accels_for_action('app.sidebar-toggle'), (
+            'Escape is a global accelerator for sidebar-toggle: it would '
+            'capture Escape in the window before this open dialog ever saw it')
 
         # Escape still has a home: LOCAL scope on the document list, which is
         # where it belongs while the list has focus.

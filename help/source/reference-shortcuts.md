@@ -17,8 +17,9 @@ focus, so they never fire while you type in a search box.
 The buttons above and under the document list show their shortcut on the
 second line of their tooltip.
 
-<kbd>Esc</kbd> shows or hides the sidebar while the document list has focus.
-Elsewhere it keeps its usual job: it closes dialogs and menus and empties a
+<kbd>F9</kbd> shows or hides the sidebar from anywhere in the window.
+<kbd>Esc</kbd> does the same while the document list has focus; elsewhere it
+keeps its usual job: it closes dialogs and menus and empties a
 search box.
 
 ## Application {#application}
@@ -66,8 +67,9 @@ search box.
 | Search in all fields | <kbd>Ctrl</kbd>+<kbd>F</kbd> |
 | Search in Concept field | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd> |
 | Clear all filters | <kbd>F8</kbd> |
+| Toggle sidebar | <kbd>F9</kbd> |
 | Toggle sidebar (list) | <kbd>Esc</kbd> |
-| Toggle document preview | <kbd>F9</kbd> |
+| Toggle document preview | <kbd>F3</kbd> |
 | Choose the columns to show | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>K</kbd> |
 
 Plugins can add their own shortcuts. They appear in the in-app list under

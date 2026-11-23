@@ -191,9 +191,24 @@ def test_every_core_entry_has_a_known_section():
         assert section in sct.SECTION_ORDER, f"{action} has section {section}"
 
 
-def test_core_action_names_are_unique():
-    names = [row[2] for row in sct.CORE]
+def test_core_action_names_are_unique_per_scope():
+    """An action may have one key everywhere and another on the list (the
+    sidebar: F9 and Escape), never two rows for the same scope."""
+    names = [(row[2], row[4]) for row in sct.CORE]
     assert len(names) == len(set(names))
+
+
+def _core_keys(action):
+    return {(accelerator, scope) for _s, _l, name, accelerator, scope in sct.CORE
+            if name == action}
+
+
+def test_the_sidebar_toggles_from_anywhere_with_f9_and_from_the_list_with_escape():
+    assert _core_keys('sidebar-toggle') == {('F9', sct.GLOBAL), ('Escape', sct.LIST)}
+
+
+def test_the_preview_toggles_with_f3():
+    assert _core_keys('preview-toggle') == {('F3', sct.GLOBAL)}
 
 
 def test_only_the_five_bare_keys_are_list_scoped():
