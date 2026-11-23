@@ -16,12 +16,17 @@ import os
 import sys
 from types import SimpleNamespace
 
+import gi
 import pytest
+
+# body() reads document_names_text from the actions service, which imports
+# GTK and Adw, so the versions are set first, as tests/test_actions.py does.
+gi.require_version('Gtk', '4.0')
+gi.require_version('Adw', '1')
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PLUGIN_DIR = os.path.join(ROOT, 'data', 'resources', 'plugins', 'MiAZSendMail')
 
-T3 = pytest.mark.xfail(strict=True, reason='spec 002 T-3: mailout/compose.py')
 T4 = pytest.mark.xfail(strict=True, reason='spec 002 T-4: the plugin files')
 
 
@@ -43,7 +48,6 @@ B = '20240401-ES-HOU-BANK-INV-Q2_invoice-ME.pdf'
 
 # AC-2.1
 
-@T3
 def test_command_attaches_every_document():
     from mailout import compose
     argv = compose.build_command(['/repo/a.pdf', '/repo/b.pdf'],
@@ -56,7 +60,6 @@ def test_command_attaches_every_document():
 
 # AC-2.2
 
-@T3
 def test_awkward_names_stay_one_argument():
     from mailout import compose
     path = "/repo/20240315-ES-HOU-BANK-INV-a, b 'c'-ME.pdf"
@@ -67,7 +70,6 @@ def test_awkward_names_stay_one_argument():
 
 # AC-2.3a
 
-@T3
 def test_no_recipient_adds_no_argument():
     from mailout import compose
     argv = compose.build_command(['/repo/a.pdf'], 'S', 'B')
@@ -78,7 +80,6 @@ def test_no_recipient_adds_no_argument():
 
 # AC-3.1
 
-@T3
 def test_candidates_list_every_address():
     from mailout import compose
     items = [doc(A, sentby='BANK', sentto='ACCOUNTANT'),
@@ -96,7 +97,6 @@ def test_candidates_list_every_address():
 
 # AC-3.2
 
-@T3
 def test_a_key_in_both_fields_is_listed_once():
     from mailout import compose
     items = [doc(A, sentby='ANA', sentto='ME'), doc(B, sentby='BANK', sentto='ANA')]
@@ -105,7 +105,6 @@ def test_a_key_in_both_fields_is_listed_once():
     assert [(c.key, c.roles) for c in found] == [('ANA', ('recipient', 'sender'))]
 
 
-@T3
 def test_keys_without_a_contact_or_an_address_give_no_candidate():
     from mailout import compose
     items = [doc(A, sentby='BANK', sentto='ME')]
@@ -115,7 +114,6 @@ def test_keys_without_a_contact_or_an_address_give_no_candidate():
 
 # AC-5.1
 
-@T3
 def test_subject_of_one_document():
     from mailout import compose
     assert compose.subject([doc(A, concept='Q1_invoice')]) == 'Q1 invoice'
@@ -123,7 +121,6 @@ def test_subject_of_one_document():
 
 # AC-5.2
 
-@T3
 def test_subject_of_several_documents():
     from mailout import compose
     assert compose.subject([doc(A), doc(B), doc('c.pdf')]) == '3 documents'
@@ -131,7 +128,6 @@ def test_subject_of_several_documents():
 
 # AC-5.3
 
-@T3
 def test_body_lists_the_names():
     from mailout import compose
     assert compose.body([doc(B), doc(A)]) == f'{B}\n{A}'
@@ -139,7 +135,6 @@ def test_body_lists_the_names():
 
 # The size check behind R-11.
 
-@T3
 def test_size_threshold_is_25_megabytes():
     from mailout import compose
     assert compose.LARGE == 25 * 1024 * 1024
@@ -150,7 +145,6 @@ def test_size_threshold_is_25_megabytes():
 
 # AC-8.2
 
-@T3
 def test_exit_status_reasons():
     from mailout import compose
     reasons = {status: compose.exit_reason(status, 'boom')
@@ -174,7 +168,6 @@ def _plugin_sources():
                 yield os.path.join(folder, name)
 
 
-@T4
 def test_no_network_and_no_secrets():
     sources = list(_plugin_sources())
     assert sources, 'the plugin has no Python file yet'
@@ -197,7 +190,6 @@ def test_no_network_and_no_secrets():
     assert offenders == []
 
 
-@T3
 def test_compose_imports_no_toolkit():
     from mailout import compose
     with open(compose.__file__, encoding='utf-8') as handle:
