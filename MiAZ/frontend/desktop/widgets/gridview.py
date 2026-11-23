@@ -57,7 +57,7 @@ class GridCell(Gtk.Box):
         self.frame.set_child(self.picture)
         # Shown until the page arrives. When there is none, the file type
         # badge takes its place and says which type it is.
-        self.icon = Gtk.Image.new_from_icon_name('io.github.t00m.MiAZ')
+        self.icon = Gtk.Image.new_from_icon_name('io.github.t00m.MiAZ-preview-symbolic')
         self.icon.set_pixel_size(48)
         self.badge = MiAZFileTypeBadge()
         self.badge.set_visible(False)

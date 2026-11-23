@@ -613,7 +613,12 @@ application icon and its logo. `backend/icons.py` holds the names and
 symbolic from one that cannot. `tests/test_icons.py` enforces all of it: it
 scans `MiAZ/frontend/` and `data/resources/plugins/` for icon names and fails
 on a name that is not symbolic, not installed, or a bundled plugin icon that
-is not single colour.
+is not single colour. The application icon is allowed only where it is brand
+artwork (the window icon, the welcome page, the first-run assistant), and each
+of those is listed in `COLOUR_ALLOWED` by file, function and icon name. An
+exemption by name alone would let any tab or button wear the colour icon,
+which is how the Documents tab once did. A listed call that no longer exists
+fails the test too, so the list cannot go stale.
 
 **File types.** `filetype_family(extension)` maps an extension to one of eight
 families (`pdf`, `image`, `text`, `document`, `spreadsheet`, `presentation`,

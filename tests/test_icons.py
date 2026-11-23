@@ -137,8 +137,20 @@ UI_SOURCES = [ROOT / 'MiAZ' / 'frontend', PLUGINS]
 ADWAITA = Path('/usr/share/icons/Adwaita')
 HICOLOR = ROOT / 'data' / 'resources' / 'icons' / 'hicolor'
 
-# Brand artwork stays in colour (spec 001, non-goals).
-COLOUR_ALLOWED = {'io.github.t00m.MiAZ', 'io.github.t00m.MiAZ-logo'}
+# Brand artwork stays in colour (spec 001, non-goals). Each exemption names
+# the file, the function and the icon (constitution, article IX): exempting the
+# name alone let the Documents tab wear the colour application icon.
+APP_ICON = 'io.github.t00m.MiAZ'
+COLOUR_ALLOWED = {
+    # The window icon the desktop shows in its task switcher.
+    ('MiAZ/frontend/desktop/app.py', 'MiAZApp._setup_ui', APP_ICON),
+    # The welcome page, named after the application.
+    ('MiAZ/frontend/desktop/widgets/mainwindow.py',
+     'MiAZMainWindow._setup_page_welcome', APP_ICON),
+    ('MiAZ/frontend/desktop/widgets/pages.py', 'MiAZWelcome.__init__', APP_ICON),
+    # The first-run assistant opens on the application logo.
+    ('MiAZ/frontend/desktop/widgets/assistant.py', 'MiAZRepoAssistant._build_page_welcome', APP_ICON),
+}
 # Icons libadwaita carries in its own resources, not in the Adwaita theme.
 LIBADWAITA_ICONS = {'adw-external-link-symbolic'}
 # Calls whose first argument is an icon name.
@@ -150,43 +162,63 @@ def _family_icon(family):
     return f'{PREFIX}filetype-{family}-symbolic'
 
 
+def _scopes(tree):
+    """Yield (node, qualname of the function or class around it)."""
+    def visit(node, scope):
+        for child in ast.iter_child_nodes(node):
+            if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                inner = f'{scope}.{child.name}' if scope else child.name
+                yield child, inner
+                yield from visit(child, inner)
+            else:
+                yield child, scope
+                yield from visit(child, scope)
+    yield from visit(tree, '')
+
+
 def _icon_names_in(tree):
-    """Yield (line, name) for every icon name written as a literal."""
-    for node in ast.walk(tree):
+    """Yield (line, scope, name) for every icon name written as a literal."""
+    for node, scope in _scopes(tree):
         if isinstance(node, ast.Call):
             func = node.func
             attr = getattr(func, 'attr', None) or getattr(func, 'id', '')
             first = node.args[0] if node.args else None
             is_text = isinstance(first, ast.Constant) and isinstance(first.value, str)
             if attr in ICON_CALLS and is_text:
-                yield first.lineno, first.value
+                yield first.lineno, scope, first.value
             elif (attr == 'new' and is_text
                     and getattr(func.value, 'attr', None) == 'ThemedIcon'):
-                yield first.lineno, first.value
+                yield first.lineno, scope, first.value
             for keyword in node.keywords:
                 value = keyword.value
                 if (keyword.arg == 'icon_name' and isinstance(value, ast.Constant)
                         and isinstance(value.value, str)):
-                    yield value.lineno, value.value
+                    yield value.lineno, scope, value.value
         elif (isinstance(node, ast.Assign) and isinstance(node.value, ast.Constant)
                 and isinstance(node.value.value, str)):
             for target in node.targets:
                 if isinstance(target, ast.Name) and target.id.endswith('_ICON'):
-                    yield node.lineno, node.value.value
+                    yield node.lineno, scope, node.value.value
+
+
+def _ui_icon_uses():
+    """Yield (file, line, scope, name) for every icon named in interface code."""
+    for base in UI_SOURCES:
+        for path in sorted(base.rglob('*.py')):
+            tree = ast.parse(path.read_text(encoding='utf-8'))
+            for line, scope, name in _icon_names_in(tree):
+                yield str(path.relative_to(ROOT)), line, scope, name
 
 
 def _ui_icon_names():
     """Yield (file:line, name) for every icon named in interface code."""
-    for base in UI_SOURCES:
-        for path in sorted(base.rglob('*.py')):
-            tree = ast.parse(path.read_text(encoding='utf-8'))
-            for line, name in _icon_names_in(tree):
-                yield f'{path.relative_to(ROOT)}:{line}', name
+    for path, line, _scope, name in _ui_icon_uses():
+        yield f'{path}:{line}', name
 
 
-def _non_symbolic(names):
-    return [f'{where}: {name}' for where, name in names
-            if not name.endswith('-symbolic') and name not in COLOUR_ALLOWED]
+def _non_symbolic(uses, allowed=COLOUR_ALLOWED):
+    return [f'{path}:{line}: {name}' for path, line, scope, name in uses
+            if not name.endswith('-symbolic') and (path, scope, name) not in allowed]
 
 
 class _Recorder(logging.Handler):
@@ -230,15 +262,39 @@ def test_icon_name_detector_finds_each_form():
         "Gio.ThemedIcon.new('a-four')\n"
         "REVIEW_ICON = 'a-five'\n"
     )
-    found = [name for _line, name in _icon_names_in(ast.parse(source))]
+    found = [name for _line, _scope, name in _icon_names_in(ast.parse(source))]
     assert sorted(found) == ['a-five', 'a-four', 'a-one', 'a-three', 'a-two']
 
 
+def test_icon_name_detector_reports_the_enclosing_function():
+    source = (
+        "class Page:\n"
+        "    def build(self):\n"
+        "        image.set_icon_name('a-one')\n"
+        "TOP_ICON = 'a-two'\n"
+    )
+    found = [(scope, name) for _line, scope, name in _icon_names_in(ast.parse(source))]
+    assert sorted(found) == [('', 'a-two'), ('Page.build', 'a-one')]
+
+
 def test_non_symbolic_detector_names_file_line_and_icon():
-    names = [('MiAZ/frontend/x.py:3', 'io.github.t00m.MiAZ-rename'),
-             ('MiAZ/frontend/x.py:4', 'list-add-symbolic'),
-             ('MiAZ/frontend/x.py:5', 'io.github.t00m.MiAZ')]
-    assert _non_symbolic(names) == ['MiAZ/frontend/x.py:3: io.github.t00m.MiAZ-rename']
+    uses = [('MiAZ/frontend/x.py', 3, 'A.f', 'io.github.t00m.MiAZ-rename'),
+            ('MiAZ/frontend/x.py', 4, 'A.f', 'list-add-symbolic')]
+    assert _non_symbolic(uses) == ['MiAZ/frontend/x.py:3: io.github.t00m.MiAZ-rename']
+
+
+def test_an_exemption_covers_only_the_call_it_names():
+    allowed = {('MiAZ/frontend/x.py', 'Welcome.build', APP_ICON)}
+    uses = [('MiAZ/frontend/x.py', 5, 'Welcome.build', APP_ICON),
+            ('MiAZ/frontend/x.py', 9, 'Tabs.build', APP_ICON),
+            ('MiAZ/frontend/y.py', 2, 'Welcome.build', APP_ICON)]
+    assert _non_symbolic(uses, allowed) == [f'MiAZ/frontend/x.py:9: {APP_ICON}',
+                                            f'MiAZ/frontend/y.py:2: {APP_ICON}']
+
+
+def test_every_colour_exemption_is_still_used():
+    used = {(path, scope, name) for path, _line, scope, name in _ui_icon_uses()}
+    assert sorted(COLOUR_ALLOWED - used) == []
 
 
 # AC-1.1
@@ -292,7 +348,7 @@ def test_bundled_plugin_icons_are_single_colour():
 # AC-11.1
 
 def test_ui_icons_are_symbolic():
-    assert _non_symbolic(_ui_icon_names()) == []
+    assert _non_symbolic(_ui_icon_uses()) == []
 
 
 # AC-12.1
