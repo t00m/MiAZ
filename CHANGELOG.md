@@ -10,6 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Send by email (MiAZSendMail, new plugin).** Select documents and press **Send by email** in the Actions bar, or choose **Documents > Export > Send by email…**: the desktop's default mail client opens a new message with them attached, the concept (or "3 documents") as subject and the file names as body. MiAZ sends nothing itself and stores no password; it runs `xdg-email` from `xdg-utils`, and says how to install it when it is missing. With MiAZContacts on, it first offers the email addresses of the senders and recipients of the selection, or Nobody. Above 25 MB it asks before going on. A missing file or a mail client that does not start is reported. Spanish included.
+
 - **Icon size and colour settings.** Preferences > User Interface has **List icons** (16, 24 or 32 px; the Type column, 16 by default), **Card icons** (32, 48 or 64 px; the file type icon shown instead of a preview in Grid, Timeline and Conversations, 48 by default) and **Colour file type icons** (off by default), which gives PDFs, images, text, documents, spreadsheets, presentations and archives a colour each, with a light and a dark shade of at least 3:1 contrast. Changes apply at once, without reopening a view. Spanish included.
 
 - **Choose how the Show and Actions bars label their buttons.** Settings > Preferences > User Interface has a **Show bar** and an **Actions bar** row, each offering *Icons and text*, *Icons only* or *Text only*. The defaults keep today's look: icons and text for the views, text for the actions. The action buttons now have icons for the two styles that use them. A narrow window still shows the views and Add as icons. Spanish included.
