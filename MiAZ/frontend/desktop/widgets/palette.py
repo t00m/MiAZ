@@ -37,6 +37,11 @@ FIELD_COLOURS = {
     'SentTo':  ('#ffe2c7', '#684627'),
 }
 
+# A sidebar control that narrows the view wears its field colour
+# (workspace._highlight_sidebar_filters). A filter that is not one of the
+# fields (the searches, a plugin's dropdown) shares one more hue.
+FILTER_COLOURS = dict(FIELD_COLOURS, Other=('#cdeff0', '#245a5c'))
+
 # File type icons, only while the user has turned colours on (iconstyle.py).
 # An icon is not text, so the bar is 3:1 against the view (WCAG 1.4.11);
 # each pair clears 4:1 against #ffffff and #1e1e1e.
@@ -139,6 +144,13 @@ def _rules(t):
         rules.append(f".miaz-pill-{key} {{ background-color: {pair[t]}; }}")
         rules.append(f".miaz-chip-{key} {{ background-color: {pair[t]}; }}")
         rules.append(f".miaz-header-{key} {{ background-color: {pair[t]}; }}")
+
+    # Active filters in the sidebar: the dropdown's button, the entry itself.
+    for key, pair in FILTER_COLOURS.items():
+        rules.append(f"dropdown.miaz-filter-{key} > button, entry.miaz-filter-{key} {{"
+                     f" background-color: {pair[t]}; color: {text}; }}")
+        rules.append(f"dropdown.miaz-filter-{key} > button:hover {{"
+                     " background-image: image(alpha(currentColor, 0.08)); }")
 
     # Filenames view.
     rules += [
@@ -245,6 +257,16 @@ def _sync_scheme(provider):
     else:
         rules = _rules(DARK if dark else LIGHT) + _NAMED
         provider.load_from_string('\n'.join(rules))
+
+
+def set_filter_highlight(widget, key=None) -> None:
+    """Give a filter control the colour of `key`, or none with None."""
+    for name in FILTER_COLOURS:
+        css = f'miaz-filter-{name}'
+        if name == key:
+            widget.add_css_class(css)
+        elif widget.has_css_class(css):
+            widget.remove_css_class(css)
 
 
 def install_css(display=None) -> None:

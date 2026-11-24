@@ -10,7 +10,7 @@ import tokenize
 import pytest
 
 from MiAZ.frontend.desktop.widgets.palette import (
-    FIELD_COLOURS, MISSING_COLOURS, REVIEW_COLOURS, TEXT, contrast_ratio,
+    FIELD_COLOURS, FILTER_COLOURS, MISSING_COLOURS, REVIEW_COLOURS, TEXT, contrast_ratio,
     stylesheet)
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -202,3 +202,19 @@ def test_filetype_colours_meet_3_to_1():
     css = stylesheet()
     for family in families:
         assert f'.miaz-filetype-colour .miaz-filetype-{family}' in css
+
+
+@pytest.mark.parametrize('theme', [0, 1])
+def test_a_highlighted_filter_keeps_its_text_readable(theme):
+    assert set(FIELD_COLOURS) < set(FILTER_COLOURS)
+    for key, pair in FILTER_COLOURS.items():
+        assert contrast_ratio(TEXT[theme], pair[theme]) >= 4.5, key
+
+
+def test_every_filter_colour_has_a_rule_in_both_themes():
+    from MiAZ.frontend.desktop.widgets.palette import _rules
+    for theme in (0, 1):
+        css = '\n'.join(_rules(theme))
+        for key, pair in FILTER_COLOURS.items():
+            assert f'dropdown.miaz-filter-{key} > button' in css, key
+            assert pair[theme] in css, key

@@ -50,8 +50,9 @@ MiAZ could not read a date from it and did not guess. The list shows it as
 ## Where did my documents go? {#hidden}
 
 Probably a filter. The page in place of the list names the filters that hide
-everything and offers **Clear Filters**. You can also look at the tags in the
-**Filtered by** row above the list, or press
+everything and offers **Clear Filters**. You can also look for the coloured controls in the
+sidebar (or the tags in the **Filtered by** row, when the sidebar is hidden),
+or press
 <kbd>F8</kbd> to clear all filters. The date filter starts on recent periods;
 pick **All documents** to see everything.
 [Search and filter documents](howto-search-filter.md)

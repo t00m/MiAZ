@@ -44,9 +44,21 @@ plugins add their own filters after a separator, for example
 
 ## See and remove active filters {#tags}
 
-Each active filter shows as a tag in the **Filtered by** row above the documents, plugin filters such as
-a project or a periodicity included. Click a tag to remove that filter. To remove them all, press **Clear all filters** in the header bar,
-or <kbd>F8</kbd>.
+While the sidebar is open, every control that narrows the list is painted in
+the colour of its field: the date in blue, a group in yellow, and so on, the
+same colours the field pills use. The two searches and plugin filters, such as
+a project or a periodicity, share one teal colour. A control back on **Any**
+(or the date on **All documents**, or an empty search) loses its colour.
+
+While the sidebar is hidden, the same filters show as tags in a **Filtered
+by** row above the documents. Click a tag to remove that filter.
+
+A list of documents opened from somewhere else, such as **Show** in
+Repository health, has no sidebar control. Its tag, **Showing: …**, sits in
+the **Show** bar next to the views; click it to see every document again.
+
+To remove every filter, press **Clear all filters** in the header bar, or
+<kbd>F8</kbd>.
 
 The bottom of the sidebar says how many documents are shown out of the
 repository total, such as **1,291 of 1,322 documents**, and how many are

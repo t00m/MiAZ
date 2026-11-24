@@ -595,7 +595,8 @@ class MiAZMainWindow(Gtk.Box):
         # it is checked against where it is going rather than where it is.
         if start is not None and btn_review is not None and btn_review.get_parent() is not start:
             headerbar.remove(btn_review)
-            start.append(btn_review)
+            # Right after the views, ahead of the workspace's own list tag.
+            start.insert_child_after(btn_review, self.app.get_widget('workspace-view-buttons'))
         # The Clear button arrived with the workspace; style the bar as a whole.
         self.apply_actions_bar_style()
 

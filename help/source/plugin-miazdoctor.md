@@ -41,11 +41,11 @@ Findings are grouped by how much they matter:
 ## Act on a finding {#act}
 
 - **Show** narrows the document list to the documents of that finding, and
-  leaves the report open. A tag above the list marks it; remove the tag to see
+  leaves the report open. A tag in the **Show** bar marks it; remove the tag to see
   everything again.
 - Click a value in **Values described by nothing but themselves** or **Values
   used by documents and missing from the vocabulary** to show the documents
-  that use it. A tag above the list names the value.
+  that use it. A tag in the **Show** bar names the value.
 - For a value without a description, type one and press **Save**.
 - For a value nobody uses, **Remove** takes it out of the vocabulary.
 

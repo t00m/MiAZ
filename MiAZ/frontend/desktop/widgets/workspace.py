@@ -890,6 +890,15 @@ class MiAZWorkspace(Gtk.Box):
         self._bar_captions = []
         start.append(self._bar_caption(_('Show')))
         start.append(linked)
+        # An explicit list of documents (Repository health's Show, for one)
+        # has no control in the sidebar, so its tag lives here, next to the
+        # views: it says what is on screen, which is what this bar is for.
+        shown = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+        shown.set_valign(Gtk.Align.CENTER)
+        shown.set_visible(False)
+        start.append(shown)
+        self._shown_list_box = shown
+        self.app.add_widget('workspace-shown-list', shown)
         bar.set_start_widget(start)
         self.app.add_widget('workspace-view-buttons', linked)
         self.app.add_widget('workspace-toolbar-start', start)
@@ -1514,10 +1523,17 @@ class MiAZWorkspace(Gtk.Box):
                 break
             flowbox.remove(child)
 
+        shown_box = getattr(self, '_shown_list_box', None)
+        if shown_box is not None:
+            while (child := shown_box.get_first_child()) is not None:
+                shown_box.remove(child)
+            shown_box.set_visible(False)
+
         dropdowns = self.app.get_widget('ws-dropdowns') or {}
         count = 0
         # An explicit list of documents is a filter like any other, so it is
-        # shown like one and taken off the same way.
+        # shown like one and taken off the same way. It has no sidebar control
+        # to highlight, so its tag stays visible in the Show bar.
         if self._only_ids is not None:
             label = self._only_label or _('{count} documents').format(
                 count=len(self._only_ids))
@@ -1527,8 +1543,12 @@ class MiAZWorkspace(Gtk.Box):
                 style='Concept')
             chip.set_tooltip_text(_('Show every document again'))
             chip.connect('closed', lambda *_a: self.clear_documents())
-            flowbox.append(chip)
-            count += 1
+            if shown_box is not None:
+                shown_box.append(chip)
+                shown_box.set_visible(True)
+            else:
+                flowbox.append(chip)
+                count += 1
         for item_type in [Date, Country, Group, SentBy, Purpose, SentTo]:
             i_type = item_type.__gtype_name__
             dropdown = dropdowns.get(i_type)
@@ -1541,6 +1561,18 @@ class MiAZWorkspace(Gtk.Box):
                 continue
             field_title = _(item_type.__title__)
             flowbox.append(self._create_filter_tag(i_type, field_title, item.title))
+            count += 1
+        # The searches narrow the list too. With the sidebar hidden, a tag is
+        # the only sign that text is still in one of them.
+        for name, title, style in (('searchentry', _('Search'), None),
+                                   ('searchentry-concept', _('Concept'), 'Concept')):
+            entry = self.app.get_widget(name)
+            text = entry.get_text().strip() if entry is not None else ''
+            if not text:
+                continue
+            chip = self._create_filter_tag(style, title, text)
+            chip.connect('closed', lambda *_a, e=entry: e.set_text(''))
+            flowbox.append(chip)
             count += 1
         # A plugin's filter hides documents as surely as a built-in one, so it
         # gets a chip too; a forgotten project filter used to hide them silently.
@@ -1558,7 +1590,43 @@ class MiAZWorkspace(Gtk.Box):
             chip.connect('closed', lambda *_a, d=dropdown: d.set_selected(0))
             flowbox.append(chip)
             count += 1
-        self._filter_tags_revealer.set_reveal_child(count > 0)
+        self._highlight_sidebar_filters()
+        # The sidebar says the same thing when it is on screen, with each
+        # active control in its field colour, so the banner only takes room
+        # from the documents when the sidebar is hidden.
+        self._filter_tags_revealer.set_reveal_child(
+            count > 0 and not self._sidebar_shown())
+
+    def _sidebar_shown(self):
+        split_view = self.app.get_widget('main-split-view')
+        if split_view is None:
+            return False
+        if not getattr(self, '_sid_sidebar_shown', None):
+            # The split view is built after the workspace, so the handler is
+            # connected on the first rebuild that finds it.
+            self._sid_sidebar_shown = split_view.connect(
+                'notify::show-sidebar', self._update_filter_tags)
+        return split_view.get_show_sidebar()
+
+    def _highlight_sidebar_filters(self):
+        """Paint every sidebar control that narrows the view in its field
+        colour, and only those, so the active filters read at a glance."""
+        dropdowns = self.app.get_widget('ws-dropdowns') or {}
+        for key, dropdown in dropdowns.items():
+            if key == Date.__gtype_name__:
+                item = dropdown.get_selected_item()
+                active = item is not None and getattr(item, 'preset', None) != DATE_PRESET_ALL
+            else:
+                active = dropdown.get_selected() not in (0, Gtk.INVALID_LIST_POSITION)
+            palette.set_filter_highlight(dropdown, key if active else None)
+        for dropdown in list(self.app.get_widget('plugin-dropdowns') or []):
+            active = dropdown.get_selected() not in (0, Gtk.INVALID_LIST_POSITION)
+            palette.set_filter_highlight(dropdown, 'Other' if active else None)
+        for name in ('searchentry', 'searchentry-concept'):
+            entry = self.app.get_widget(name)
+            if entry is not None:
+                active = bool(entry.get_text().strip())
+                palette.set_filter_highlight(entry, 'Other' if active else None)
 
     def set_default_columnview_attrs(self):
         # Setup columnview

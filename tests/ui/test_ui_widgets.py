@@ -13,9 +13,14 @@ from MiAZ.frontend.desktop.widgets.timelineview import TimelineCard
 
 
 def _tags(driver):
-    """Every filter tag currently in the banner, in order."""
-    flowbox = driver.widget('workspace-filter-tags')
+    """Every filter tag: the one for a list of documents, in the Show bar,
+    then the banner's, in order."""
     tags = []
+    child = driver.widget('workspace-shown-list').get_first_child()
+    while child is not None:
+        tags.append(child)
+        child = child.get_next_sibling()
+    flowbox = driver.widget('workspace-filter-tags')
     child = flowbox.get_first_child()
     while child is not None:
         tags.append(child.get_child())
@@ -1875,3 +1880,76 @@ def test_filetype_colour_switch_applies_live(clean_view):
     finally:
         column.set_visible(visible)
         settings.restore()
+
+
+def test_an_active_filter_wears_its_field_colour_in_the_sidebar(clean_view):
+    dropdown = clean_view.dropdown('Group')
+    assert not dropdown.has_css_class('miaz-filter-Group')
+    clean_view.select_dropdown_value('Group', 'FIN')
+    clean_view.wait_until(lambda: dropdown.has_css_class('miaz-filter-Group'),
+                          message='the Group dropdown is highlighted')
+    dropdown.set_selected(0)
+    clean_view.wait_until(lambda: not dropdown.has_css_class('miaz-filter-Group'),
+                          message='the highlight goes with the filter')
+
+
+def test_a_search_is_highlighted_while_it_holds_text(clean_view):
+    entry = clean_view.widget('searchentry-concept')
+    entry.set_text('invoice')
+    clean_view.wait_until(lambda: entry.has_css_class('miaz-filter-Other'),
+                          message='the concept search is highlighted')
+    entry.set_text('')
+    clean_view.wait_until(lambda: not entry.has_css_class('miaz-filter-Other'),
+                          message='an empty search is not a filter')
+
+
+def test_the_banner_shows_only_while_the_sidebar_is_hidden(clean_view):
+    split_view = clean_view.widget('main-split-view')
+    revealer = clean_view.widget('workspace-filter-tags-revealer')
+    was_shown = split_view.get_show_sidebar()
+    clean_view.select_dropdown_value('Group', 'FIN')
+    try:
+        split_view.set_show_sidebar(True)
+        clean_view.wait_until(lambda: not revealer.get_reveal_child(),
+                              message='the sidebar says it, the banner steps aside')
+        split_view.set_show_sidebar(False)
+        clean_view.wait_until(lambda: revealer.get_reveal_child(),
+                              message='with the sidebar hidden the banner says it')
+        assert _tag(clean_view, 'Group') is not None
+    finally:
+        split_view.set_show_sidebar(was_shown)
+        clean_view.dropdown('Group').set_selected(0)
+
+
+def test_a_list_of_documents_is_tagged_in_the_show_bar(clean_view):
+    """A list has no sidebar control, so its tag stays on screen even with
+    the sidebar open."""
+    split_view = clean_view.widget('main-split-view')
+    was_shown = split_view.get_show_sidebar()
+    workspace = clean_view.workspace
+    box = clean_view.widget('workspace-shown-list')
+    try:
+        split_view.set_show_sidebar(True)
+        workspace.show_documents([clean_view.displayed()[0]], label='A list')
+        clean_view.wait_until(lambda: box.get_visible() and box.get_first_child(),
+                              message='the list tag appears in the Show bar')
+        box.get_first_child().emit('clicked')
+        clean_view.wait_until(lambda: not box.get_visible(),
+                              message='removing the tag drops the list')
+        assert workspace.get_shown_documents() is None
+    finally:
+        workspace.clear_documents()
+        split_view.set_show_sidebar(was_shown)
+
+
+def test_a_search_gets_a_tag_that_empties_it(clean_view):
+    entry = clean_view.widget('searchentry-concept')
+    entry.set_text('invoice')
+    try:
+        clean_view.wait_until(lambda: _tag(clean_view, 'Concept') is not None,
+                              message='the concept search gets a tag')
+        _tag(clean_view, 'Concept').emit('clicked')
+        clean_view.wait_until(lambda: entry.get_text() == '',
+                              message='removing the tag empties the search')
+    finally:
+        entry.set_text('')
