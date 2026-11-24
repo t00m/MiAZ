@@ -2193,8 +2193,12 @@ class MiAZWorkspace(Gtk.Box):
         """
         self._query = self._read_query()
 
-    def _read_query(self):
-        """Build the query the filter widgets currently describe."""
+    def _read_query(self, include_list=True):
+        """Build the query the filter widgets currently describe.
+
+        include_list=False leaves out the explicit list of show_documents(),
+        and with it the checks that list lifts.
+        """
         dropdowns = self.app.get_widget('ws-dropdowns')
         entry = self.app.get_widget('searchentry')
         entry_concept = self.app.get_widget('searchentry-concept')
@@ -2209,7 +2213,7 @@ class MiAZWorkspace(Gtk.Box):
             sentto=self._selected_id(dropdowns, SentTo.__gtype_name__),
             only_pending=self._review)
         self._read_date_range(dropdowns, query)
-        if self._only_ids is not None:
+        if include_list and self._only_ids is not None:
             query.only_ids = self._only_ids
             query.ignore_date = True
             query.ignore_active = True
@@ -2444,16 +2448,20 @@ class MiAZWorkspace(Gtk.Box):
     def _do_filter_view_main(self, item, filter_list_model):
         return self._query.matches(item)
 
-    def matches_ignoring_date(self, item):
+    def matches_ignoring_date(self, item, ignore_list=False):
         """What the filters say about item, with the date range left out.
 
         For a view that chooses its own period, such as Calendar: there the
         sidebar date would only blank out the months the user moves to. Every
-        other condition applies, plugin filters included.
+        other condition applies, plugin filters included. ignore_list also
+        leaves out the explicit list of show_documents(), for a caller that
+        set that list itself.
         """
-        if self._query_undated_source is not self._query:
-            self._query_undated = dataclasses.replace(self._query, ignore_date=True)
-            self._query_undated_source = self._query
+        cached = self._query_undated_source
+        if cached is None or cached[0] is not self._query or cached[1] != ignore_list:
+            base = self._read_query(include_list=False) if ignore_list else self._query
+            self._query_undated = dataclasses.replace(base, ignore_date=True)
+            self._query_undated_source = (self._query, ignore_list)
         if not self._query_undated.matches(item):
             return False
         for name, filter_func in self._workspace_filters.items():

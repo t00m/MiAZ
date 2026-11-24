@@ -66,12 +66,20 @@ class MiAZCalendarView(Gtk.Box):
 
         self._filter = None
         self._filter_dirty = False
+        self._workspace = None
+        # The list a day click put on the workspace, and whether the calendar
+        # leaves it out: that list is for Details, and kept here it would
+        # empty every other day of the calendar.
+        self._day_list = None
+        self._ignore_list = False
         if model is None:
             # Its own filter over every document, so the date range can be
             # left out; it refilters whenever the workspace does.
             workspace = workspace or self.app.get_widget('workspace')
+            self._workspace = workspace
             self._filter = Gtk.CustomFilter.new(
-                lambda item: workspace.matches_ignoring_date(item))
+                lambda item: workspace.matches_ignoring_date(
+                    item, ignore_list=self._ignore_list))
             model = Gtk.FilterListModel(model=workspace.view.store,
                                         filter=self._filter)
             workspace.connect('workspace-view-filtered', self._on_filters_changed)
@@ -228,6 +236,8 @@ class MiAZCalendarView(Gtk.Box):
     def _refilter(self):
         if self._filter is not None and self._filter_dirty:
             self._filter_dirty = False
+            shown = self._workspace.get_shown_documents()
+            self._ignore_list = shown is not None and shown is self._day_list
             self._filter.changed(Gtk.FilterChange.DIFFERENT)
         self._stale = True
 
@@ -421,6 +431,9 @@ class MiAZCalendarView(Gtk.Box):
             return
         when = date(int(key[:4]), int(key[4:6]), int(key[6:])).strftime('%x')
         workspace.show_documents(ids, label=_('Day {day}').format(day=when))
+        # The object, not its contents: a list set later from elsewhere is a
+        # new object even when it holds the same documents.
+        self._day_list = workspace.get_shown_documents()
 
     def _on_month_title_clicked(self, _button, month):
         self._month = month

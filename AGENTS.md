@@ -316,7 +316,7 @@ The Details table sits in an `Adw.BreakpointBin` (`workspace-column-fit`), so it
 
 ### Calendar view
 
-`MiAZCalendarView` (`widgets/calendarview.py`, widget `workspace-calendar`) does not use `workspace.view.filter_model`: it keeps its own `Gtk.FilterListModel` over `workspace.view.store`, filtered by `workspace.matches_ignoring_date(item)`, which is the current query with `ignore_date=True` plus every `register_filter_view` filter. It refilters on `workspace-view-filtered`, and only while shown. The counting and month layout are in `backend/daycount.py`.
+`MiAZCalendarView` (`widgets/calendarview.py`, widget `workspace-calendar`) does not use `workspace.view.filter_model`: it keeps its own `Gtk.FilterListModel` over `workspace.view.store`, filtered by `workspace.matches_ignoring_date(item)`, which is the current query with `ignore_date=True` plus every `register_filter_view` filter. With `ignore_list=True` it also drops the `show_documents` list (`_read_query(include_list=False)`); the calendar asks for that only when the list on the workspace is the very object its own day click set, so a list from elsewhere, such as Repository health's Show, still applies. It refilters on `workspace-view-filtered`, and only while shown. The counting and month layout are in `backend/daycount.py`.
 
 ### Workspace layout
 
