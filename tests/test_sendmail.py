@@ -119,6 +119,44 @@ def test_keys_without_a_contact_or_an_address_give_no_candidate():
     assert compose.candidates(items, {}) == []
 
 
+# Spec 003: the people of a key. A contact may be a list of (name, addresses),
+# the organisation first, then each person as "Person, Organisation".
+
+T8 = pytest.mark.xfail(strict=True, reason='spec 003 T-8: people in Send to')
+
+ENPAL_PEOPLE = [('Enpal', ['info@enpal.example']),
+                ('Arwa Mohamed, Enpal', ['arwa@enpal.example']),
+                ('Bob Smith, Enpal', ['bob@enpal.example'])]
+
+
+# spec 003 AC-13.1
+
+@T8
+def test_candidates_list_each_person():
+    from mailout import compose
+    found = compose.candidates([doc(A, sentby='ENPAL', sentto='ME')],
+                               {'ENPAL': ENPAL_PEOPLE})
+    assert [(c.key, c.name, c.address, c.roles) for c in found] == [
+        ('ENPAL', 'Enpal', 'info@enpal.example', ('sender',)),
+        ('ENPAL', 'Arwa Mohamed, Enpal', 'arwa@enpal.example', ('sender',)),
+        ('ENPAL', 'Bob Smith, Enpal', 'bob@enpal.example', ('sender',)),
+    ]
+
+
+# spec 003 AC-14.1
+
+@T8
+def test_people_keep_the_recipient_first_order():
+    from mailout import compose
+    contacts = {'ENPAL': ENPAL_PEOPLE,
+                'ZETA': [('Zeta Power', []),
+                         ('Zoe Ward, Zeta Power', ['zoe@zeta.example'])]}
+    found = compose.candidates([doc(A, sentby='ENPAL', sentto='ZETA')], contacts)
+    assert [c.name for c in found] == ['Zoe Ward, Zeta Power', 'Enpal',
+                                       'Arwa Mohamed, Enpal', 'Bob Smith, Enpal']
+    assert found[0].roles == ('recipient',)
+
+
 # AC-5.1
 
 def test_subject_of_one_document():
