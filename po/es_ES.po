@@ -8097,6 +8097,10 @@ msgid "Its {count} person is deleted too."
 msgid_plural "Its {count} people are deleted too."
 msgstr[0] "También se elimina su persona."
 msgstr[1] "También se eliminan sus {count} personas."
+#: data/resources/plugins/MiAZSendMail/sendmail.py:200
+#, python-brace-format
+msgid "{person}, {organisation}"
+msgstr "{person}, {organisation}"
 
 #~ msgid ""
 #~ "Show or hide the sidebar.\n"

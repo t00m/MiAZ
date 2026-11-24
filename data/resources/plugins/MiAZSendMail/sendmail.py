@@ -175,8 +175,10 @@ class SendMail(MiAZExtension):
         self._ask_recipient(items, paths, found)
 
     def _read_contacts(self):
-        """key -> (name, [addresses]), or nothing when MiAZContacts is not loaded.
+        """key -> [(name, [addresses]), ...], or nothing when MiAZContacts is not loaded.
 
+        The organisation card first, then each of its people, named
+        "Person, Organisation" so a Send to row says who and where.
         Loaded is what counts: its contacts package is importable only then.
         """
         if self.app.get_widget(f'plugin-{CONTACTS}') is None:
@@ -189,8 +191,17 @@ class SendMail(MiAZExtension):
         except Exception as error:
             self.log.debug(f'The contacts could not be read: {error}')
             return {}
-        return {key: (card.display_name(), [entry.value for entry in card.emails])
-                for key, card in cards.items()}
+        found = {}
+        for key, card in cards.items():
+            organisation = card.display_name()
+            entries = [(organisation, [entry.value for entry in card.emails])]
+            for person in getattr(card, 'people', []):
+                name = person.person_name() or organisation
+                label = _('{person}, {organisation}').format(
+                    person=name, organisation=organisation)
+                entries.append((label, [entry.value for entry in person.emails]))
+            found[key] = entries
+        return found
 
     def _ask_recipient(self, items, paths, found):
         """Send to: one row per address, each ticked on its own.

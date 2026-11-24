@@ -30,7 +30,10 @@ sending.
 
 The list of addresses comes from the [Contacts](plugin-miazcontacts.md) plugin.
 It shows every email address of the senders and recipients of the selected
-documents, recipients first, and none is ticked to begin with. When the
+documents, recipients first, and none is ticked to begin with. A sender's own
+addresses come first, then those of each of its
+[people](plugin-miazcontacts.md#people), shown as "Arwa Mohamed, Enpal", so you
+can tick several people of one company. When the
 Contacts plugin is off, or none of them
 has an address, MiAZ skips the question and the message opens with no
 recipient.

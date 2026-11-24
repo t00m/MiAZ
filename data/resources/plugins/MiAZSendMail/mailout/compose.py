@@ -57,9 +57,11 @@ def build_command(paths, subject, body, recipients=()):
 def candidates(items, contacts):
     """Every address of every SentBy and SentTo key that has a contact.
 
-    contacts maps a key to (name, [addresses]). A key found in both fields is
-    listed once, with both roles. Recipients come first, then by name; the
-    addresses of one contact keep the order the card gives them.
+    contacts maps a key to (name, [addresses]), or to a list of them: the
+    organisation first, then each of its people. A key found in both fields
+    is listed once, with both roles. Recipients come first, then by the name
+    of the key's first entry; within a key the entries and their addresses
+    keep their order.
     """
     roles = {}
     for item in items:
@@ -70,17 +72,21 @@ def candidates(items, contacts):
             if role not in found:
                 found.append(role)
 
+    def entries(key):
+        value = contacts[key]
+        return value if isinstance(value, list) else [value]
+
     def order(key):
-        name = contacts[key][0]
+        name = entries(key)[0][0]
         return (RECIPIENT not in roles[key], name.casefold(), key)
 
     result = []
     for key in sorted(roles, key=order):
-        name, addresses = contacts[key]
         held = tuple(role for role in (RECIPIENT, SENDER) if role in roles[key])
-        for address in addresses:
-            if address:
-                result.append(Candidate(key, name, address, held))
+        for name, addresses in entries(key):
+            for address in addresses:
+                if address:
+                    result.append(Candidate(key, name, address, held))
     return result
 
 

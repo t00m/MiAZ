@@ -376,10 +376,8 @@ def test_toast_after_opening(clean_view, sendmail, stub, spies):
 
 # Spec 003 AC-13.2
 
-T8 = pytest.mark.xfail(strict=True, reason='spec 003 T-8: people in Send to')
 
 
-@T8
 def test_two_people_of_one_sender(clean_view, sendmail, contacts_with_people, stub, spies):
     clean_view.select_documents(ELECTRICITY)
     _send(clean_view, sendmail)
