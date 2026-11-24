@@ -124,11 +124,17 @@ def _contacts(clean_view, sandbox, cards):
     folder = plugin_data_dir(sandbox['Alpha'], 'MiAZContacts')
     os.makedirs(folder, exist_ok=True)
     written = []
-    for key, name, emails in cards:
+    for card in cards:
+        key, name, emails = card[:3]
+        # A fourth item lists the people of the key, (name, emails) each, as
+        # further cards in the same file (spec 003).
+        people = card[3] if len(card) > 3 else []
         path = os.path.join(folder, f'{key}.vcf')
-        lines = ['BEGIN:VCARD', 'VERSION:4.0', f'FN:{name}']
-        lines += [f'EMAIL:{email}' for email in emails]
-        lines.append('END:VCARD')
+        lines = []
+        for one_name, one_emails in [(name, emails)] + list(people):
+            lines += ['BEGIN:VCARD', 'VERSION:4.0', f'FN:{one_name}']
+            lines += [f'EMAIL:{email}' for email in one_emails]
+            lines += [f'X-MIAZ-KEY:{key}', 'END:VCARD']
         with open(path, 'w', encoding='utf-8') as handle:
             handle.write('\r\n'.join(lines) + '\r\n')
         written.append(path)
@@ -152,6 +158,14 @@ def contacts(clean_view, sandbox):
 def contacts_without_addresses(clean_view, sandbox):
     """JOHNDOE has a contact but no address; BANKX has no contact at all."""
     yield from _contacts(clean_view, sandbox, [('JOHNDOE', 'John Doe', [])])
+
+
+@pytest.fixture
+def contacts_with_people(clean_view, sandbox):
+    """ACME with its own address and two people, each with one."""
+    yield from _contacts(clean_view, sandbox, [
+        ('ACME', 'Acme Power', ['bills@acme.example'],
+         [('Ann Lee', ['ann@acme.example']), ('Ben Ode', ['ben@acme.example'])])])
 
 
 def _path(sandbox, name):
@@ -358,3 +372,22 @@ def test_toast_after_opening(clean_view, sendmail, stub, spies):
                           message='the toast')
     assert 'Opened a new message with 3 documents' in json.dumps(spies['toast'].calls)
     assert spies['error'].calls == []
+
+
+# Spec 003 AC-13.2
+
+T8 = pytest.mark.xfail(strict=True, reason='spec 003 T-8: people in Send to')
+
+
+@T8
+def test_two_people_of_one_sender(clean_view, sendmail, contacts_with_people, stub, spies):
+    clean_view.select_documents(ELECTRICITY)
+    _send(clean_view, sendmail)
+    dialog = clean_view.widget('plugin-sendmail-sendto')
+    assert dialog is not None, 'Send to was not asked'
+    # The organisation's address first, then Ann Lee, then Ben Ode.
+    clean_view.widget('plugin-sendmail-sendto-1').set_active(True)
+    clean_view.widget('plugin-sendmail-sendto-2').set_active(True)
+    dialog.emit('response', 'apply')
+    _wait_for_call(clean_view, stub)
+    assert stub.args()[-2:] == ['ann@acme.example', 'ben@acme.example']
