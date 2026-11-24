@@ -158,7 +158,7 @@ class MiAZImportFromZipPlugin(MiAZExtension):
             self.plugin.set_started(started=True)
 
     def select_zip_file(self, *args):
-        parent = self.app.get_widget('window')
+        parent = self.app.get_dialog_parent()
         factory = self.app.get_service('factory')
         initial_folder = Gio.File.new_for_path(factory.last_directory())
         dialog = Gtk.FileDialog.new()
@@ -212,7 +212,7 @@ class MiAZImportFromZipPlugin(MiAZExtension):
             body=body)
         dialog.connect('response', self._on_confirm_response, zip_path)
         self.plugin.register_widget('importfromzip-confirm', dialog)
-        dialog.present(self.app.get_widget('window'))
+        dialog.present(self.app.get_dialog_parent())
 
     def _on_confirm_response(self, _dialog, response, zip_path):
         if response != 'apply':

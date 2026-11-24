@@ -542,7 +542,8 @@ class MiAZRenameDialog(Gtk.Box):
         if not items:
             self.srvdlg.show_info(
                 title=_('No suggestions'),
-                body=_('No other documents share this concept yet.'))
+                body=_('No other documents share this concept yet.'),
+                parent=self.get_root())
             return
         view = MiAZColumnViewSuggestion(self.app)
         self.app.add_widget('rename-view-suggestions', view)

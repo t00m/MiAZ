@@ -194,7 +194,7 @@ class Export2Dir(MiAZExtension):
         self._on_layout_changed()
 
         # Dialog
-        parent = self.app.get_widget('window')
+        parent = self.app.get_dialog_parent()
         title = _('Export to directory')
         dialog = self.srvdlg.show_action(title=title, callback=self._on_dialog_response, widget=listbox, width=800)
         dialog.set_response_label('apply', _('Export'))
@@ -333,7 +333,7 @@ class Export2Dir(MiAZExtension):
             title=_('Export to directory'),
             message=ngettext('Exporting {total} document…', 'Exporting {total} documents…',
                              len(documents)).format(total=len(documents)),
-            parent=self.app.get_widget('window'),
+            parent=self.app.get_dialog_parent(),
             on_close=lambda ok, result: self._on_export_closed(ok, target_dir),
             cancellable=True)
 

@@ -781,7 +781,7 @@ class MiAZProjectMgt(MiAZExtension):
     def _set_property(self, *args):
         selected_items = self.workspace.get_selected_items()
         if not selected_items:
-            parent = self.app.get_widget('window')
+            parent = self.app.get_dialog_parent()
             title = _('Project management')
             body1 = _('Action ignored')
             body2 = _('You must select at least one document')
@@ -875,7 +875,7 @@ class MiAZProjectMgt(MiAZExtension):
         dialog.connect('response', self._on_unset_property_response,
                        selected_documents)
         self.plugin.register_widget('projects-unassign-dialog', dialog)
-        dialog.present(self.app.get_widget('window'))
+        dialog.present(self.app.get_dialog_parent())
 
     def _on_unset_property_response(self, _dialog, response, selected_documents):
         if response != 'apply':
@@ -928,7 +928,7 @@ class MiAZProjectMgt(MiAZExtension):
         box.add_css_class('toolbar')
         box.append(dropdown)
         box.append(frame)
-        window = self.app.get_widget('window')
+        window = self.app.get_dialog_parent()
         dialog = self.srvdlg.show_noop(title=_('Documents per project'), widget=box, width=800, height=600)
         dialog.present(window)
 

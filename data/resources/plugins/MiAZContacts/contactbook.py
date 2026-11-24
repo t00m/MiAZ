@@ -100,7 +100,7 @@ class Contacts(MiAZExtension):
 
     def open_manager(self, *args):
         """Open the list of every contact in this repository."""
-        self.make_manager().present(self.app.get_widget('window'))
+        self.make_manager().present(self.app.get_dialog_parent())
 
     def refresh_view(self):
         """Redraw the cards after the contacts changed."""
@@ -115,7 +115,7 @@ class Contacts(MiAZExtension):
 
     def open_editor(self, key, description=''):
         """Edit one contact, and redraw the cards once it is saved."""
-        window = self.app.get_widget('window')
+        window = self.app.get_dialog_parent()
         editor = self.make_editor()
         editor.present(window, key, description, on_saved=self._on_saved)
 

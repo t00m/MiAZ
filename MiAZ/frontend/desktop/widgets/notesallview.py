@@ -355,7 +355,7 @@ class NotesAllView(Gtk.Box):
         dialog = Gtk.FileDialog.new()
         dialog.set_title(_('Backup notes'))
         dialog.set_initial_name(self.backup.default_backup_name())
-        dialog.save(self.app.get_widget('window'), None,
+        dialog.save(self.app.get_dialog_parent(), None,
                     self._on_backup_chosen)
 
     def _on_backup_chosen(self, dialog, result):
@@ -377,7 +377,7 @@ class NotesAllView(Gtk.Box):
         zip_filter.set_name(_('Zip archives'))
         zip_filter.add_pattern('*.zip')
         dialog.set_default_filter(zip_filter)
-        dialog.open(self.app.get_widget('window'), None,
+        dialog.open(self.app.get_dialog_parent(), None,
                     self._on_restore_chosen)
 
     def _on_restore_chosen(self, dialog, result):
@@ -410,7 +410,7 @@ class NotesAllView(Gtk.Box):
             self._run_restore(zip_path, merge=response == 'merge')
 
         dialog.connect('response', _on_response)
-        dialog.present(self.app.get_widget('window'))
+        dialog.present(self.app.get_dialog_parent())
 
     def _run_backup(self, path):
         """Zip the notes behind the shared progress dialog.
@@ -440,7 +440,7 @@ class NotesAllView(Gtk.Box):
 
     def _run(self, work, title, on_close=None):
         progress = self.app.get_service('progress')
-        parent = self.app.get_widget('window')
+        parent = self.app.get_dialog_parent()
         if not progress.run(work, title=title, parent=parent, on_close=on_close):
             self._show_toast(_('Another operation is already running'))
 

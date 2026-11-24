@@ -178,7 +178,7 @@ class MiAZWorkflow(GObject.GObject):
             if detail:
                 body += '\n\n' + GLib.markup_escape_text(str(detail))
 
-        parent = self.app.get_widget('window')
+        parent = self.app.get_dialog_parent()
         self.srvdlg.show_error(title=title, body=body, parent=parent, width=480)
         return False
 

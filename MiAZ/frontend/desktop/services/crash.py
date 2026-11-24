@@ -172,7 +172,7 @@ class MiAZCrashHandler(GObject.GObject):
             self.log.error(f"Could not copy report: {error}")
 
     def _on_save(self, button, report):
-        window = self.app.get_widget('window')
+        window = button.get_root() or self.app.get_widget('window')
         dialog = Gtk.FileDialog()
         dialog.set_title(_("Save error report"))
         dialog.set_initial_name("MiAZ-error-report.log")

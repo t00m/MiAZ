@@ -148,7 +148,7 @@ class MiAZFactory:
             dirpath = self.last_directory()
         initial_folder = Gio.File.new_for_path(dirpath)
         if parent is None:
-            parent = self.app.get_widget('window')
+            parent = self.app.get_dialog_parent()
 
         # Create dialog
         dialog = Gtk.FileDialog.new()
@@ -170,7 +170,7 @@ class MiAZFactory:
         if not dirpath or not os.path.isdir(dirpath):
             dirpath = self.last_directory()
         if parent is None:
-            parent = self.app.get_widget('window')
+            parent = self.app.get_dialog_parent()
         dialog = Gtk.FileDialog.new()
         dialog.set_title(_('Save as'))
         dialog.set_initial_folder(Gio.File.new_for_path(dirpath))
@@ -189,7 +189,7 @@ class MiAZFactory:
             dirpath = self.last_directory()
         initial_folder = Gio.File.new_for_path(dirpath)
         if parent is None:
-            parent = self.app.get_widget('window')
+            parent = self.app.get_dialog_parent()
 
         # Create dialog
         dialog = Gtk.FileDialog.new()

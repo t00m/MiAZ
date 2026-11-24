@@ -157,7 +157,7 @@ class MiAZHistoryPlugin(MiAZExtension):
 
     def _offer_to_install(self, command):
         """Say what is missing, and exactly how to get it."""
-        window = self.app.get_widget('window')
+        window = self.app.get_dialog_parent()
         if command:
             body = _('MiAZ needs one more program to keep a history of this '
                      'repository. Install it with:\n\n<tt>%s</tt>') % command
@@ -175,7 +175,7 @@ class MiAZHistoryPlugin(MiAZExtension):
 
     def _refuse_foreign(self):
         """Somebody already tracks these documents themselves. Leave them be."""
-        window = self.app.get_widget('window')
+        window = self.app.get_dialog_parent()
         self.srvdlg.show_error(
             title=_('This repository is already being tracked'),
             body=_('Something else is already keeping a history of this '
@@ -185,7 +185,7 @@ class MiAZHistoryPlugin(MiAZExtension):
 
     def _offer_first_snapshot(self):
         """Ask before spending the disk, and say how much it is."""
-        window = self.app.get_widget('window')
+        window = self.app.get_dialog_parent()
         size = self._repository_size()
         dialog = self.srvdlg.show_question(
             title=_('Keep a history of this repository?'),
@@ -426,7 +426,7 @@ class MiAZHistoryPlugin(MiAZExtension):
             confirm_label=_('Undo') if back else _('Redo'),
             callback=self._on_answer, data=direction,
             width=520, height=420)
-        dialog.present(self.app.get_widget('window'))
+        dialog.present(self.app.get_dialog_parent())
         return dialog
 
     def _on_answer(self, dialog, response, direction):

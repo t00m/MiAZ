@@ -99,7 +99,7 @@ class MiAZAIAssistantPlugin(MiAZExtension):
         dialog.present()
 
     def show_settings(self, widget=None):
-        parent = widget if widget is not None else self.app.get_widget('window')
+        parent = widget if widget is not None else self.app.get_dialog_parent()
         self._settings_dialog.present(parent)
 
     def build_settings(self):

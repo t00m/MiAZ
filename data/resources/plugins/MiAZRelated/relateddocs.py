@@ -92,7 +92,7 @@ class Related(MiAZExtension):
         if not found:
             self.srvdlg.show_toast(_('No other document shares this concept'))
             return
-        window = self.app.get_widget('window')
+        window = self.app.get_dialog_parent()
         dialog = self.srvdlg.show_noop(
             title=_('Documents in this case'),
             body=ngettext('{count} document shares the concept of {document}',

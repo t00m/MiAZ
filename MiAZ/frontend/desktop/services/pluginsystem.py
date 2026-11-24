@@ -1315,7 +1315,7 @@ class MiAZPluginSystem(MiAZPluginCore):
             if not missing:
                 return
             self.app.get_service('extlibs').install(
-                self.app.get_widget('window'), requirements=missing)
+                self.app.get_dialog_parent(), requirements=missing)
         except Exception as error:
             self.log.warning(f"Could not install plugin requirements: {error}")
 

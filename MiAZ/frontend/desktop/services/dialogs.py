@@ -223,7 +223,7 @@ class MiAZDialog:
                 ):
         """Create a new dialog of type info"""
         dialog = self.create(title=title, body=body, dtype='info', widget=widget, callback=callback, data=data, width=width, height=height)
-        dialog.present(parent)
+        dialog.present(self.app.get_dialog_parent(parent))
         return dialog
 
     def show_error( self,
@@ -237,12 +237,10 @@ class MiAZDialog:
                     parent: Gtk.Widget = None
                 ):
         """Create a new dialog of type error"""
-        if parent is None:
-            parent = self.app.get_widget('window')
         dialog = self.create(title=title, body=body, dtype='error', widget=widget, callback=callback, data=data, width=width, height=height)
         dialog.set_default_response('close')
         dialog.set_close_response('close')
-        dialog.present(parent)
+        dialog.present(self.app.get_dialog_parent(parent))
         return dialog
 
     def show_action(self,
@@ -271,7 +269,7 @@ class MiAZDialog:
                 ):
         """Create a new dialog of type error"""
         dialog = self.create(title=title, body=body, dtype='warning', widget=widget, callback=callback, data=data, width=width, height=height)
-        dialog.present(parent)
+        dialog.present(self.app.get_dialog_parent(parent))
 
     def show_question(self,
                     title: str = '',

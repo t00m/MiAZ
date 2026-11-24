@@ -141,7 +141,7 @@ class Export2Zip(MiAZExtension):
             title=_('Create a ZIP file'),
             message=ngettext('Compressing {total} document…', 'Compressing {total} documents…',
                              len(names)).format(total=len(names)),
-            parent=self.app.get_widget('window'),
+            parent=self.app.get_dialog_parent(),
             on_close=lambda ok, result: self._on_export_closed(ok, target_dir),
             cancellable=True)
 

@@ -141,7 +141,7 @@ class MiAZActions(GObject.GObject):
         box, view = self.factory.create_view(MiAZColumnViewMassDelete)
         citems = [File(id=item.id, title=os.path.basename(item.id)) for item in items]
         view.update(citems)
-        window = self.app.get_widget('window')
+        window = self.app.get_dialog_parent()
         title = ngettext('Delete {count} document?', 'Delete {count} documents?',
                          len(items)).format(count=len(items))
         body = ngettext('This document will be moved to the Trash:',
@@ -206,7 +206,7 @@ class MiAZActions(GObject.GObject):
                 finish()
 
         dialog.connect('response', on_response)
-        dialog.present(self.app.get_widget('window'))
+        dialog.present(self.app.get_dialog_parent())
         return outcome
 
     def _report_delete(self, trashed, erased, failed):
@@ -814,7 +814,7 @@ class MiAZActions(GObject.GObject):
         return dialog
 
     def show_app_settings(self, *args):
-        window = self.app.get_widget('window')
+        window = self.app.get_dialog_parent()
         dialog_app_settings = MiAZAppSettings(self.app)
         dialog_app_settings.present(window)
         self.app.add_widget('window-settings', dialog_app_settings)
@@ -840,7 +840,7 @@ class MiAZActions(GObject.GObject):
             return window_repoconfig
         except AttributeError:
             srvdlg = self.app.get_service('dialogs')
-            parent = self.app.get_widget('window')
+            parent = self.app.get_dialog_parent()
             title = _("Repository management")
             body = _("There aren't repositories configured.\nPlease, create one.")
             srvdlg.show_error(title=title, body=body, parent=parent)
@@ -859,7 +859,7 @@ class MiAZActions(GObject.GObject):
         return assistant
 
     def show_repository_manager(self, *args):
-        window = self.app.get_widget('window')
+        window = self.app.get_dialog_parent()
         if window is None:
             return
         widget = self.factory.create_box_vertical(hexpand=True, vexpand=True)
@@ -875,7 +875,7 @@ class MiAZActions(GObject.GObject):
         dialog.present(window)
 
     def show_app_about(self, *args):
-        window = self.app.get_widget('window')
+        window = self.app.get_dialog_parent()
         ENV = self.app.get_env()
         about = Adw.AboutDialog()
         about.set_application_icon('io.github.t00m.MiAZ')
@@ -955,7 +955,7 @@ class MiAZActions(GObject.GObject):
         return tuple(sections)
 
     def show_app_shortcuts(self, *args):
-        window = self.app.get_widget('window')
+        window = self.app.get_dialog_parent()
         sections = self.shortcut_sections()
         if (Adw.MAJOR_VERSION, Adw.MINOR_VERSION) >= ADW_SHORTCUTS_DIALOG:
             dialog = self._build_shortcuts_dialog(sections)

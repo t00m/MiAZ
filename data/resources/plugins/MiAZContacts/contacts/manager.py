@@ -126,7 +126,7 @@ class ContactManager:
         return row
 
     def _edit(self, key):
-        window = self.app.get_widget('window')
+        window = self.app.get_dialog_parent()
         editor = ContactEditor(self.app, self.store)
         editor.present(window, key, on_saved=lambda contact: self._saved(contact))
 
@@ -136,7 +136,7 @@ class ContactManager:
 
     def _delete(self, key, contact):
         """Ask first, and say what deleting does not do."""
-        window = self.app.get_widget('window')
+        window = self.app.get_dialog_parent()
         def responded(dialog, response, data):
             if response != 'apply':
                 return
@@ -199,7 +199,7 @@ class ContactManager:
         return key
 
     def _pick_new(self, *args):
-        window = self.app.get_widget('window')
+        window = self.app.get_dialog_parent()
         entry = Gtk.Entry()
         entry.set_hexpand(True)
         entry.set_placeholder_text(_('Name'))
@@ -217,7 +217,7 @@ class ContactManager:
         dialog.present(window)
 
     def _pick_import(self, *args):
-        window = self.app.get_widget('window')
+        window = self.app.get_dialog_parent()
         factory = self.app.get_service('factory')
         dialog = Gtk.FileDialog()
         dialog.set_title(_('Import contacts'))
@@ -239,7 +239,7 @@ class ContactManager:
         dialog.open(window, None, chosen)
 
     def _pick_export(self, *args):
-        window = self.app.get_widget('window')
+        window = self.app.get_dialog_parent()
         repository = self.app.get_service('repo')
         name = os.path.basename(repository.docs.rstrip(os.sep)) or 'miaz'
         stamp = datetime.now().strftime('%Y%m%d')

@@ -34,6 +34,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Dialogs no longer open behind another window.** Many messages, questions and file choosers opened over the main window even when another window was in front: Repository settings, the rename window, Repository health, the notes list. They stayed hidden behind it, and the window looked stuck. Every dialog now opens over the window the user is working in: the one holding the button that was clicked, or else the window in front. Examples: an error after a rename that clashes with another name, "No suggestions" in the rename window, and switching repository from Repository settings.
+
 - **Repository health: "Delete the other copy" asked behind the window.** The confirmation opened over the main window, hidden by the Repository health window where the button was. It now opens over the window that holds the button, for both that button and "Delete all marked copies".
 
 - **Two icons were missing outside KDE, and Clear filters was a scaled-down picture.** The help window's "open in browser" button and MiAZDoctor's all-clear row asked for icons only the Breeze theme ships, so GNOME showed a missing-icon square. The sidebar's Clear filters button shrank a 48 px colour PNG that did not follow the theme. All three now use symbolic icons that MiAZ or libadwaita install.

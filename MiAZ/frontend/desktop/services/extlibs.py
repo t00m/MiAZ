@@ -61,7 +61,7 @@ class MiAZExtLibs:
         reqs = self.collect_enabled_requirements()
         if not reqs:
             return
-        window = self.app.get_widget('window')
+        window = self.app.get_dialog_parent()
         self.mark_prompted()
         dialog = Adw.AlertDialog(
             heading=_('Enable AI features'),

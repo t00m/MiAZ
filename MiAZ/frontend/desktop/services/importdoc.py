@@ -280,7 +280,7 @@ class MiAZImportDoc(GObject.GObject):
         dialog = self.srvdlg.show_question(
             title=title, body=body, widget=box,
             callback=self._on_recursive_response, data=(paths, check))
-        dialog.present(self.app.get_widget('window'))
+        dialog.present(self.app.get_dialog_parent())
         return dialog
 
     def _on_recursive_response(self, dialog, response, data):

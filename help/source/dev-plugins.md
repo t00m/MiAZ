@@ -144,6 +144,11 @@ Use the `dialogs` service so a plugin dialog looks like the rest of MiAZ:
 
 Do not colour Cancel, and do not tint a whole dialog.
 
+Present a dialog, or a `Gtk.FileDialog`, over
+`self.app.get_dialog_parent(widget)`, where `widget` is the button or view the
+user clicked. Never over `self.app.get_widget('window')`: when another window
+is in front, such as Repository settings, the dialog opens behind it.
+
 ## Following renames {#renames}
 
 A plugin that stores something per document name follows renames through the

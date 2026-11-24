@@ -591,7 +591,7 @@ class MiAZNotes(GObject.GObject):
 
     def _on_menu_backup(self, *_args):
         dialog = self._file_dialog_save_zip()
-        dialog.save(self.app.get_widget('window'), None, self._on_menu_backup_chosen)
+        dialog.save(self.app.get_dialog_parent(), None, self._on_menu_backup_chosen)
 
     def _on_menu_backup_chosen(self, dialog, result):
         try:
@@ -613,7 +613,7 @@ class MiAZNotes(GObject.GObject):
 
     def _on_menu_restore(self, *_args):
         dialog = self._file_dialog_open_zip()
-        dialog.open(self.app.get_widget('window'), None, self._on_menu_restore_chosen)
+        dialog.open(self.app.get_dialog_parent(), None, self._on_menu_restore_chosen)
 
     def _on_menu_restore_chosen(self, dialog, result):
         try:
@@ -722,7 +722,7 @@ class MiAZNotes(GObject.GObject):
         the user closes it: services/progress.py does both.
         """
         progress = self.app.get_service('progress')
-        parent = self.app.get_widget('window')
+        parent = self.app.get_dialog_parent()
         if not progress.run(work, title=title, parent=parent, on_close=on_close):
             self._toast(_('Another operation is already running'))
 

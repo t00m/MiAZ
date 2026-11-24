@@ -192,7 +192,7 @@ class MiAZOCRPlugin(MiAZExtension):
                 return repo_settings
         except Exception:
             pass
-        return self.app.get_widget('window')
+        return self.app.get_dialog_parent()
 
     def _notify_missing_tools(self, missing):
         from gi.repository import GLib

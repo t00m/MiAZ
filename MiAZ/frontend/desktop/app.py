@@ -44,6 +44,22 @@ from MiAZ.backend.jobs import MiAZJobQueue
 from MiAZ.backend.tasks import set_job_queue
 
 
+def _can_host_dialog(win) -> bool:
+    """True for a shown window an Adw.Dialog can open inside.
+
+    Only Adw.Window and Adw.ApplicationWindow host an Adw.Dialog; a plain
+    Gtk.Window would make it open as a separate window of its own.
+    """
+    return (isinstance(win, (Adw.Window, Adw.ApplicationWindow))
+            and win.get_visible())
+
+
+def _toplevels():
+    """Every top-level window GTK knows about."""
+    model = Gtk.Window.get_toplevels()
+    return [model.get_item(i) for i in range(model.get_n_items())]
+
+
 
 def remembered_size(width, height, maximized, previous):
     """The window size to store for the next start.
@@ -364,6 +380,30 @@ class MiAZApp(Adw.Application):
             return self._miazobjs['widgets'][name]
         except KeyError:
             return None
+
+    def get_dialog_parent(self, widget: Gtk.Widget = None) -> Gtk.Window:
+        """The window a dialog should open over, so it is never left behind.
+
+        MiAZ has more than one top-level window: Repository settings, the
+        rename window, Repository health, the notes list. A dialog presented
+        over the main window while one of those is in front opens behind it,
+        where the user cannot see it.
+
+        With `widget`, its own window wins: the dialog belongs to whatever the
+        user clicked. Without it, the window the user is working in now, then
+        the one focused last, then the main window.
+        """
+        if widget is not None:
+            root = widget.get_root() if hasattr(widget, 'get_root') else None
+            if _can_host_dialog(root):
+                return root
+        for win in _toplevels():
+            if win.is_active() and _can_host_dialog(win):
+                return win
+        last = self.get_active_window()
+        if _can_host_dialog(last):
+            return last
+        return self.get_widget('window')
 
     def remove_widget(self, name: str):
         """Forget a widget, and say whether there was one to forget.

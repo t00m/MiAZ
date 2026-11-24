@@ -266,7 +266,7 @@ class MiAZMassRename(GObject.GObject):
         hbox.append(btnManage)
         box.append(hbox)
         box.append(frame)
-        window = self.app.get_widget('window')
+        window = self.app.get_dialog_parent()
         dialog = self.srvdlg.show_action(title=_('Mass renaming'), widget=box, width=1024, height=600)
         dialog.connect('response', dialog_response, dropdown, item_type, items, cfg_handler_id)
         dialog.present(window)
@@ -368,7 +368,7 @@ class MiAZMassRename(GObject.GObject):
 
         chk_detect.connect('toggled', on_toggle)
         refresh_preview()
-        window = self.app.get_widget('window')
+        window = self.app.get_dialog_parent()
         dialog = self.srvdlg.show_action(title=_('Mass renaming'), widget=box, width=640, height=480)
         dialog.connect('response', dialog_response_date)
         dialog.present(window)
@@ -513,7 +513,7 @@ class MiAZMassRename(GObject.GObject):
 
         update_visibility()
         refresh_preview()
-        window = self.app.get_widget('window')
+        window = self.app.get_dialog_parent()
         dialog = self.srvdlg.show_action(
             title=_('Mass renaming: concept'), widget=box, width=1024, height=600)
         dialog.connect('response', dialog_response_concept)

@@ -163,7 +163,7 @@ class SendMail(MiAZExtension):
         dialog.set_response_label('cancel', _('Cancel'))
         dialog.set_default_response('cancel')
         self.app.add_widget(SIZE_KEY, dialog)
-        dialog.present(self.app.get_widget('window'))
+        dialog.present(self.app.get_dialog_parent())
 
     def _choose_recipient(self, items, paths):
         found = compose.candidates(items, self._read_contacts())
@@ -242,7 +242,7 @@ class SendMail(MiAZExtension):
                                          callback=on_response, width=480)
         dialog.set_response_label('apply', _('Open'))
         self.app.add_widget(SENDTO_KEY, dialog)
-        dialog.present(self.app.get_widget('window'))
+        dialog.present(self.app.get_dialog_parent())
 
     @staticmethod
     def _roles_text(roles):

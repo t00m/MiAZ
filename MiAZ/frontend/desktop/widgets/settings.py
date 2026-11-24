@@ -379,7 +379,7 @@ class MiAZAppSettings(Adw.PreferencesDialog):
         check = Gtk.CheckButton(label=_('Set as the default repository'))
         check.set_active(True)
         check.set_tooltip_text(_('The repository MiAZ opens the next time it starts'))
-        parent = self.app.get_widget('window')
+        parent = self.app.get_dialog_parent()
         srvdlg = self.app.get_service('dialogs')
         dialog = srvdlg.show_question(title=title, body=body, widget=check,
                                       callback=self._on_use_repo_response,
