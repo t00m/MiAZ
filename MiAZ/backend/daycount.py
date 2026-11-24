@@ -71,6 +71,13 @@ def count_in_month(days, year, month):
     return sum(len(ids) for key, ids in days.items() if key.startswith(prefix))
 
 
+def ids_in_period(days, year, month=None):
+    """The documents of one month, or of a whole year without month, by date."""
+    prefix = f'{year:04d}' if month is None else f'{year:04d}{month:02d}'
+    return [doc_id for key in sorted(days) if key.startswith(prefix)
+            for doc_id in days[key]]
+
+
 def count_in_year(days, year):
     """How many documents fall in one year."""
     prefix = f'{year:04d}'

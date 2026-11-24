@@ -9133,3 +9133,11 @@ msgstr[1] "{day}: {n} documentos"
 #: MiAZ/frontend/desktop/widgets/calendarview.py
 msgid "Day {day}"
 msgstr "Día {day}"
+
+#: MiAZ/frontend/desktop/widgets/calendarview.py
+msgid "Show the documents of this year in Details"
+msgstr "Mostrar los documentos de este año en Detalles"
+
+#: MiAZ/frontend/desktop/widgets/calendarview.py
+msgid "Show the documents of this month in Details"
+msgstr "Mostrar los documentos de este mes en Detalles"

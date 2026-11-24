@@ -77,9 +77,12 @@ tinted and carries a badge with the count; today has an outline.
   open that month.
 - The arrows move one month, or one year in **Year**. **Today** goes back to
   the current month.
+- The count next to the month or year, such as **13 documents**, shows all
+  the documents of that month or year in **Details**.
 - Click a day with documents to see them in **Details**. A **Showing: Day …**
-  tag in the **Show** bar says so; remove it to go back. Back in the calendar
-  that tag is left out, so the other days keep their counts.
+  tag in the **Show** bar says so, or **Showing: January 2026** for a month;
+  remove it to go back. Back in the calendar that tag is left out, so the
+  other days keep their counts.
 
 The sidebar filters apply, so choosing a sender counts only that sender's
 documents. The date range does not: the calendar chooses its own month or

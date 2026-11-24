@@ -4,7 +4,8 @@ from datetime import date
 
 from MiAZ.backend.daycount import (count_in_month, count_in_year, day_key,
                                    documents_by_day, is_today, month_weeks,
-                                   newest_month, shift_month, weekday_order)
+                                   ids_in_period, newest_month, shift_month,
+                                   weekday_order)
 
 
 def test_documents_are_grouped_by_their_day():
@@ -56,3 +57,11 @@ def test_is_today():
     today = date(2026, 11, 24)
     assert is_today(2026, 11, 24, today) is True
     assert is_today(2026, 11, 23, today) is False
+
+
+def test_ids_in_a_month_or_a_year():
+    days, _undated = documents_by_day([
+        ('a', '20260512'), ('b', '20260505'), ('c', '20260612'), ('d', '20250505')])
+    assert ids_in_period(days, 2026, 5) == ['b', 'a']
+    assert ids_in_period(days, 2026) == ['b', 'a', 'c']
+    assert ids_in_period(days, 2024) == []

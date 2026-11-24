@@ -7,6 +7,7 @@ from datetime import date
 from gettext import gettext as _
 from gettext import ngettext
 
+from gi.repository import Adw
 from gi.repository import Gdk
 from gi.repository import GLib
 from gi.repository import Gtk
@@ -14,7 +15,8 @@ from gi.repository import Pango
 
 from MiAZ.backend.log import MiAZLog
 from MiAZ.backend.daycount import (count_in_month, count_in_year, day_key,
-                                   documents_by_day, is_today, month_weeks,
+                                   documents_by_day, ids_in_period, is_today,
+                                   month_weeks,
                                    newest_month, shift_month, weekday_order)
 
 MODE_MONTH = 'month'
@@ -121,6 +123,11 @@ class MiAZCalendarView(Gtk.Box):
         self.title = Gtk.Label(xalign=0)
         self.title.add_css_class('heading')
         self.title.set_ellipsize(Pango.EllipsizeMode.END)
+        # The count of the period, as a button: it shows those documents.
+        self.button_show = Gtk.Button()
+        self._show_content = Adw.ButtonContent(icon_name='view-list-symbolic')
+        self.button_show.set_child(self._show_content)
+        self.button_show.connect('clicked', lambda *_a: self.show_period())
 
         self.button_month = Gtk.ToggleButton.new_with_label(_('Month'))
         self.button_year = Gtk.ToggleButton.new_with_label(_('Year'))
@@ -135,7 +142,7 @@ class MiAZCalendarView(Gtk.Box):
 
         spacer = Gtk.Box()
         spacer.set_hexpand(True)
-        for widget in (self.button_prev, self.title, self.button_next,
+        for widget in (self.button_prev, self.title, self.button_show, self.button_next,
                        spacer, self.button_today, modes):
             header.append(widget)
         self._update_tooltips()
@@ -289,7 +296,14 @@ class MiAZCalendarView(Gtk.Box):
             heading = f'{_month_name(self._month)} {self._year}'
             content = self._build_month()
         documents = ngettext('{n} document', '{n} documents', total).format(n=total)
-        self.title.set_text(f'{heading} · {documents}')
+        self.title.set_text(heading)
+        self._show_content.set_label(documents)
+        self.button_show.set_sensitive(total > 0)
+        if self._mode == MODE_YEAR:
+            tip = _('Show the documents of this year in Details')
+        else:
+            tip = _('Show the documents of this month in Details')
+        self.button_show.set_tooltip_text(tip)
         self.body.set_child(content)
         if self._undated:
             self.undated_label.set_text(ngettext(
@@ -430,7 +444,25 @@ class MiAZCalendarView(Gtk.Box):
         if not ids or workspace is None:
             return
         when = date(int(key[:4]), int(key[4:6]), int(key[6:])).strftime('%x')
-        workspace.show_documents(ids, label=_('Day {day}').format(day=when))
+        self._show_list(workspace, ids, _('Day {day}').format(day=when))
+
+    def show_period(self):
+        """Show the documents of the month, or the year, on screen in Details."""
+        workspace = self.app.get_widget('workspace')
+        if workspace is None:
+            return
+        self._recount_if_stale()
+        if self._mode == MODE_YEAR:
+            ids = ids_in_period(self._days, self._year)
+            label = str(self._year)
+        else:
+            ids = ids_in_period(self._days, self._year, self._month)
+            label = f'{_month_name(self._month)} {self._year}'
+        if ids:
+            self._show_list(workspace, ids, label)
+
+    def _show_list(self, workspace, ids, label):
+        workspace.show_documents(ids, label=label)
         # The object, not its contents: a list set later from elsewhere is a
         # new object even when it holds the same documents.
         self._day_list = workspace.get_shown_documents()

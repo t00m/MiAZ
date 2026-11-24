@@ -183,3 +183,49 @@ def test_a_list_from_elsewhere_still_applies(clean_view):
     finally:
         workspace.clear_documents()
         clean_view.pump(0.4)
+
+
+def test_the_count_shows_the_month_in_details(clean_view):
+    workspace = clean_view.workspace
+    view = _open(clean_view)
+    view.set_period(2026, 5)
+    clean_view.pump(0.2)
+    assert view._show_content.get_label() == '1 document'
+    try:
+        view.button_show.emit('clicked')
+        clean_view.pump(0.6)
+        assert workspace._view_stack.get_visible_child_name() == 'details'
+        assert workspace.get_shown_documents() == frozenset(
+            {'20260505-ES-HOU-ACME-INV-electricity-JOHNDOE.pdf'})
+        # Back in the calendar, its own list does not empty the other months.
+        view = _open(clean_view)
+        view.set_period(2026, 6)
+        clean_view.pump(0.3)
+        assert _cells(view.body)['20260612'].miaz_badge.get_text() == '1'
+    finally:
+        workspace.clear_documents()
+        clean_view.pump(0.4)
+
+
+def test_the_count_shows_the_year_in_details(clean_view):
+    workspace = clean_view.workspace
+    view = _open(clean_view, MODE_YEAR)
+    view.set_period(2026)
+    clean_view.pump(0.2)
+    try:
+        view.button_show.emit('clicked')
+        clean_view.pump(0.6)
+        assert workspace.get_shown_documents() == frozenset({
+            '20260505-ES-HOU-ACME-INV-electricity-JOHNDOE.pdf',
+            '20260612-ES-FIN-BANKX-INV-mortgage-JOHNDOE.pdf'})
+    finally:
+        workspace.clear_documents()
+        clean_view.pump(0.4)
+        _open(clean_view).set_mode(MODE_MONTH)
+
+
+def test_an_empty_period_cannot_be_shown(clean_view):
+    view = _open(clean_view)
+    view.set_period(2025, 2)
+    clean_view.pump(0.2)
+    assert view.button_show.get_sensitive() is False
