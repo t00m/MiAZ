@@ -109,6 +109,32 @@ def pick_date_preset(current_index, item_dates, presets):
 
 
 
+# The columns that give way when the Details table gets narrow, in the order
+# they go: below each width (sp) its columns are hidden, together with those of
+# every wider step. The widths are what the remaining columns need with
+# ordinary values in them, measured rather than computed. Keys are column
+# chooser keys: a view attribute, or 'extra-<name>' for a column added with
+# add_column. Concept is never listed, so it always stays.
+COLUMN_FIT_STEPS = (
+    (1000, ('extra-oikos-amount', 'extra-notes')),
+    (830, ('column_sentby',)),
+    (700, ('column_sentto',)),
+    (570, ('column_icon_type',)),
+    (520, ('column_flag', 'column_country')),
+    (440, ('column_group',)),
+    (350, ('column_purpose',)),
+    (260, ('column_date',)),
+)
+
+
+def columns_fitted_out(level):
+    """The column keys hidden at a fit level (0 hides none)."""
+    hidden = set()
+    for _width, keys in COLUMN_FIT_STEPS[:max(0, level)]:
+        hidden.update(keys)
+    return hidden
+
+
 class MiAZWorkspace(Gtk.Box):
     """Workspace"""
     __gtype_name__ = 'MiAZWorkspace'
@@ -663,7 +689,24 @@ class MiAZWorkspace(Gtk.Box):
         self.view.set_filter(self._do_filter_view)
         frame.set_child(self.view)
 
-        return frame
+        # Columns give way, in COLUMN_FIT_STEPS order, as the table gets
+        # narrower. The bin measures the table itself rather than the window,
+        # so an open sidebar or preview counts too.
+        fit = Adw.BreakpointBin()
+        fit.set_size_request(160, 120)
+        fit.set_child(frame)
+        self._column_fit_breakpoints = []
+        # {chooser key: shown by choice}, and the keys the width hides now.
+        self._column_wanted = {}
+        self._column_fitted_out = set()
+        for width, _keys in COLUMN_FIT_STEPS:
+            breakpoint_ = Adw.Breakpoint.new(
+                Adw.BreakpointCondition.parse(f'max-width: {width}sp'))
+            fit.add_breakpoint(breakpoint_)
+            self._column_fit_breakpoints.append(breakpoint_)
+        fit.connect('notify::current-breakpoint', self._on_column_fit_changed)
+        self.app.add_widget('workspace-column-fit', fit)
+        return fit
 
     def _install_list_shortcuts(self):
         """The bare keys, on the list rather than on the window.
@@ -1030,13 +1073,13 @@ class MiAZWorkspace(Gtk.Box):
             column = getattr(self.view, name, None)
             if column is None:
                 continue
-            if name in saved:
-                column.set_visible(bool(saved[name]))
+            wanted = bool(saved[name]) if name in saved else column.get_visible()
             action = Gio.SimpleAction.new_stateful(
-                f'column-{name}', None, GLib.Variant.new_boolean(column.get_visible()))
+                f'column-{name}', None, GLib.Variant.new_boolean(wanted))
             action.connect('change-state', self._on_column_toggled, column, name)
             self.app.add_action(action)
             self._column_actions[name] = action
+            self._show_column(name, column, wanted)
             menu.append(title, f'app.column-{name}')
         button = Gtk.MenuButton()
         button.set_icon_name('view-more-symbolic')
@@ -1059,9 +1102,10 @@ class MiAZWorkspace(Gtk.Box):
 
     def _on_column_toggled(self, action, value, column, name=None):
         action.set_state(value)
-        column.set_visible(value.get_boolean())
         if name is None:
+            column.set_visible(value.get_boolean())
             return
+        self._show_column(name, column, value.get_boolean())
         appconf = self.app.get_config('App')
         if appconf is not None:
             saved = dict(self._saved_columns())
@@ -1084,14 +1128,15 @@ class MiAZWorkspace(Gtk.Box):
             self.view.cv.insert_column(position, column)
         action_name = f'column-extra-{name}'
         saved = self._saved_columns()
-        if f'extra-{name}' in saved:
-            column.set_visible(bool(saved[f'extra-{name}']))
+        key = f'extra-{name}'
+        wanted = bool(saved[key]) if key in saved else column.get_visible()
         action = Gio.SimpleAction.new_stateful(
-            action_name, None, GLib.Variant.new_boolean(column.get_visible()))
-        action.connect('change-state', self._on_column_toggled, column, f'extra-{name}')
+            action_name, None, GLib.Variant.new_boolean(wanted))
+        action.connect('change-state', self._on_column_toggled, column, key)
         self.app.add_action(action)
         self._columns_menu.append(title, f'app.{action_name}')
         self._extra_columns[name] = (column, action_name)
+        self._show_column(key, column, wanted)
         self.log.debug(f"Workspace column added: {name}")
 
     def remove_column(self, name):
@@ -1100,6 +1145,7 @@ class MiAZWorkspace(Gtk.Box):
         if entry is None:
             return
         column, action_name = entry
+        getattr(self, '_column_wanted', {}).pop(f'extra-{name}', None)
         if column.get_column_view() is not None:
             self.view.cv.remove_column(column)
         detailed = f'app.{action_name}'
@@ -1659,11 +1705,55 @@ class MiAZWorkspace(Gtk.Box):
             column = getattr(self.view, name, None)
             if column is None:
                 continue
-            if name in saved:
-                column.set_visible(bool(saved[name]))
+            wanted = bool(saved[name]) if name in saved else column.get_visible()
             action = actions.get(name)
             if action is not None:
-                action.set_state(GLib.Variant.new_boolean(column.get_visible()))
+                action.set_state(GLib.Variant.new_boolean(wanted))
+            self._show_column(name, column, wanted)
+
+    def _column_for_key(self, key):
+        """The column and its chooser action for a chooser key, or (None, None)."""
+        if key.startswith('extra-'):
+            entry = getattr(self, '_extra_columns', {}).get(key[len('extra-'):])
+            if entry is None:
+                return None, None
+            column, action_name = entry
+            return column, self.app.lookup_action(action_name)
+        return (getattr(self.view, key, None),
+                getattr(self, '_column_actions', {}).get(key))
+
+    def _show_column(self, key, column, wanted):
+        """Show a column if the user wants it and the table has room for it.
+
+        The chooser records the choice; the width only overrides it while the
+        table is too narrow, and greys the chooser entry meanwhile, since
+        ticking a column there would show nothing.
+        """
+        if not hasattr(self, '_column_wanted'):
+            self._column_wanted = {}
+            self._column_fitted_out = set()
+        self._column_wanted[key] = wanted
+        fitted_out = key in self._column_fitted_out
+        column.set_visible(wanted and not fitted_out)
+        _column, action = self._column_for_key(key)
+        if action is not None:
+            action.set_enabled(not fitted_out)
+
+    def get_column_fit_level(self):
+        """How many COLUMN_FIT_STEPS the table width applies now (0 is none)."""
+        bin_ = self.app.get_widget('workspace-column-fit')
+        current = bin_.get_current_breakpoint() if bin_ is not None else None
+        breakpoints = getattr(self, '_column_fit_breakpoints', [])
+        if current is None or current not in breakpoints:
+            return 0
+        return breakpoints.index(current) + 1
+
+    def _on_column_fit_changed(self, *_args):
+        self._column_fitted_out = columns_fitted_out(self.get_column_fit_level())
+        for key, wanted in list(self._column_wanted.items()):
+            column, _action = self._column_for_key(key)
+            if column is not None:
+                self._show_column(key, column, wanted)
 
     def get_stack(self):
         return self._stack

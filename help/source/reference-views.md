@@ -29,6 +29,11 @@ Plugins can add more views, for example **Income and expenses** and
 - Click a column header to sort by it.
 - **Choose the columns to show** (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>K</kbd>)
   hides or shows columns. MiAZ remembers the choice, for every repository.
+- When the table gets narrow, columns give way in this order: **Amount** and
+  **Notes**, **Sent by**, **Sent to**, **Type**, **Country**, **Group**,
+  **Purpose** and last **Date**. **Concept** always stays. They come back as
+  the table widens. Meanwhile their entries in the column chooser are greyed
+  out; your choice is kept.
 - <kbd>F11</kbd>, or **Fullscreen** in the main menu, fills the screen with
   MiAZ; press it again to leave.
 - **Type** column: an icon for the kind of file: PDF, image, text, document,

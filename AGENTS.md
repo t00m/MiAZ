@@ -309,6 +309,10 @@ The store also owns the in-memory cache the configs read through, and hands the 
 
 A plugin subclassing `MiAZConfig` for its own vocabulary (`MiAZProjectMgt`, `MiAZPeriodicity`) gets a fresh per-instance cache, which is right: the plugin is re-activated on a repository switch, so its config is rebuilt with it.
 
+### Details columns fit the width
+
+The Details table sits in an `Adw.BreakpointBin` (`workspace-column-fit`), so it reacts to its own width, not the window's. `COLUMN_FIT_STEPS` (`widgets/workspace.py`) lists, widest first, a width in sp and the chooser keys hidden below it (a view attribute, or `extra-<name>` for a column from `add_column`); each step also hides every wider step's columns, and Concept is never listed. `_show_column(key, column, wanted)` is the one place that sets a chooser column's visibility: shown when the user wants it and the width allows it. The chooser state keeps the user's choice; its action is disabled while the width overrides it. A new column that should give way gets a key in a step.
+
 ### Workspace layout
 
 `MiAZWorkspace` (`Gtk.Box VERTICAL`) contains an `Adw.InlineViewSwitcher` + `Adw.ViewStack`:

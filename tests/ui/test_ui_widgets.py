@@ -10,6 +10,7 @@ from gi.repository import Gtk
 from MiAZ.frontend.desktop.widgets.chip import MiAZChip
 from MiAZ.frontend.desktop.widgets.pills import MiAZFieldTable
 from MiAZ.frontend.desktop.widgets.timelineview import TimelineCard
+from MiAZ.frontend.desktop.widgets.workspace import COLUMN_FIT_STEPS, columns_fitted_out
 
 
 def _tags(driver):
@@ -990,9 +991,61 @@ def test_the_column_chooser_agrees_with_the_table_from_the_start(clean_view):
     them ticked, because it was built before the defaults were applied."""
     workspace = clean_view.workspace
     view = clean_view.widget('workspace-view')
+    fitted_out = columns_fitted_out(workspace.get_column_fit_level())
     for name, _title in workspace._COLUMNS:
         action = workspace._column_actions[name]
-        assert action.get_state().get_boolean() == getattr(view, name).get_visible(), name
+        shown = action.get_state().get_boolean() and name not in fitted_out
+        assert shown == getattr(view, name).get_visible(), name
+
+
+def test_columns_give_way_in_order_as_the_table_narrows():
+    """Amount and Notes go first, Date last; Concept never goes."""
+    order = [keys for _width, keys in COLUMN_FIT_STEPS]
+    assert order == [
+        ('extra-oikos-amount', 'extra-notes'), ('column_sentby',),
+        ('column_sentto',), ('column_icon_type',),
+        ('column_flag', 'column_country'), ('column_group',),
+        ('column_purpose',), ('column_date',)]
+    widths = [width for width, _keys in COLUMN_FIT_STEPS]
+    assert widths == sorted(widths, reverse=True)
+    assert columns_fitted_out(0) == set()
+    assert columns_fitted_out(2) == {'extra-oikos-amount', 'extra-notes',
+                                     'column_sentby'}
+    everything = columns_fitted_out(len(COLUMN_FIT_STEPS))
+    assert 'column_subtitle' not in everything
+
+
+def test_a_narrow_table_hides_columns_without_forgetting_the_choice(clean_view, monkeypatch):
+    """The width overrides the chooser only while the table is narrow, and
+    greys the entries it overrides."""
+    workspace = clean_view.workspace
+    view = clean_view.widget('workspace-view')
+    level = {'value': len(COLUMN_FIT_STEPS)}
+    monkeypatch.setattr(workspace, 'get_column_fit_level', lambda: level['value'])
+    try:
+        workspace._on_column_fit_changed()
+        for name in ('column_date', 'column_sentby', 'column_group'):
+            assert getattr(view, name).get_visible() is False, name
+            action = workspace._column_actions[name]
+            assert action.get_enabled() is False, name
+            assert action.get_state().get_boolean() is True, name
+        assert view.column_subtitle.get_visible() is True
+        notes = workspace._extra_columns.get('notes')
+        if notes is not None:
+            assert notes[0].get_visible() is False
+
+        # One step wider than the narrowest: Date is back, Purpose is not.
+        level['value'] = len(COLUMN_FIT_STEPS) - 1
+        workspace._on_column_fit_changed()
+        assert view.column_date.get_visible() is True
+        assert workspace._column_actions['column_date'].get_enabled() is True
+        assert view.column_purpose.get_visible() is False
+    finally:
+        level['value'] = 0
+        workspace._on_column_fit_changed()
+    for name in ('column_date', 'column_sentby', 'column_group', 'column_purpose'):
+        assert getattr(view, name).get_visible() is True, name
+        assert workspace._column_actions[name].get_enabled() is True, name
 
 
 def test_a_column_choice_is_remembered(clean_view):
