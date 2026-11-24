@@ -71,7 +71,12 @@ class ContactStore:
         return os.path.join(self.data_dir, f'{key}{EXTENSION}')
 
     def load(self, force=False):
-        """Every contact on disk, read once and remembered."""
+        """Every contact on disk, read once and remembered.
+
+        The first card of a file is the contact and every other card one of
+        its people. A card that cannot be read is reported and left out; the
+        cards around it are kept.
+        """
         if self._contacts is not None and not force:
             return self._contacts
         contacts = {}
@@ -83,11 +88,24 @@ class ContactStore:
                     cards = vcard.parse(handle.read())
                 if not cards:
                     raise ValueError('no card in the file')
-                contacts[key] = Contact.from_card(cards[0], key=key)
             except (OSError, ValueError, UnicodeError) as error:
                 self._broken[key] = str(error)
                 if self.log is not None:
                     self.log.warning(f"Contact '{key}' could not be read: {error}")
+                continue
+            read = []
+            for position, card in enumerate(cards, start=1):
+                try:
+                    read.append(Contact.from_card(card, key=key))
+                except (ValueError, UnicodeError, IndexError, TypeError) as error:
+                    self._broken[key] = f'card {position}: {error}'
+                    if self.log is not None:
+                        self.log.warning(f"Card {position} of '{os.path.basename(path)}' "
+                                         f"could not be read: {error}")
+            if read:
+                contact = read[0]
+                contact.people = read[1:]
+                contacts[key] = contact
         self._contacts = contacts
         return contacts
 
@@ -105,7 +123,7 @@ class ContactStore:
         """Write one contact, atomically, and return where it went."""
         path = self.path_for(contact.key)
         temporary = f'{path}.tmp'
-        text = vcard.serialize([contact.to_card()])
+        text = vcard.serialize(contact.to_cards())
         with open(temporary, 'w', encoding='utf-8', newline='') as handle:
             handle.write(text)
         os.replace(temporary, path)

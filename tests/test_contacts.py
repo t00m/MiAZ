@@ -528,7 +528,6 @@ def test_the_documents_of_one_party_are_the_ones_it_is_named_in():
 # <KEY>.vcf and every other card is a person. Tests that fail today carry a
 # strict xfail naming the task of docs/specs/changes/003 that makes them pass.
 
-T5 = pytest.mark.xfail(strict=True, reason='spec 003 T-5: people in the model and the store')
 T6 = pytest.mark.xfail(strict=True, reason='spec 003 T-6: people in import and export')
 
 
@@ -582,7 +581,6 @@ def data_dir(tmp_path):
 
 # AC-1.1
 
-@T5
 def test_people_are_saved_after_the_organisation(tmp_path):
     from contacts import store, vcard
     path = store.ContactStore(str(tmp_path)).save(enpal_with_people())
@@ -594,7 +592,6 @@ def test_people_are_saved_after_the_organisation(tmp_path):
 
 # AC-2.1
 
-@T5
 def test_a_one_card_file_has_no_people(tmp_path):
     from contacts import store
     write_text(os.path.join(str(tmp_path), 'JOHNDOE.vcf'), FULL_CARD)
@@ -606,7 +603,6 @@ def test_a_one_card_file_has_no_people(tmp_path):
 
 # AC-3.1
 
-@T5
 def test_the_cards_after_the_first_are_people(tmp_path):
     from contacts import store
     write_text(os.path.join(str(tmp_path), 'ENPAL.vcf'), ENPAL_FILE)
@@ -619,7 +615,6 @@ def test_the_cards_after_the_first_are_people(tmp_path):
 
 # AC-4.1
 
-@T5
 def test_a_person_written_and_read_again_is_the_same():
     from contacts import model, vcard
     person = model.Contact(
@@ -640,7 +635,6 @@ def test_a_person_written_and_read_again_is_the_same():
 
 # AC-4.2
 
-@T5
 def test_a_person_keeps_what_the_editor_does_not_show(tmp_path):
     from contacts import store
     person = vcard_text('Arwa Mohamed', key='ENPAL', extra=[
@@ -656,7 +650,6 @@ def test_a_person_keeps_what_the_editor_does_not_show(tmp_path):
 
 # AC-6.1
 
-@T5
 def test_saving_people_leaves_no_temporary_file_behind(tmp_path):
     from contacts import store
     shop = store.ContactStore(str(tmp_path))
@@ -667,7 +660,6 @@ def test_saving_people_leaves_no_temporary_file_behind(tmp_path):
 
 # AC-15.1
 
-@T5
 def test_one_broken_card_does_not_lose_the_others(tmp_path, monkeypatch):
     from contacts import model, store
     write_text(os.path.join(str(tmp_path), 'ENPAL.vcf'),

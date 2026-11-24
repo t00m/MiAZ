@@ -3,7 +3,7 @@
 # License: GPL v3
 # Description: The contact record, read from and written to a vCard
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from contacts import vcard
 
@@ -77,6 +77,7 @@ class Contact:
     prefix: str = ''
     suffix: str = ''
     org: str = ''
+    title: str = ''
     note: str = ''
     photo: object = None
     uid: str = ''
@@ -87,15 +88,48 @@ class Contact:
     socials: list = field(default_factory=list)
     accounts: list = field(default_factory=list)
     extras: list = field(default_factory=list)
+    # The people of this key: further cards of the same file, each a Contact
+    # of its own. Only the first card of a file, the organisation card, has
+    # any (spec 003).
+    people: list = field(default_factory=list)
 
     def display_name(self):
         return self.fn or self.org or self.key
 
+    def person_name(self):
+        """The name of a person: the full name, else given and family, else ''.
+
+        Not display_name(), whose fallback to the organisation or the key says
+        nothing about which person a row is.
+        """
+        return self.fn or ' '.join(part for part in (self.given, self.family) if part)
+
     def is_empty(self):
         """True when nothing but the key is filled in."""
-        return not any((self.fn, self.org, self.note, self.addresses,
+        return not any((self.fn, self.org, self.title, self.note, self.addresses,
                         self.phones, self.emails, self.urls, self.socials,
-                        self.accounts))
+                        self.accounts, self.people))
+
+    @classmethod
+    def from_cards(cls, cards, key=''):
+        """The first card as the contact, every other card as one of its people."""
+        contact = cls.from_card(cards[0], key=key)
+        contact.people = [cls.from_card(card, key=contact.key or key)
+                          for card in cards[1:]]
+        return contact
+
+    def to_cards(self):
+        """The contact's card, then one card per person, all under its key.
+
+        A person's ORG is the organisation's name, written on every save, so
+        renaming the organisation renames it on its people too.
+        """
+        organisation = self.org or self.display_name()
+        cards = [self.to_card()]
+        for person in self.people:
+            person = replace(person, key=self.key, org=organisation, people=[])
+            cards.append(person.to_card(name=person.person_name() or organisation))
+        return cards
 
     @classmethod
     def from_card(cls, card, key=''):
@@ -125,14 +159,16 @@ class Contact:
                 label=values.get('X-ABLABEL', '')))
         return contact
 
-    def to_card(self):
-        """The contact as a card, ready to be written."""
-        props = [vcard.Property.from_text('FN', self.display_name()),
+    def to_card(self, name=None):
+        """The contact as a card, ready to be written. `name` overrides FN."""
+        props = [vcard.Property.from_text('FN', name or self.display_name()),
                  vcard.Property.from_components(
                      'N', [self.family, self.given, self.additional,
                            self.prefix, self.suffix])]
         if self.org:
             props.append(vcard.Property.from_text('ORG', self.org))
+        if self.title:
+            props.append(vcard.Property.from_text('TITLE', self.title))
         for address in self.addresses:
             props.append(vcard.Property.from_components(
                 'ADR', [address.po_box, address.extended, address.street,
@@ -192,6 +228,8 @@ def _read_property(contact, prop):
          contact.prefix, contact.suffix) = values[:5]
     elif name == 'ORG':
         contact.org = prop.component(0)
+    elif name == 'TITLE':
+        contact.title = prop.text()
     elif name == 'NOTE':
         contact.note = prop.text()
     elif name == 'UID':
