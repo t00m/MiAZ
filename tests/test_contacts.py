@@ -522,3 +522,303 @@ def test_the_documents_of_one_party_are_the_ones_it_is_named_in():
     from contacts import parties
     assert parties.documents_for('BANKX', some_items()) == [
         'one.pdf', 'three.pdf', 'two.pdf']
+
+
+# Spec 003: several people per key. The organisation card is the first card of
+# <KEY>.vcf and every other card is a person. Tests that fail today carry a
+# strict xfail naming the task of docs/specs/changes/003 that makes them pass.
+
+T5 = pytest.mark.xfail(strict=True, reason='spec 003 T-5: people in the model and the store')
+T6 = pytest.mark.xfail(strict=True, reason='spec 003 T-6: people in import and export')
+
+
+def vcard_text(fn, key=None, org=None, kind=None, emails=(), uid=None, extra=()):
+    """One card as text, with only the properties asked for."""
+    lines = ['BEGIN:VCARD', 'VERSION:4.0']
+    if kind:
+        lines.append(f'KIND:{kind}')
+    lines.append(f'FN:{fn}')
+    if org:
+        lines.append(f'ORG:{org}')
+    lines += [f'EMAIL:{one}' for one in emails]
+    if uid:
+        lines.append(f'UID:{uid}')
+    lines += list(extra)
+    if key:
+        lines.append(f'X-MIAZ-KEY:{key}')
+    lines.append('END:VCARD')
+    return '\r\n'.join(lines) + '\r\n'
+
+
+def write_text(path, text):
+    with open(path, 'w', encoding='utf-8') as handle:
+        handle.write(text)
+    return path
+
+
+ENPAL_FILE = (vcard_text('Enpal', key='ENPAL', org='Enpal', emails=['info@enpal.example'])
+              + vcard_text('Arwa Mohamed', key='ENPAL', org='Enpal',
+                           emails=['arwa@enpal.example'])
+              + vcard_text('Bob Smith', key='ENPAL', org='Enpal',
+                           emails=['bob@enpal.example']))
+
+
+def enpal_with_people():
+    from contacts import model
+    return model.Contact(
+        key='ENPAL', fn='Enpal', org='Enpal',
+        emails=[model.Entry(type='work', value='info@enpal.example')],
+        people=[model.Contact(fn='Arwa Mohamed',
+                              emails=[model.Entry(type='work', value='arwa@enpal.example')]),
+                model.Contact(fn='Bob Smith',
+                              emails=[model.Entry(type='work', value='bob@enpal.example')])])
+
+
+def data_dir(tmp_path):
+    path = os.path.join(str(tmp_path), 'data')
+    os.makedirs(path, exist_ok=True)
+    return path
+
+
+# AC-1.1
+
+@T5
+def test_people_are_saved_after_the_organisation(tmp_path):
+    from contacts import store, vcard
+    path = store.ContactStore(str(tmp_path)).save(enpal_with_people())
+    cards = vcard.parse(open(path, encoding='utf-8').read())
+    assert [card.get('FN').text() for card in cards] == ['Enpal', 'Arwa Mohamed', 'Bob Smith']
+    assert [card.get('X-MIAZ-KEY').text() for card in cards] == ['ENPAL'] * 3
+    assert [card.get('ORG').text() for card in cards[1:]] == ['Enpal', 'Enpal']
+
+
+# AC-2.1
+
+@T5
+def test_a_one_card_file_has_no_people(tmp_path):
+    from contacts import store
+    write_text(os.path.join(str(tmp_path), 'JOHNDOE.vcf'), FULL_CARD)
+    contact = store.ContactStore(str(tmp_path)).get('JOHNDOE')
+    assert contact.fn == 'John Doe'
+    assert contact.accounts[0].iban == 'DE02120300000000202051'
+    assert contact.people == []
+
+
+# AC-3.1
+
+@T5
+def test_the_cards_after_the_first_are_people(tmp_path):
+    from contacts import store
+    write_text(os.path.join(str(tmp_path), 'ENPAL.vcf'), ENPAL_FILE)
+    contact = store.ContactStore(str(tmp_path)).get('ENPAL')
+    assert contact.fn == 'Enpal'
+    assert [one.fn for one in contact.people] == ['Arwa Mohamed', 'Bob Smith']
+    assert [one.emails[0].value for one in contact.people] == [
+        'arwa@enpal.example', 'bob@enpal.example']
+
+
+# AC-4.1
+
+@T5
+def test_a_person_written_and_read_again_is_the_same():
+    from contacts import model, vcard
+    person = model.Contact(
+        fn='Arwa Mohamed', given='Arwa', family='Mohamed', title='Installer',
+        emails=[model.Entry(type='work', value='arwa@enpal.example', pref=True),
+                model.Entry(type='home', value='arwa@home.example')],
+        phones=[model.Entry(type='cell', value='+49 170 1111111')])
+    original = model.Contact(key='ENPAL', fn='Enpal', people=[person])
+    again = model.Contact.from_cards(vcard.parse(vcard.serialize(original.to_cards())),
+                                     key='ENPAL').people[0]
+    assert (again.fn, again.given, again.family, again.title) == (
+        'Arwa Mohamed', 'Arwa', 'Mohamed', 'Installer')
+    assert [(one.type, one.value, one.pref) for one in again.emails] == [
+        ('work', 'arwa@enpal.example', True), ('home', 'arwa@home.example', False)]
+    assert [(one.type, one.value) for one in again.phones] == [('cell', '+49 170 1111111')]
+    assert again.person_name() == 'Arwa Mohamed'
+
+
+# AC-4.2
+
+@T5
+def test_a_person_keeps_what_the_editor_does_not_show(tmp_path):
+    from contacts import store
+    person = vcard_text('Arwa Mohamed', key='ENPAL', extra=[
+        'ADR;TYPE=work:;;Main St 1;Berlin;;10115;DE', 'NOTE:Heat pumps'])
+    write_text(os.path.join(str(tmp_path), 'ENPAL.vcf'),
+               vcard_text('Enpal', key='ENPAL') + person)
+    shop = store.ContactStore(str(tmp_path))
+    shop.save(shop.get('ENPAL'))
+    again = store.ContactStore(str(tmp_path)).get('ENPAL').people[0]
+    assert again.addresses[0].street == 'Main St 1'
+    assert again.note == 'Heat pumps'
+
+
+# AC-6.1
+
+@T5
+def test_saving_people_leaves_no_temporary_file_behind(tmp_path):
+    from contacts import store
+    shop = store.ContactStore(str(tmp_path))
+    shop.save(enpal_with_people())
+    shop.save(enpal_with_people())
+    assert os.listdir(str(tmp_path)) == ['ENPAL.vcf']
+
+
+# AC-15.1
+
+@T5
+def test_one_broken_card_does_not_lose_the_others(tmp_path, monkeypatch):
+    from contacts import model, store
+    write_text(os.path.join(str(tmp_path), 'ENPAL.vcf'),
+               vcard_text('Enpal', key='ENPAL') + vcard_text('Broken', key='ENPAL')
+               + vcard_text('Carla Ruiz', key='ENPAL'))
+    original = model.Contact.from_card.__func__
+
+    def from_card(cls, card, key=''):
+        if card.get('FN').text() == 'Broken':
+            raise ValueError('a property that cannot be read')
+        return original(cls, card, key=key)
+
+    monkeypatch.setattr(model.Contact, 'from_card', classmethod(from_card))
+    warnings = []
+    log = type('Log', (), {'warning': lambda self, text: warnings.append(text)})()
+    shop = store.ContactStore(str(tmp_path), log)
+    contact = shop.get('ENPAL')
+    assert contact.fn == 'Enpal'
+    assert [one.fn for one in contact.people] == ['Carla Ruiz']
+    assert len(warnings) == 1
+    assert 'ENPAL.vcf' in warnings[0] and '2' in warnings[0]
+    assert 'ENPAL' in shop.broken()
+
+
+# AC-9.1
+
+@T6
+def test_importing_several_cards_of_one_key_keeps_them_all(tmp_path):
+    from contacts import store
+    source = write_text(os.path.join(str(tmp_path), 'in.vcf'), ENPAL_FILE)
+    shop = store.ContactStore(data_dir(tmp_path))
+    result = shop.import_file(source)
+    assert result.added == ['ENPAL']
+    contact = shop.get('ENPAL')
+    assert contact.fn == 'Enpal'
+    assert [one.fn for one in contact.people] == ['Arwa Mohamed', 'Bob Smith']
+
+
+# AC-9.2
+
+@T6
+def test_an_import_without_an_organisation_card_adds_people(tmp_path):
+    from contacts import model, store
+    shop = store.ContactStore(data_dir(tmp_path))
+    shop.save(model.Contact(key='ENPAL', fn='Enpal GmbH', org='Enpal GmbH'))
+    source = write_text(os.path.join(str(tmp_path), 'in.vcf'),
+                        vcard_text('Arwa Mohamed', key='ENPAL', org='Enpal GmbH')
+                        + vcard_text('Bob Smith', key='ENPAL', org='Enpal GmbH')
+                        + vcard_text('Carla Ruiz', key='ENPAL', org='Enpal GmbH'))
+    result = shop.import_file(source, known_names={'Enpal': 'ENPAL'})
+    assert result.updated == ['ENPAL']
+    contact = shop.get('ENPAL')
+    assert contact.fn == 'Enpal GmbH'
+    assert [one.fn for one in contact.people] == ['Arwa Mohamed', 'Bob Smith', 'Carla Ruiz']
+
+
+# AC-9.3
+
+@T6
+def test_the_imported_organisation_card_is_recognised(tmp_path):
+    from contacts import model, store
+    people = (vcard_text('Arwa Mohamed', key='ENPAL')
+              + vcard_text('Bob Smith', key='ENPAL'))
+
+    shop = store.ContactStore(data_dir(tmp_path))
+    shop.save(model.Contact(key='ENPAL', fn='Enpal old'))
+    source = write_text(os.path.join(str(tmp_path), 'by-name.vcf'),
+                        people + vcard_text('ENPAL', key='ENPAL'))
+    shop.import_file(source, known_names={'Enpal': 'ENPAL'})
+    contact = shop.get('ENPAL')
+    assert contact.fn == 'ENPAL', 'a name equal to the description makes the organisation'
+    assert [one.fn for one in contact.people] == ['Arwa Mohamed', 'Bob Smith']
+
+    other = store.ContactStore(os.path.join(str(tmp_path), 'other'))
+    other.save(model.Contact(key='ENPAL', fn='Enpal old'))
+    source = write_text(os.path.join(str(tmp_path), 'by-kind.vcf'),
+                        people + vcard_text('Enpal Solar Holding', key='ENPAL', kind='org'))
+    other.import_file(source, known_names={'Enpal': 'ENPAL'})
+    contact = other.get('ENPAL')
+    assert contact.fn == 'Enpal Solar Holding', 'KIND:org makes the organisation'
+    assert [one.fn for one in contact.people] == ['Arwa Mohamed', 'Bob Smith']
+
+
+@T6
+def test_a_person_card_joins_its_sender_by_organisation(tmp_path):
+    """A card from another address book has no X-MIAZ-KEY; its ORG finds the key."""
+    from contacts import model, store
+    shop = store.ContactStore(data_dir(tmp_path))
+    shop.save(model.Contact(key='ENPAL', fn='Enpal'))
+    source = write_text(os.path.join(str(tmp_path), 'in.vcf'),
+                        vcard_text('Arwa Mohamed', org='Enpal', emails=['arwa@enpal.example']))
+    result = shop.import_file(source, known_names={'Enpal': 'ENPAL'})
+    assert result.updated == ['ENPAL']
+    assert shop.keys() == ['ENPAL']
+    assert [one.fn for one in shop.get('ENPAL').people] == ['Arwa Mohamed']
+
+
+# AC-10.1
+
+@T6
+def test_importing_a_known_person_updates_it(tmp_path):
+    from contacts import model, store
+    shop = store.ContactStore(data_dir(tmp_path))
+    shop.save(model.Contact(key='ENPAL', fn='Enpal', people=[
+        model.Contact(fn='Arwa Mohamed', emails=[model.Entry(value='old@enpal.example')])]))
+    source = write_text(os.path.join(str(tmp_path), 'in.vcf'),
+                        vcard_text('arwa mohamed', key='ENPAL', emails=['new@enpal.example']))
+    shop.import_file(source)
+    people = shop.get('ENPAL').people
+    assert len(people) == 1
+    assert [one.value for one in people[0].emails] == ['new@enpal.example']
+
+
+@T6
+def test_a_person_is_matched_by_uid_before_name(tmp_path):
+    from contacts import model, store
+    shop = store.ContactStore(data_dir(tmp_path))
+    shop.save(model.Contact(key='ENPAL', fn='Enpal', people=[
+        model.Contact(fn='Arwa Mohamed', uid='urn:uuid:1')]))
+    source = write_text(os.path.join(str(tmp_path), 'in.vcf'),
+                        vcard_text('Arwa Mohamed-Lee', key='ENPAL', uid='urn:uuid:1'))
+    shop.import_file(source)
+    assert [one.fn for one in shop.get('ENPAL').people] == ['Arwa Mohamed-Lee']
+
+
+# AC-10.2
+
+@T6
+def test_importing_twice_adds_no_one(tmp_path):
+    from contacts import store
+    source = write_text(os.path.join(str(tmp_path), 'in.vcf'), ENPAL_FILE)
+    shop = store.ContactStore(data_dir(tmp_path))
+    shop.import_file(source)
+    result = shop.import_file(source)
+    assert result.updated == ['ENPAL']
+    assert len(store.ContactStore(shop.data_dir).get('ENPAL').people) == 2
+
+
+# AC-11.1
+
+@T6
+def test_people_survive_an_export_and_import(tmp_path):
+    from contacts import store
+    first = store.ContactStore(os.path.join(str(tmp_path), 'first'))
+    first.save(enpal_with_people())
+    target = os.path.join(str(tmp_path), 'out.vcf')
+    assert first.export_file(target) == 1
+    second = store.ContactStore(os.path.join(str(tmp_path), 'second'))
+    second.import_file(target)
+    contact = second.get('ENPAL')
+    assert contact.fn == 'Enpal'
+    assert [one.fn for one in contact.people] == ['Arwa Mohamed', 'Bob Smith']
+    assert [one.emails[0].value for one in contact.people] == [
+        'arwa@enpal.example', 'bob@enpal.example']
