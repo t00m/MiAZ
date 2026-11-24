@@ -1103,7 +1103,7 @@ Categories are those of each plugin's `.plugin` file. MiAZColumnVisibility and M
 | HelloWorld | Help / Examples | Hello World example plugin |
 | MiAZAIAssistant | Documents / Assistants | Suggest filename fields from document content with an AI provider (merged MiAZAIChat) |
 | MiAZAutoScan | Documents / Import | Scan documents in background (SANE `scanimage`, source submenu) and import them |
-| MiAZContacts | Documents / Contacts | Keep vCard details of senders and recipients; a Contacts view of cards |
+| MiAZContacts | Documents / Contacts | Keep vCard details of senders and recipients; a Contacts view of cards. A key may have people: `<KEY>.vcf` holds the organisation card first, then one card per person (`Contact.people`, `from_cards`/`to_cards`); import groups cards by key (`merge_cards`) |
 | MiAZDoctor | Repository / Health | Every repository health check in one pass, with vocabulary repair and duplicate removal |
 | MiAZExport2CSV | Documents / Export | Export the selection to a CSV file the user saves |
 | MiAZExport2Dir | Documents / Export | Copy the selection to a folder, optionally in folders by date or field, with readable names |
