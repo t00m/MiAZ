@@ -314,6 +314,10 @@ A plugin subclassing `MiAZConfig` for its own vocabulary (`MiAZProjectMgt`, `MiA
 
 The Details table sits in an `Adw.BreakpointBin` (`workspace-column-fit`), so it reacts to its own width, not the window's. `COLUMN_FIT_STEPS` (`widgets/workspace.py`) lists, widest first, a width in sp and the chooser keys hidden below it (a view attribute, or `extra-<name>` for a column from `add_column`); each step also hides every wider step's columns, and Concept is never listed. `_show_column(key, column, wanted)` is the one place that sets a chooser column's visibility: shown when the user wants it and the width allows it. The chooser state keeps the user's choice; its action is disabled while the width overrides it. A new column that should give way gets a key in a step.
 
+### Calendar view
+
+`MiAZCalendarView` (`widgets/calendarview.py`, widget `workspace-calendar`) does not use `workspace.view.filter_model`: it keeps its own `Gtk.FilterListModel` over `workspace.view.store`, filtered by `workspace.matches_ignoring_date(item)`, which is the current query with `ignore_date=True` plus every `register_filter_view` filter. It refilters on `workspace-view-filtered`, and only while shown. The counting and month layout are in `backend/daycount.py`.
+
 ### Workspace layout
 
 `MiAZWorkspace` (`Gtk.Box VERTICAL`) contains an `Adw.InlineViewSwitcher` + `Adw.ViewStack`:

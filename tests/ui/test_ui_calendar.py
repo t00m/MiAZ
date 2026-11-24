@@ -121,3 +121,27 @@ def test_a_month_title_in_year_mode_opens_that_month(clean_view):
     clean_view.pump(0.2)
     assert view.get_mode() == MODE_MONTH
     assert view.get_period() == (2026, 6)
+
+
+def test_the_sidebar_date_range_does_not_apply(clean_view):
+    """The calendar picks its own period; a sidebar range would only blank
+    out the months the user moves to."""
+    view = _open(clean_view)
+    clean_view.select_dropdown_value('Date', 'year:2024')
+    clean_view.pump(0.6)
+    assert '20260505-ES-HOU-ACME-INV-electricity-JOHNDOE.pdf' not in clean_view.displayed()
+    view.set_period(2026, 5)
+    clean_view.pump(0.2)
+    assert _cells(view.body)['20260505'].miaz_badge.get_text() == '1'
+    assert len(view.get_day_documents('20240101')) == 1
+
+
+def test_a_hidden_calendar_catches_up_when_shown(clean_view):
+    view = _open(clean_view)
+    view.set_period(2026, 5)
+    clean_view.workspace.show_view('details')
+    clean_view.pump(0.3)
+    clean_view.select_dropdown_value('Group', 'FIN')
+    clean_view.pump(0.6)
+    view = _open(clean_view)
+    assert _cells(view.body)['20260505'].miaz_badge.get_visible() is False

@@ -39,14 +39,15 @@ def _month_name(month):
 class MiAZCalendarView(Gtk.Box):
     """The filtered documents counted per day, a month or a year at a time.
 
-    A pure view over the same filtered model as the other views: the sidebar
-    does the filtering, this only counts. Clicking a day with documents shows
-    those documents in Details.
+    The sidebar filters apply, except the date range: the calendar chooses
+    its own period, and a range from the sidebar would only blank out the
+    months the user moves to. Clicking a day with documents shows those
+    documents in Details.
     """
     __gtype_name__ = 'MiAZCalendarView'
     _css_installed = False
 
-    def __init__(self, app, model=None):
+    def __init__(self, app, model=None, workspace=None):
         super().__init__(orientation=Gtk.Orientation.VERTICAL)
         self.app = app
         self.log = MiAZLog('MiAZCalendarView')
@@ -63,8 +64,17 @@ class MiAZCalendarView(Gtk.Box):
         self._year, self._month = today.year, today.month
         self._mode = self._saved_mode()
 
+        self._filter = None
+        self._filter_dirty = False
         if model is None:
-            model = self.app.get_widget('workspace-view').filter_model
+            # Its own filter over every document, so the date range can be
+            # left out; it refilters whenever the workspace does.
+            workspace = workspace or self.app.get_widget('workspace')
+            self._filter = Gtk.CustomFilter.new(
+                lambda item: workspace.matches_ignoring_date(item))
+            model = Gtk.FilterListModel(model=workspace.view.store,
+                                        filter=self._filter)
+            workspace.connect('workspace-view-filtered', self._on_filters_changed)
         self.model = model
         self.model.connect('items-changed', self._on_items_changed)
 
@@ -130,6 +140,7 @@ class MiAZCalendarView(Gtk.Box):
             return
         self._showing = active
         if active:
+            self._refilter()
             self.render()
         else:
             self._cancel_render()
@@ -206,6 +217,19 @@ class MiAZCalendarView(Gtk.Box):
         else:
             self.button_prev.set_tooltip_text(_('Previous month'))
             self.button_next.set_tooltip_text(_('Next month'))
+
+    def _on_filters_changed(self, *_args):
+        # A hidden calendar refilters when it is shown, not on every change.
+        self._filter_dirty = True
+        if self._showing:
+            self._refilter()
+        self._stale = True
+
+    def _refilter(self):
+        if self._filter is not None and self._filter_dirty:
+            self._filter_dirty = False
+            self._filter.changed(Gtk.FilterChange.DIFFERENT)
+        self._stale = True
 
     def _on_items_changed(self, *_args):
         self._stale = True

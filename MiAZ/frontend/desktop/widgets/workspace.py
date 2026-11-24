@@ -3,6 +3,7 @@
 # License: GPL v3
 # Description: The central place to manage the AZ
 
+import dataclasses
 import os
 from collections import namedtuple
 from datetime import datetime
@@ -687,6 +688,8 @@ class MiAZWorkspace(Gtk.Box):
                                         'workspace-view-drag-source')
         self.view.add_css_class('monospace')
         self._workspace_filters['main'] = self._do_filter_view_main
+        self._query_undated = None
+        self._query_undated_source = None
         self.view.set_filter(self._do_filter_view)
         frame.set_child(self.view)
 
@@ -795,7 +798,7 @@ class MiAZWorkspace(Gtk.Box):
         filenames = MiAZFilenamesView(self.app)
         self._view_stack.add_named(filenames, 'filenames')
         self.app.add_widget('workspace-filenames', filenames)
-        calendar_view = MiAZCalendarView(self.app)
+        calendar_view = MiAZCalendarView(self.app, workspace=self)
         self._view_stack.add_named(calendar_view, 'calendar')
         self.app.add_widget('workspace-calendar', calendar_view)
 
@@ -2440,6 +2443,23 @@ class MiAZWorkspace(Gtk.Box):
 
     def _do_filter_view_main(self, item, filter_list_model):
         return self._query.matches(item)
+
+    def matches_ignoring_date(self, item):
+        """What the filters say about item, with the date range left out.
+
+        For a view that chooses its own period, such as Calendar: there the
+        sidebar date would only blank out the months the user moves to. Every
+        other condition applies, plugin filters included.
+        """
+        if self._query_undated_source is not self._query:
+            self._query_undated = dataclasses.replace(self._query, ignore_date=True)
+            self._query_undated_source = self._query
+        if not self._query_undated.matches(item):
+            return False
+        for name, filter_func in self._workspace_filters.items():
+            if name != 'main' and not filter_func(item, self.view.filter_model):
+                return False
+        return True
 
     def _do_connect_filter_signals(self):
         searchentry = self.app.get_widget('searchentry')

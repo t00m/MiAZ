@@ -81,7 +81,8 @@ tinted and carries a badge with the count; today has an outline.
   tag in the **Show** bar says so; remove it to go back.
 
 The sidebar filters apply, so choosing a sender counts only that sender's
-documents. The calendar first opens on the month of the newest document shown,
+documents. The date range does not: the calendar chooses its own month or
+year, and a range would only leave the others empty. The calendar first opens on the month of the newest document shown,
 and remembers whether you last used Month or Year. Documents without a date
 have no day, so a line under the calendar says how many are left out.
 Weeks start on Monday.
