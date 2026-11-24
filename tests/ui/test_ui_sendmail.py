@@ -11,8 +11,8 @@ docs/specs/changes/002 hold it to:
 - the plugin object, under 'plugin-MiAZSendMail', with send() as the menu action;
 - the widget keys 'plugin-sendmail-size-question' and 'plugin-sendmail-sendto'
   for the two dialogs it asks with, and, inside Send to,
-  'plugin-sendmail-sendto-nobody' and 'plugin-sendmail-sendto-<n>' for the
-  check button of the n-th address, counted from 0 in the order listed.
+  'plugin-sendmail-sendto-<n>' for the check button of the n-th address,
+  counted from 0 in the order listed. None is ticked to begin with.
 
 Tests that fail today carry a strict xfail naming the task that makes them
 pass; that task removes the marker.
@@ -218,18 +218,22 @@ def test_chosen_address_is_used(clean_view, sendmail, contacts, stub, spies):
     _send(clean_view, sendmail)
     dialog = clean_view.widget('plugin-sendmail-sendto')
     assert dialog is not None, 'Send to was not asked'
-    assert clean_view.widget('plugin-sendmail-sendto-nobody').get_active()
-    # Recipient rows first: JOHNDOE's two addresses, then ACME.
-    clean_view.widget('plugin-sendmail-sendto-1').set_active(True)
+    checks = [clean_view.widget(f'plugin-sendmail-sendto-{n}') for n in range(3)]
+    assert not any(check.get_active() for check in checks)
+    # Recipient rows first: JOHNDOE's two addresses, then ACME. Ticking one
+    # leaves the others as they are, so two can be chosen together.
+    checks[1].set_active(True)
+    checks[2].set_active(True)
+    assert checks[1].get_active() and checks[2].get_active()
     dialog.emit('response', 'apply')
     _wait_for_call(clean_view, stub)
-    assert stub.args()[-1] == 'john@work.example'
+    assert stub.args()[-2:] == ['john@work.example', 'bills@acme.example']
 
     stub.forget()
     _send(clean_view, sendmail)
     clean_view.widget('plugin-sendmail-sendto').emit('response', 'apply')
     _wait_for_call(clean_view, stub)
-    assert stub.args()[-2] == '--attach', 'Nobody adds no recipient'
+    assert stub.args()[-2] == '--attach', 'nothing ticked adds no recipient'
 
 
 # AC-3.4

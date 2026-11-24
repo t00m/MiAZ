@@ -39,13 +39,18 @@ def body(items):
     return document_names_text(items)
 
 
-def build_command(paths, subject, body, recipient=None):
-    """The argv for xdg-email. A list, so no name is ever split or quoted."""
+def build_command(paths, subject, body, recipients=()):
+    """The argv for xdg-email. A list, so no name is ever split or quoted.
+
+    xdg-email takes each address as an argument of its own, after the
+    options. An address given twice is passed once, in its first place.
+    """
     argv = ['xdg-email', '--utf8', '--subject', subject, '--body', body]
     for path in paths:
         argv += ['--attach', path]
-    if recipient:
-        argv.append(recipient)
+    for address in dict.fromkeys(recipients):
+        if address:
+            argv.append(address)
     return argv
 
 

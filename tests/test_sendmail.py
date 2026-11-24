@@ -50,7 +50,7 @@ B = '20240401-ES-HOU-BANK-INV-Q2_invoice-ME.pdf'
 def test_command_attaches_every_document():
     from mailout import compose
     argv = compose.build_command(['/repo/a.pdf', '/repo/b.pdf'],
-                                 'Subject', 'Body', recipient='x@example.org')
+                                 'Subject', 'Body', recipients=['x@example.org'])
     assert argv == ['xdg-email', '--utf8',
                     '--subject', 'Subject', '--body', 'Body',
                     '--attach', '/repo/a.pdf', '--attach', '/repo/b.pdf',
@@ -75,6 +75,14 @@ def test_no_recipient_adds_no_argument():
     assert argv[-2:] == ['--attach', '/repo/a.pdf']
     assert '' not in argv
     assert None not in argv
+
+
+def test_several_recipients_each_one_argument_once():
+    from mailout import compose
+    argv = compose.build_command(['/repo/a.pdf'], 'S', 'B',
+                                 recipients=['a@example.org', 'b@example.org',
+                                             'a@example.org', ''])
+    assert argv[-4:] == ['--attach', '/repo/a.pdf', 'a@example.org', 'b@example.org']
 
 
 # AC-3.1

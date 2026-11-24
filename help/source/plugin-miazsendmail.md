@@ -18,8 +18,8 @@ send it there. MiAZ stores no password and talks to no mail server.
 2. Press **Send by email** in the Actions bar, or right-click and open
    **Documents > Export > Send by email…**.
 3. If MiAZ knows an email address for the sender or the recipient of the
-   documents, choose who the message goes to, or **Nobody** to choose in the
-   mail client, and press **Open**.
+   documents, tick everyone the message goes to, one or several, and press
+   **Open**. Leave them all unticked to choose in the mail client.
 4. Your mail client opens a new message. Check it and send it from there.
 
 The subject is the concept of the document, or "3 documents" when there are
@@ -30,7 +30,8 @@ sending.
 
 The list of addresses comes from the [Contacts](plugin-miazcontacts.md) plugin.
 It shows every email address of the senders and recipients of the selected
-documents, recipients first. When the Contacts plugin is off, or none of them
+documents, recipients first, and none is ticked to begin with. When the
+Contacts plugin is off, or none of them
 has an address, MiAZ skips the question and the message opens with no
 recipient.
 

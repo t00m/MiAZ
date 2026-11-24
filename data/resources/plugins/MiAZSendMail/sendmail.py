@@ -170,7 +170,7 @@ class SendMail(MiAZExtension):
         if not found:
             self.log.debug('No sender or recipient of the selection has an email '
                            'address: the message opens with no recipient')
-            self._launch(items, paths, None)
+            self._launch(items, paths, [])
             return
         self._ask_recipient(items, paths, found)
 
@@ -193,13 +193,17 @@ class SendMail(MiAZExtension):
                 for key, card in cards.items()}
 
     def _ask_recipient(self, items, paths, found):
-        """Send to: one row per address, and Nobody, which is chosen to begin with."""
-        group = Adw.PreferencesGroup()
-        nobody = Gtk.CheckButton(active=True)
+        """Send to: one row per address, each ticked on its own.
+
+        Nothing is ticked to begin with, and nothing ticked opens the message
+        with no recipient, to be chosen in the mail client.
+        """
+        group = Adw.PreferencesGroup(
+            description=_('Tick everyone the message goes to. Leave them all '
+                          'unticked to choose in the mail client.'))
         checks = []
         for position, candidate in enumerate(found):
             check = Gtk.CheckButton()
-            check.set_group(nobody)
             row = Adw.ActionRow(title=candidate.name, use_markup=False)
             row.set_subtitle(f'{candidate.address} · {self._roles_text(candidate.roles)}')
             row.add_prefix(check)
@@ -207,11 +211,6 @@ class SendMail(MiAZExtension):
             group.add(row)
             self.app.add_widget(f'{SENDTO_KEY}-{position}', check)
             checks.append(check)
-        row = Adw.ActionRow(title=_('Nobody'), subtitle=_('Choose in the mail client'))
-        row.add_prefix(nobody)
-        row.set_activatable_widget(nobody)
-        group.add(row)
-        self.app.add_widget(f'{SENDTO_KEY}-nobody', nobody)
 
         answered = []
 
@@ -219,12 +218,12 @@ class SendMail(MiAZExtension):
             if answered:
                 return
             answered.append(response)
-            recipient = next((candidate.address for candidate, check in zip(found, checks)
-                              if check.get_active()), None)
+            recipients = [candidate.address for candidate, check in zip(found, checks)
+                          if check.get_active()]
             self.app.remove_widgets_with_prefix(SENDTO_KEY)
             dialog.close()
             if response == 'apply':
-                self._launch(items, paths, recipient)
+                self._launch(items, paths, recipients)
             else:
                 self.log.debug('Sending cancelled in Send to')
 
@@ -240,7 +239,7 @@ class SendMail(MiAZExtension):
             return _('Recipient and sender')
         return _('Recipient') if roles[0] == compose.RECIPIENT else _('Sender')
 
-    def _launch(self, items, paths, recipient):
+    def _launch(self, items, paths, recipients):
         """Run xdg-email without waiting for it.
 
         xdg-email runs `thunderbird -compose` in the foreground, so when
@@ -248,7 +247,7 @@ class SendMail(MiAZExtension):
         closed. Waiting asynchronously keeps MiAZ usable, with no thread.
         """
         argv = compose.build_command(paths, compose.subject(items),
-                                     compose.body(items), recipient)
+                                     compose.body(items), recipients)
         flags = Gio.SubprocessFlags.STDOUT_SILENCE | Gio.SubprocessFlags.STDERR_PIPE
         try:
             process = Gio.Subprocess.new(argv, flags)

@@ -7965,6 +7965,7 @@ msgstr "Abrir los ajustes de este plug-in"
 #: MiAZ/frontend/desktop/widgets/pluginlist.py:176
 msgid "Help for this plugin"
 msgstr "Ayuda de este plug-in"
+
 #: data/resources/plugins/MiAZSendMail/sendmail.py:26
 msgid "Send documents by email"
 msgstr "Enviar documentos por correo electrónico"
@@ -7997,6 +7998,7 @@ msgstr "El cliente de correo falló."
 #, python-brace-format
 msgid "xdg-email ended with status {status}."
 msgstr "xdg-email terminó con el estado {status}."
+
 #: data/resources/plugins/MiAZSendMail/sendmail.py:140
 #, python-brace-format
 msgid "These documents add up to {size}. Many mail servers refuse messages over 25 MB."
@@ -8038,20 +8040,18 @@ msgstr "Para enviar por correo hace falta la orden <b>xdg-email</b>, que no est�
 #: data/resources/plugins/MiAZSendMail/sendmail.py:220
 msgid "xdg-email is not installed"
 msgstr "xdg-email no está instalado"
-#: data/resources/plugins/MiAZSendMail/sendmail.py:210
-msgid "Nobody"
-msgstr "Nadie"
-
-#: data/resources/plugins/MiAZSendMail/sendmail.py:210
-msgid "Choose in the mail client"
-msgstr "Elegir en el cliente de correo"
 
 #: data/resources/plugins/MiAZSendMail/sendmail.py:240
 msgid "Recipient and sender"
 msgstr "Destinatario y remitente"
+
 #: data/resources/plugins/MiAZSendMail/sendmail.py:231
 msgid "Send the message to"
 msgstr "Enviar el mensaje a"
+
+#: data/resources/plugins/MiAZSendMail/sendmail.py:202
+msgid "Tick everyone the message goes to. Leave them all unticked to choose in the mail client."
+msgstr "Marque a todas las personas a las que va el mensaje. Déjelas todas sin marcar para elegir en el cliente de correo."
 
 #~ msgid ""
 #~ "Show or hide the sidebar.\n"
