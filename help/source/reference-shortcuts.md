@@ -59,6 +59,7 @@ search box.
 | Timeline | <kbd>Ctrl</kbd>+<kbd>3</kbd> |
 | Conversations | <kbd>Ctrl</kbd>+<kbd>4</kbd> |
 | Filenames | <kbd>Ctrl</kbd>+<kbd>5</kbd> |
+| Calendar | <kbd>Ctrl</kbd>+<kbd>6</kbd> |
 
 ## Workspace {#workspace}
 

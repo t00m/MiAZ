@@ -5,7 +5,7 @@ HelpId: views
 Order: 320
 Related: howto-search-filter.md
 Section: Find documents
-Summary: The five ways to see documents, the preview and the column chooser.
+Summary: The six ways to see documents, the preview and the column chooser.
 ---
 
 # Views
@@ -20,6 +20,7 @@ same filtered documents and share one selection.
 | Timeline | <kbd>Ctrl</kbd>+<kbd>3</kbd> | documents in date order, with the years marked |
 | Conversations | <kbd>Ctrl</kbd>+<kbd>4</kbd> | documents grouped by Concept, sent on one side, received on the other |
 | Filenames | <kbd>Ctrl</kbd>+<kbd>5</kbd> | the plain file names |
+| Calendar | <kbd>Ctrl</kbd>+<kbd>6</kbd> | how many documents each day holds, by month or by year |
 
 Plugins can add more views, for example **Income and expenses** and
 **Contacts**.
@@ -65,6 +66,25 @@ two columns, one per side, so a correspondence reads as an exchange.
 Documents with the same Concept form one conversation. What you sent is on one
 side and what you received on the other, so an invoice and its payment read as
 one exchange. Case and underscores in the Concept do not matter.
+
+## Calendar {#calendar}
+
+The calendar counts the documents shown per day. A day with documents is
+tinted and carries a badge with the count; today has an outline.
+
+- **Month** shows one month, each day with its number and weekday.
+- **Year** shows the twelve months of a year, smaller. Click a month name to
+  open that month.
+- The arrows move one month, or one year in **Year**. **Today** goes back to
+  the current month.
+- Click a day with documents to see them in **Details**. A **Showing: Day …**
+  tag in the **Show** bar says so; remove it to go back.
+
+The sidebar filters apply, so choosing a sender counts only that sender's
+documents. The calendar first opens on the month of the newest document shown,
+and remembers whether you last used Month or Year. Documents without a date
+have no day, so a line under the calendar says how many are left out.
+Weeks start on Monday.
 
 ## Preview {#preview}
 

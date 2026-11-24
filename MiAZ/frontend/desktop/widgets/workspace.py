@@ -33,6 +33,7 @@ from MiAZ.backend.query import (
     preset_year, years_present)
 from MiAZ.backend.tasks import run_in_background
 from MiAZ.frontend.desktop.widgets.browserpage import MiAZBrowserPage
+from MiAZ.frontend.desktop.widgets.calendarview import MiAZCalendarView
 from MiAZ.frontend.desktop.widgets.chip import MiAZChip
 from MiAZ.frontend.desktop.widgets.docpreview import MiAZDocPreview
 from MiAZ.frontend.desktop.widgets.conversationview import MiAZConversationView
@@ -794,11 +795,15 @@ class MiAZWorkspace(Gtk.Box):
         filenames = MiAZFilenamesView(self.app)
         self._view_stack.add_named(filenames, 'filenames')
         self.app.add_widget('workspace-filenames', filenames)
+        calendar_view = MiAZCalendarView(self.app)
+        self._view_stack.add_named(calendar_view, 'calendar')
+        self.app.add_widget('workspace-calendar', calendar_view)
 
         # What each view name shows. Details is a plain column view with no
         # set_active, so nothing is driven for it.
         self._views = {'details': None, 'grid': grid, 'timeline': timeline,
-                       'conversation': conversation, 'filenames': filenames}
+                       'conversation': conversation, 'filenames': filenames,
+                       'calendar': calendar_view}
 
         self._view_stack.set_visible_child_name('details')
         self._view_stack.connect('notify::visible-child-name', self._on_view_changed)
@@ -897,6 +902,7 @@ class MiAZWorkspace(Gtk.Box):
         ('timeline', 'view-continuous-symbolic', _('Timeline')),
         ('conversation', 'mail-send-receive-symbolic', _('Conversations')),
         ('filenames', 'text-x-generic-symbolic', _('Filenames')),
+        ('calendar', 'x-office-calendar-symbolic', _('Calendar')),
     )
 
     # Views that render one thumbnail per bound row, and bound is not visible:

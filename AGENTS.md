@@ -69,6 +69,7 @@ MiAZ/
 │   │   ├── help.py               ← help_uri, is_help_uri (where the user help is, by help id)
 │   │   ├── icons.py              ← icon names, file type families, is_single_colour
 │   │   ├── crash.py              ← console/log-only excepthook (install_backend_excepthook)
+│   │   ├── daycount.py           ← documents per day and month layout (Calendar view)
 │   │   ├── doctor.py             ← Finding + the repository health checks, in one pass
 │   │   ├── dr.py                 ← MiAZDR (disaster recovery / backup)
 │   │   ├── duplicates.py         ← find_duplicates (documents with identical content)
@@ -111,7 +112,7 @@ MiAZ/
 │           │   ├── shortcuts.py  ← the key table and the registry that holds it
 │           │   └── workflow.py   ← MiAZWorkflow (repo switching lifecycle)
 │           └── widgets/
-│               ├── assistant.py, browserpage.py, button.py, chip.py
+│               ├── assistant.py, browserpage.py, button.py, calendarview.py, chip.py
 │               ├── columnview.py, configview.py, conversationview.py
 │               ├── dateentry.py, docpreview.py, dr.py, filenamesview.py
 │               ├── filetypebadge.py, gridview.py, helpwindow.py, iconstyle.py, mainwindow.py

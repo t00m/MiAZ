@@ -344,7 +344,8 @@ class MiAZActions(GObject.GObject):
                              ('view-grid', 'grid'),
                              ('view-timeline', 'timeline'),
                              ('view-conversation', 'conversation'),
-                             ('view-filenames', 'filenames')):
+                             ('view-filenames', 'filenames'),
+                             ('view-calendar', 'calendar')):
             create(action,
                    lambda *a, name=view: self.shortcut_show_view(name))
         create('search-focus',

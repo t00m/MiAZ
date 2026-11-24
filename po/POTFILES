@@ -37,6 +37,7 @@ MiAZ/frontend/desktop/widgets/barstyle.py
 MiAZ/frontend/desktop/widgets/iconstyle.py
 MiAZ/frontend/desktop/widgets/browserpage.py
 MiAZ/frontend/desktop/widgets/button.py
+MiAZ/frontend/desktop/widgets/calendarview.py
 MiAZ/frontend/desktop/widgets/columnview.py
 MiAZ/frontend/desktop/widgets/configview.py
 MiAZ/frontend/desktop/widgets/conversationview.py

@@ -9084,3 +9084,52 @@ msgstr "{person}, {organisation}"
 
 #~ msgid "No changes · current name"
 #~ msgstr "Sin cambios · nombre actual"
+
+#: MiAZ/frontend/desktop/services/shortcuts.py:94
+#: MiAZ/frontend/desktop/widgets/workspace.py:905
+msgid "Calendar"
+msgstr "Calendario"
+
+#: MiAZ/frontend/desktop/widgets/calendarview.py
+msgid "Previous year"
+msgstr "Año anterior"
+
+#: MiAZ/frontend/desktop/widgets/calendarview.py
+msgid "Next year"
+msgstr "Año siguiente"
+
+#: MiAZ/frontend/desktop/widgets/calendarview.py
+msgid "Previous month"
+msgstr "Mes anterior"
+
+#: MiAZ/frontend/desktop/widgets/calendarview.py
+msgid "Next month"
+msgstr "Mes siguiente"
+
+#: MiAZ/frontend/desktop/widgets/calendarview.py
+msgid "{n} document"
+msgid_plural "{n} documents"
+msgstr[0] "{n} documento"
+msgstr[1] "{n} documentos"
+
+#: MiAZ/frontend/desktop/widgets/calendarview.py
+msgid "{n} document without a date is not shown"
+msgid_plural "{n} documents without a date are not shown"
+msgstr[0] "No se muestra {n} documento sin fecha"
+msgstr[1] "No se muestran {n} documentos sin fecha"
+
+#: MiAZ/frontend/desktop/widgets/calendarview.py
+msgid "{n} document. Show this month"
+msgid_plural "{n} documents. Show this month"
+msgstr[0] "{n} documento. Mostrar este mes"
+msgstr[1] "{n} documentos. Mostrar este mes"
+
+#: MiAZ/frontend/desktop/widgets/calendarview.py
+msgid "{day}: {n} document"
+msgid_plural "{day}: {n} documents"
+msgstr[0] "{day}: {n} documento"
+msgstr[1] "{day}: {n} documentos"
+
+#: MiAZ/frontend/desktop/widgets/calendarview.py
+msgid "Day {day}"
+msgstr "Día {day}"

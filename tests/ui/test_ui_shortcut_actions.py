@@ -59,6 +59,7 @@ def test_every_shortcut_action_exists(miaz):
     ('view-timeline', 'timeline'),
     ('view-conversation', 'conversation'),
     ('view-filenames', 'filenames'),
+    ('view-calendar', 'calendar'),
 ])
 def test_the_view_actions_switch_the_view(miaz, clean_view, name, view):
     activate(miaz, name)

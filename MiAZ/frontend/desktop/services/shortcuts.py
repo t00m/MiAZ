@@ -91,6 +91,7 @@ CORE = (
     (SECTION_VIEWS, N_('Timeline'), 'view-timeline', '<Control>3', GLOBAL),
     (SECTION_VIEWS, N_('Conversations'), 'view-conversation', '<Control>4', GLOBAL),
     (SECTION_VIEWS, N_('Filenames'), 'view-filenames', '<Control>5', GLOBAL),
+    (SECTION_VIEWS, N_('Calendar'), 'view-calendar', '<Control>6', GLOBAL),
 
     (SECTION_WORKSPACE, N_('Search in all fields'), 'search-focus', '<Control>f', GLOBAL),
     (SECTION_WORKSPACE, N_('Search in Concept field'), 'search-focus-concept', '<Control><Shift>f', GLOBAL),
