@@ -528,7 +528,6 @@ def test_the_documents_of_one_party_are_the_ones_it_is_named_in():
 # <KEY>.vcf and every other card is a person. Tests that fail today carry a
 # strict xfail naming the task of docs/specs/changes/003 that makes them pass.
 
-T6 = pytest.mark.xfail(strict=True, reason='spec 003 T-6: people in import and export')
 
 
 def vcard_text(fn, key=None, org=None, kind=None, emails=(), uid=None, extra=()):
@@ -686,7 +685,6 @@ def test_one_broken_card_does_not_lose_the_others(tmp_path, monkeypatch):
 
 # AC-9.1
 
-@T6
 def test_importing_several_cards_of_one_key_keeps_them_all(tmp_path):
     from contacts import store
     source = write_text(os.path.join(str(tmp_path), 'in.vcf'), ENPAL_FILE)
@@ -700,7 +698,6 @@ def test_importing_several_cards_of_one_key_keeps_them_all(tmp_path):
 
 # AC-9.2
 
-@T6
 def test_an_import_without_an_organisation_card_adds_people(tmp_path):
     from contacts import model, store
     shop = store.ContactStore(data_dir(tmp_path))
@@ -718,7 +715,6 @@ def test_an_import_without_an_organisation_card_adds_people(tmp_path):
 
 # AC-9.3
 
-@T6
 def test_the_imported_organisation_card_is_recognised(tmp_path):
     from contacts import model, store
     people = (vcard_text('Arwa Mohamed', key='ENPAL')
@@ -743,7 +739,6 @@ def test_the_imported_organisation_card_is_recognised(tmp_path):
     assert [one.fn for one in contact.people] == ['Arwa Mohamed', 'Bob Smith']
 
 
-@T6
 def test_a_person_card_joins_its_sender_by_organisation(tmp_path):
     """A card from another address book has no X-MIAZ-KEY; its ORG finds the key."""
     from contacts import model, store
@@ -759,7 +754,6 @@ def test_a_person_card_joins_its_sender_by_organisation(tmp_path):
 
 # AC-10.1
 
-@T6
 def test_importing_a_known_person_updates_it(tmp_path):
     from contacts import model, store
     shop = store.ContactStore(data_dir(tmp_path))
@@ -773,7 +767,6 @@ def test_importing_a_known_person_updates_it(tmp_path):
     assert [one.value for one in people[0].emails] == ['new@enpal.example']
 
 
-@T6
 def test_a_person_is_matched_by_uid_before_name(tmp_path):
     from contacts import model, store
     shop = store.ContactStore(data_dir(tmp_path))
@@ -787,7 +780,6 @@ def test_a_person_is_matched_by_uid_before_name(tmp_path):
 
 # AC-10.2
 
-@T6
 def test_importing_twice_adds_no_one(tmp_path):
     from contacts import store
     source = write_text(os.path.join(str(tmp_path), 'in.vcf'), ENPAL_FILE)
@@ -800,7 +792,6 @@ def test_importing_twice_adds_no_one(tmp_path):
 
 # AC-11.1
 
-@T6
 def test_people_survive_an_export_and_import(tmp_path):
     from contacts import store
     first = store.ContactStore(os.path.join(str(tmp_path), 'first'))
@@ -814,3 +805,15 @@ def test_people_survive_an_export_and_import(tmp_path):
     assert [one.fn for one in contact.people] == ['Arwa Mohamed', 'Bob Smith']
     assert [one.emails[0].value for one in contact.people] == [
         'arwa@enpal.example', 'bob@enpal.example']
+
+
+def test_reimporting_a_one_card_contact_updates_it_and_adds_no_person(tmp_path):
+    """JOHNDOE is one person: its card again is its card, not one of its people."""
+    from contacts import store
+    source = write_text(os.path.join(str(tmp_path), 'in.vcf'), FULL_CARD)
+    shop = store.ContactStore(data_dir(tmp_path))
+    shop.import_file(source)
+    shop.import_file(source)
+    contact = store.ContactStore(shop.data_dir).get('JOHNDOE')
+    assert contact.fn == 'John Doe'
+    assert contact.people == []

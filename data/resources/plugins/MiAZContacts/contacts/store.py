@@ -54,6 +54,68 @@ def mint_key(name, taken, valid_key=None):
     return f'{base}{number}'
 
 
+def _same_person(one, other):
+    """Two people are the same by UID when both have one, else by name."""
+    if one.uid and other.uid:
+        return one.uid == other.uid
+    name = one.person_name().strip().lower()
+    return bool(name) and name == other.person_name().strip().lower()
+
+
+def _is_organisation(card, contact, description, existing):
+    """Whether an imported card is the organisation card of its key.
+
+    It says so (KIND:org), or its name is its company's, or its name is the
+    description the documents use for the key. A card that is the existing
+    organisation card again, by UID or by name, is it too, so importing a
+    file twice does not turn the organisation into one of its own people.
+    """
+    kind = card.get('KIND')
+    if kind is not None and kind.text().strip().lower() == 'org':
+        return True
+    name = contact.fn.strip().lower()
+    if not name:
+        return False
+    if contact.org and name == contact.org.strip().lower():
+        return True
+    if description and name == description.strip().lower():
+        return True
+    if existing is not None:
+        if contact.uid and existing.uid:
+            return contact.uid == existing.uid
+        return name == existing.fn.strip().lower()
+    return False
+
+
+def merge_cards(existing, members, description=''):
+    """One key's contact after importing members, a list of (card, contact).
+
+    The organisation card is the first member that is one; else the existing
+    contact stays, and a key with none takes the first member. Every other
+    member is a person: it replaces the person it matches or is appended.
+    """
+    organisation = next((contact for card, contact in members
+                         if _is_organisation(card, contact, description, existing)), None)
+    if organisation is not None:
+        organisation.people = list(existing.people) if existing is not None else []
+    elif existing is not None:
+        organisation = existing
+    else:
+        organisation = members[0][1]
+        organisation.people = []
+    for _card, contact in members:
+        if contact is organisation:
+            continue
+        contact.people = []
+        for position, person in enumerate(organisation.people):
+            if _same_person(person, contact):
+                organisation.people[position] = contact
+                break
+        else:
+            organisation.people.append(contact)
+    return organisation
+
+
 class ContactStore:
     """Every contact of one repository, one file per person key."""
 
@@ -140,9 +202,14 @@ class ContactStore:
         return True
 
     def import_file(self, path, known_names=None, valid_key=None):
-        """Read a file of cards into the store, matching each to a key."""
+        """Read a file of cards into the store, matching each to a key.
+
+        Cards are grouped by key and each key is saved once: one card can be
+        its organisation card and every other card is one of its people.
+        """
         result = ImportResult()
         names = {name.lower(): key for name, key in (known_names or {}).items()}
+        descriptions = {key: name for name, key in (known_names or {}).items()}
         try:
             with open(path, encoding='utf-8', errors='replace') as handle:
                 cards = vcard.parse(handle.read())
@@ -151,32 +218,49 @@ class ContactStore:
                 self.log.error(f"Could not read '{path}': {error}")
             result.failed.append(os.path.basename(path))
             return result
+        grouped = {}
         for card in cards:
             try:
                 contact = Contact.from_card(card)
                 key = contact.key
+                name = (card.get('FN').text() if card.get('FN') else '')
                 if not key:
-                    name = (card.get('FN').text() if card.get('FN') else '')
                     key = names.get(name.lower(), '')
+                if not key and contact.org:
+                    # A card from another address book names its company in
+                    # ORG; that finds the key when the person's name does not.
+                    key = names.get(contact.org.lower(), '')
                 if not key:
-                    taken = set(self.load()) | set(names.values())
-                    name = (card.get('FN').text() if card.get('FN') else '')
+                    taken = set(self.load()) | set(names.values()) | set(grouped)
                     key = mint_key(name, taken, valid_key=valid_key)
-                existed = key in self.load()
+                self.path_for(key)
                 contact.key = key
-                self.save(contact)
-                (result.updated if existed else result.added).append(key)
+                grouped.setdefault(key, []).append((card, contact))
             except (ValueError, OSError, UnicodeError) as error:
                 if self.log is not None:
                     self.log.warning(f"A card could not be imported: {error}")
                 result.failed.append(str(error))
+        for key, members in grouped.items():
+            try:
+                existing = self.load().get(key)
+                merged = merge_cards(existing, members, descriptions.get(key, ''))
+                self.save(merged)
+                (result.updated if existing is not None else result.added).append(key)
+            except (ValueError, OSError, UnicodeError) as error:
+                if self.log is not None:
+                    self.log.warning(f"The cards of '{key}' could not be imported: {error}")
+                result.failed.append(str(error))
         return result
 
     def export_file(self, path, keys=None):
-        """Write contacts as one file of cards. Returns how many were written."""
+        """Write contacts, people included, as one file of cards.
+
+        Returns how many contacts were written, not how many cards.
+        """
         contacts = self.load()
-        chosen = sorted(keys) if keys is not None else sorted(contacts)
-        cards = [contacts[key].to_card() for key in chosen if key in contacts]
+        chosen = [key for key in (sorted(keys) if keys is not None else sorted(contacts))
+                  if key in contacts]
+        cards = [card for key in chosen for card in contacts[key].to_cards()]
         with open(path, 'w', encoding='utf-8', newline='') as handle:
             handle.write(vcard.serialize(cards))
-        return len(cards)
+        return len(chosen)
