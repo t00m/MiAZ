@@ -26,7 +26,6 @@ import pytest
 
 from MiAZ.backend.plugins import plugin_data_dir
 
-T5 = pytest.mark.xfail(strict=True, reason='spec 002 T-5: the send flow')
 T6 = pytest.mark.xfail(strict=True, reason='spec 002 T-6: Send to and the contacts')
 
 MORTGAGE = '20260612-ES-FIN-BANKX-INV-mortgage-JOHNDOE.pdf'
@@ -189,7 +188,6 @@ def test_button_follows_the_selection(clean_view, sendmail):
 
 # AC-1.4
 
-@T5
 def test_button_and_menu_do_the_same(clean_view, sendmail, stub, spies):
     clean_view.select_documents(MORTGAGE)
     clean_view.widget('plugin-sendmail-button').emit('clicked')
@@ -203,7 +201,6 @@ def test_button_and_menu_do_the_same(clean_view, sendmail, stub, spies):
 
 # AC-2.3
 
-@T5
 def test_send_hands_the_selection_to_the_client(clean_view, sendmail, stub, spies,
                                                sandbox):
     clean_view.select_documents(MORTGAGE, PERMIT)
@@ -250,7 +247,6 @@ def test_cancel_starts_nothing(clean_view, sendmail, contacts, stub, spies):
 
 # AC-3.5
 
-@T5
 def test_contacts_disabled_reads_nothing(clean_view, sendmail, stub, spies, sandbox):
     folder = plugin_data_dir(sandbox['Alpha'], 'MiAZContacts')
     os.makedirs(folder, exist_ok=True)
@@ -271,7 +267,6 @@ def test_contacts_disabled_reads_nothing(clean_view, sendmail, stub, spies, sand
 
 # AC-4.1
 
-@T6
 def test_no_address_skips_the_dialog(clean_view, sendmail, contacts_without_addresses,
                                      stub, spies):
     clean_view.select_documents(MORTGAGE)
@@ -292,7 +287,6 @@ def test_nothing_selected_starts_nothing(clean_view, sendmail, stub, spies):
 
 # AC-7.1
 
-@T5
 def test_missing_file_is_named(clean_view, sendmail, stub, spies, sandbox):
     clean_view.select_documents(PERMIT)
     path = _path(sandbox, PERMIT)
@@ -310,7 +304,6 @@ def test_missing_file_is_named(clean_view, sendmail, stub, spies, sandbox):
 
 # AC-8.1
 
-@T5
 def test_client_that_does_not_start_is_reported(clean_view, sendmail, stub, spies):
     stub.exit_with(3)
     clean_view.select_documents(MORTGAGE)
@@ -324,7 +317,6 @@ def test_client_that_does_not_start_is_reported(clean_view, sendmail, stub, spie
 
 # AC-9.1
 
-@T5
 def test_no_xdg_email(clean_view, sendmail, stub, spies, tmp_path, monkeypatch):
     empty = tmp_path / 'empty'
     empty.mkdir()
@@ -339,7 +331,6 @@ def test_no_xdg_email(clean_view, sendmail, stub, spies, tmp_path, monkeypatch):
 
 # AC-11.1
 
-@T5
 def test_large_attachments_ask_first(clean_view, sendmail, stub, spies, monkeypatch):
     compose = sys.modules['mailout.compose']
     monkeypatch.setattr(compose, 'LARGE', 1)
@@ -358,7 +349,6 @@ def test_large_attachments_ask_first(clean_view, sendmail, stub, spies, monkeypa
 
 # AC-12.1
 
-@T5
 def test_toast_after_opening(clean_view, sendmail, stub, spies):
     clean_view.select_documents(MORTGAGE, ELECTRICITY, PERMIT)
     _send(clean_view, sendmail)

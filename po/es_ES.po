@@ -7997,6 +7997,47 @@ msgstr "El cliente de correo falló."
 #, python-brace-format
 msgid "xdg-email ended with status {status}."
 msgstr "xdg-email terminó con el estado {status}."
+#: data/resources/plugins/MiAZSendMail/sendmail.py:140
+#, python-brace-format
+msgid "These documents add up to {size}. Many mail servers refuse messages over 25 MB."
+msgstr "Estos documentos suman {size}. Muchos servidores de correo rechazan los mensajes de más de 25 MB."
+
+#: data/resources/plugins/MiAZSendMail/sendmail.py:156
+msgid "Large attachments"
+msgstr "Adjuntos grandes"
+
+#: data/resources/plugins/MiAZSendMail/sendmail.py:158
+msgid "Send Anyway"
+msgstr "Enviar de todos modos"
+
+#: data/resources/plugins/MiAZSendMail/sendmail.py:193
+#, python-brace-format
+msgid "Opened a new message with {count} document"
+msgid_plural "Opened a new message with {count} documents"
+msgstr[0] "Se abrió un mensaje nuevo con {count} documento"
+msgstr[1] "Se abrió un mensaje nuevo con {count} documentos"
+
+#: data/resources/plugins/MiAZSendMail/sendmail.py:201
+msgid "The mail client did not start"
+msgstr "El cliente de correo no se inició"
+
+#: data/resources/plugins/MiAZSendMail/sendmail.py:205
+msgid "This document is not in the repository any more:"
+msgid_plural "These documents are not in the repository any more:"
+msgstr[0] "Este documento ya no está en el repositorio:"
+msgstr[1] "Estos documentos ya no están en el repositorio:"
+
+#: data/resources/plugins/MiAZSendMail/sendmail.py:209
+msgid "Nothing was sent"
+msgstr "No se envió nada"
+
+#: data/resources/plugins/MiAZSendMail/sendmail.py:214
+msgid "Sending by email needs the command <b>xdg-email</b>, which is not installed. The <b>xdg-utils</b> package provides it.\n\nInstall it and try again:\n\n• Fedora: <tt>sudo dnf install xdg-utils</tt>\n• Debian/Ubuntu: <tt>sudo apt install xdg-utils</tt>\n• Arch: <tt>sudo pacman -S xdg-utils</tt>"
+msgstr "Para enviar por correo hace falta la orden <b>xdg-email</b>, que no está instalada. La proporciona el paquete <b>xdg-utils</b>.\n\nInstálelo y vuelva a intentarlo:\n\n• Fedora: <tt>sudo dnf install xdg-utils</tt>\n• Debian/Ubuntu: <tt>sudo apt install xdg-utils</tt>\n• Arch: <tt>sudo pacman -S xdg-utils</tt>"
+
+#: data/resources/plugins/MiAZSendMail/sendmail.py:220
+msgid "xdg-email is not installed"
+msgstr "xdg-email no está instalado"
 
 #~ msgid ""
 #~ "Show or hide the sidebar.\n"
