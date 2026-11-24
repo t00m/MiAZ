@@ -5923,6 +5923,13 @@ msgstr[1] "{code} ({field}), {count} documentos"
 msgid "{code} ({field})"
 msgstr "{code} ({field})"
 
+#: data/resources/plugins/MiAZDoctor/doctor.py:458
+#, python-brace-format
+msgid "Show the document using this value"
+msgid_plural "Show the {count} documents using this value"
+msgstr[0] "Mostrar el documento que usa este valor"
+msgstr[1] "Mostrar los {count} documentos que usan este valor"
+
 #: data/resources/plugins/MiAZDoctor/doctor.py:774
 #, python-brace-format
 msgid "and {count} more"

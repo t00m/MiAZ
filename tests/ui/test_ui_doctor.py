@@ -582,3 +582,27 @@ def test_delete_confirmation_opens_over_the_health_window(miaz, doctor):
         window.close()
         miaz.app.remove_widget('doctor-dialog')
         miaz.pump(0.2)
+
+
+def test_clicking_a_value_shows_the_documents_using_it(miaz, doctor):
+    """A value row shows its documents in the workspace when clicked."""
+    index = miaz.service('index')
+    workspace = miaz.widget('workspace')
+    items = list(index.documents())
+    assert items, 'the sandbox repository has documents'
+    code = items[0].sentby_id
+    expected = {item.id for item in items if item.sentby_id == code}
+    row = doctor._build_repair_row('undescribed-codes', 'SentBy', code, len(expected))
+    assert row.get_activatable()
+    try:
+        row.emit('activated')
+        miaz.pump(0.5)
+        assert set(workspace.get_shown_documents()) == expected
+    finally:
+        workspace.clear_documents()
+        miaz.pump(0.3)
+
+
+def test_an_unused_value_row_is_not_clickable(miaz, doctor):
+    row = doctor._build_repair_row('unused-codes', 'SentBy', 'NOBODY', 0)
+    assert not row.get_activatable()

@@ -19,7 +19,7 @@ from gi.repository import Gtk
 from MiAZ.backend.doctor import (
     NOTE, PROBLEM, WARNING, REASON_ALPHABETICAL, REASON_BAD_NAME,
     REASON_NO_NOTES, REASON_NUMBERED_COPY, REASON_UNKNOWN_VALUE,
-    build_report, summarise)
+    build_report, documents_for, summarise)
 from MiAZ.backend.duplicates import find_duplicates
 from MiAZ.backend.tasks import run_in_background
 from MiAZ.backend.vocabhealth import FIELD_POSITION, is_unnamed
@@ -450,6 +450,15 @@ class Doctor(MiAZExtension):
                                   '{field}, used by {count} documents',
                                   count).format(field=field, count=count)
                          if count else _('{field}, used by none').format(field=field))
+        # A value is easier to name, or to judge, with its documents in view:
+        # clicking the row shows them in the workspace.
+        if count:
+            row.set_activatable(True)
+            row.set_tooltip_text(ngettext(
+                'Show the document using this value',
+                'Show the {count} documents using this value',
+                count).format(count=count))
+            row.connect('activated', self._on_show_value, field, code)
         if check == 'unused-codes':
             button = Gtk.Button(label=_('Remove'))
             button.add_css_class('destructive-action')
@@ -741,6 +750,17 @@ class Doctor(MiAZExtension):
         config.remove_used(code)
         row.set_subtitle(_('Removed from the vocabulary'))
         button.set_sensitive(False)
+
+    def _on_show_value(self, row, field, code):
+        """Put the documents using one vocabulary value in front of the user."""
+        workspace = self.app.get_widget('workspace')
+        index = self.app.get_service('index')
+        if workspace is None or index is None:
+            return
+        filenames = [item.id for item in index.documents()]
+        found = documents_for(filenames, [(field, code, 1)])
+        workspace.show_documents(sorted(found), label=_('{code} ({field})').format(
+            code=code, field=field))
 
     def _on_show(self, button, finding):
         """Put the documents a finding named in front of the user."""
