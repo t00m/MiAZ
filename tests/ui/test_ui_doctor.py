@@ -557,3 +557,28 @@ def test_delete_all_marked_copies_asks_once_for_every_group(miaz, doctor):
         doctor.util.filename_delete = original
     names = sorted(path.rsplit('/', 1)[-1] for path in deleted)
     assert names == sorted([groups[0][1], groups[1][1], groups[1][2]])
+
+
+def test_delete_confirmation_opens_over_the_health_window(miaz, doctor):
+    """The question belongs on the window the user clicked in. Presented over
+    the main window it sat behind the health window, out of sight."""
+    group = ['20260101-ES-FIN-BANKX-INV-rent-JOHNDOE.pdf',
+             '20260101-ES-FIN-BANKX-INV-rent_2-JOHNDOE.pdf']
+    finding = Finding('duplicates', WARNING, 'Groups of documents with identical content',
+                      [group], 'hint', documents=list(group), keep=[group[0]])
+    doctor._show_report([finding])
+    miaz.pump(0.3)
+    window = miaz.widget('doctor-dialog')
+    try:
+        delete = [b for b in buttons(window)
+                  if b.get_label() == 'Delete the other copy'][0]
+        delete.emit('clicked')
+        miaz.pump(0.3)
+        dialog = miaz.widget('doctor-delete-dialog')
+        assert dialog is not None, 'deleting asks first'
+        assert dialog.get_root() is window, 'the question opens where the button is'
+        dialog.force_close()
+    finally:
+        window.close()
+        miaz.app.remove_widget('doctor-dialog')
+        miaz.pump(0.2)

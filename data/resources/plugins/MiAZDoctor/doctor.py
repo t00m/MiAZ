@@ -619,7 +619,9 @@ class Doctor(MiAZExtension):
         dialog.connect('response', self._on_delete_copies_response,
                        heading, state, others, with_notes, move_notes)
         self.app.add_widget('doctor-delete-dialog', dialog)
-        dialog.present(self.app.get_widget('window'))
+        # Over the health window, where the button is, not the main window
+        # behind it: there the question is hidden and easy to miss.
+        dialog.present(button.get_root() or self.app.get_widget('window'))
 
     def _on_delete_all_marked(self, button):
         """One confirmation for every group, instead of one per group."""
@@ -654,7 +656,7 @@ class Doctor(MiAZExtension):
             widget=move_notes, confirm_label=_('Delete'))
         dialog.connect('response', self._on_delete_all_response, plan, move_notes)
         self.app.add_widget('doctor-delete-dialog', dialog)
-        dialog.present(self.app.get_widget('doctor-dialog') or self.app.get_widget('window'))
+        dialog.present(button.get_root() or self.app.get_widget('window'))
 
     def _on_delete_all_response(self, _dialog, response, plan, move_notes):
         if response != 'apply':

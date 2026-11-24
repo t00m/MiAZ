@@ -26,6 +26,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Repository health: "Delete the other copy" asked behind the window.** The confirmation opened over the main window, hidden by the Repository health window where the button was. It now opens over the window that holds the button, for both that button and "Delete all marked copies".
+
 - **Two icons were missing outside KDE, and Clear filters was a scaled-down picture.** The help window's "open in browser" button and MiAZDoctor's all-clear row asked for icons only the Breeze theme ships, so GNOME showed a missing-icon square. The sidebar's Clear filters button shrank a 48 px colour PNG that did not follow the theme. All three now use symbolic icons that MiAZ or libadwaita install.
 
 - **The AI assistant loads its libraries on Fedora.** Asking the AI for a document's fields failed with "The installed pydantic-core version (2.46.5) is incompatible with the current pydantic version". Fedora's venv keeps compiled packages in a separate `lib64` tree, and MiAZ added only `lib` to `sys.path`, so the venv's pydantic met the older system `pydantic_core`. Every site-packages tree of `~/.MiAZ/opt/venv` now reaches `sys.path`, counted once where `lib64` is a symlink, and the installed list reads both.
