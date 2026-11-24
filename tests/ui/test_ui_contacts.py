@@ -2,6 +2,8 @@
 
 """The Contacts view: one card per party of the documents on screen."""
 
+import os
+
 import pytest
 
 
@@ -234,3 +236,167 @@ def test_the_manager_says_what_contacts_are_for_before_the_first_one(contacts, c
     manager.refresh()
     assert manager.stack.get_visible_child_name() == 'empty'
     assert manager.empty.get_title() == 'No contacts yet'
+
+
+# Spec 003: several people per key. What the editor exposes to these tests,
+# and T-7 of docs/specs/changes/003 holds it to: add_person(person=None)
+# returning a PersonRow, remove_person(row), person_rows(), people_group,
+# people_empty (the "No people" row) and can_save(); a PersonRow has row_fn,
+# row_given, row_family and row_title (Adw.EntryRow), add_email(entry),
+# add_phone(entry) and needs_name().
+
+T7 = pytest.mark.xfail(strict=True, reason='spec 003 T-7: people in the editor, card and manager')
+
+
+def _enpal(*names):
+    from contacts.model import Contact, Entry
+    return Contact(key='ENPAL', fn='Enpal', org='Enpal', people=[
+        Contact(fn=name, emails=[Entry(type='work', value=f"{name.split()[0].lower()}@enpal.example")])
+        for name in names])
+
+
+@pytest.fixture
+def enpal(contacts):
+    """ENPAL saved with whatever the test puts in it, removed afterwards."""
+    store = contacts.get_store()
+    yield store
+    store.load(force=True)
+    store.delete('ENPAL')
+
+
+def _reload(contacts, key):
+    store = contacts.get_store()
+    store.load(force=True)
+    return store.get(key)
+
+
+# AC-5.1
+
+@T7
+def test_the_editor_adds_a_person(contacts, clean_view, enpal):
+    from contacts.model import Entry
+    enpal.save(_enpal('Arwa Mohamed'))
+    editor = contacts.make_editor()
+    editor.load('ENPAL', 'Enpal')
+    assert len(editor.person_rows()) == 1
+    row = editor.add_person()
+    row.row_fn.set_text('Bob Smith')
+    row.row_title.set_text('Installer')
+    row.add_email(Entry(type='work', value='bob@enpal.example'))
+    enpal.save(editor.build_contact())
+    people = _reload(contacts, 'ENPAL').people
+    assert [one.fn for one in people] == ['Arwa Mohamed', 'Bob Smith']
+    assert people[1].title == 'Installer'
+    assert [one.value for one in people[1].emails] == ['bob@enpal.example']
+
+
+# AC-5.2
+
+@T7
+def test_the_editor_removes_a_person(contacts, clean_view, enpal):
+    enpal.save(_enpal('Arwa Mohamed', 'Bob Smith'))
+    editor = contacts.make_editor()
+    editor.load('ENPAL', 'Enpal')
+    editor.remove_person(editor.person_rows()[0])
+    enpal.save(editor.build_contact())
+    assert [one.fn for one in _reload(contacts, 'ENPAL').people] == ['Bob Smith']
+
+
+# AC-5.3
+
+@T7
+def test_the_people_group_is_always_shown(contacts, clean_view):
+    editor = contacts.make_editor()
+    editor.load('JOHNDOE', 'John Doe')
+    assert editor.people_group.get_title() == 'People'
+    assert editor.person_rows() == []
+    assert editor.people_empty.get_visible()
+    assert editor.people_empty.get_title() == 'No people'
+    editor.add_person()
+    assert not editor.people_empty.get_visible()
+
+
+# AC-7.1
+
+@T7
+def test_a_nameless_person_is_refused(contacts, clean_view, enpal):
+    from contacts.model import Entry
+    enpal.save(_enpal('Arwa Mohamed'))
+    before = open(enpal.path_for('ENPAL'), encoding='utf-8').read()
+    editor = contacts.make_editor()
+    dialog = editor.present(clean_view.widget('window'), 'ENPAL', 'Enpal')
+    clean_view.pump(0.2)
+    try:
+        row = editor.add_person()
+        row.add_email(Entry(type='work', value='who@enpal.example'))
+        clean_view.pump(0.1)
+        assert row.needs_name()
+        assert row.has_css_class('error')
+        assert 'A person needs a name' in (row.get_subtitle() or '')
+        assert not editor.can_save()
+        apply = dialog.get_response_button('apply')
+        assert not apply.get_sensitive()
+        apply.emit('clicked')
+        clean_view.pump(0.2)
+        assert dialog.get_root() is not None, 'the editor stays open'
+        assert open(enpal.path_for('ENPAL'), encoding='utf-8').read() == before
+        row.row_fn.set_text('Carla Ruiz')
+        clean_view.pump(0.1)
+        assert editor.can_save() and apply.get_sensitive()
+        assert not row.has_css_class('error')
+    finally:
+        dialog.close()
+        clean_view.pump(0.2)
+
+
+# AC-7.2
+
+@T7
+def test_a_blank_person_row_is_dropped(contacts, clean_view, enpal):
+    enpal.save(_enpal('Arwa Mohamed'))
+    editor = contacts.make_editor()
+    editor.load('ENPAL', 'Enpal')
+    blank = editor.add_person()
+    assert not blank.needs_name()
+    assert editor.can_save()
+    assert [one.fn for one in editor.build_contact().people] == ['Arwa Mohamed']
+
+
+# AC-8.1
+
+@T7
+def test_the_card_counts_the_people(contacts, clean_view):
+    from contacts.card import ContactCard
+    from contacts.parties import Party
+    card = ContactCard()
+    card.update(Party(key='ENPAL', description='Enpal'), _enpal('Arwa Mohamed', 'Bob Smith'))
+    lines = []
+    child = card.details.get_first_child()
+    while child is not None:
+        lines.append(child.get_label())
+        child = child.get_next_sibling()
+    assert '2 people' in lines
+
+
+# AC-12.1
+
+@T7
+def test_deleting_a_key_says_how_many_people_go(contacts, clean_view, enpal, monkeypatch):
+    enpal.save(_enpal('Arwa Mohamed', 'Bob Smith'))
+    manager = contacts.make_manager()
+    asked = []
+
+    class Dialog:
+        def present(self, parent):
+            pass
+
+    def show_confirmation(**kwargs):
+        asked.append(kwargs)
+        return Dialog()
+
+    monkeypatch.setattr(manager.srvdlg, 'show_confirmation', show_confirmation)
+    manager._delete('ENPAL', enpal.get('ENPAL'))
+    assert len(asked) == 1
+    assert 'Its 2 people are deleted too.' in asked[0]['body']
+    asked[0]['callback'](None, 'apply', None)
+    assert not os.path.exists(enpal.path_for('ENPAL'))
