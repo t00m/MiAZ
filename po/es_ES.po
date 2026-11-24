@@ -8038,6 +8038,20 @@ msgstr "Para enviar por correo hace falta la orden <b>xdg-email</b>, que no est√
 #: data/resources/plugins/MiAZSendMail/sendmail.py:220
 msgid "xdg-email is not installed"
 msgstr "xdg-email no est√° instalado"
+#: data/resources/plugins/MiAZSendMail/sendmail.py:210
+msgid "Nobody"
+msgstr "Nadie"
+
+#: data/resources/plugins/MiAZSendMail/sendmail.py:210
+msgid "Choose in the mail client"
+msgstr "Elegir en el cliente de correo"
+
+#: data/resources/plugins/MiAZSendMail/sendmail.py:240
+msgid "Recipient and sender"
+msgstr "Destinatario y remitente"
+#: data/resources/plugins/MiAZSendMail/sendmail.py:231
+msgid "Send the message to"
+msgstr "Enviar el mensaje a"
 
 #~ msgid ""
 #~ "Show or hide the sidebar.\n"

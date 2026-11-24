@@ -26,7 +26,6 @@ import pytest
 
 from MiAZ.backend.plugins import plugin_data_dir
 
-T6 = pytest.mark.xfail(strict=True, reason='spec 002 T-6: Send to and the contacts')
 
 MORTGAGE = '20260612-ES-FIN-BANKX-INV-mortgage-JOHNDOE.pdf'
 ELECTRICITY = '20260505-ES-HOU-ACME-INV-electricity-JOHNDOE.pdf'
@@ -214,7 +213,6 @@ def test_send_hands_the_selection_to_the_client(clean_view, sendmail, stub, spie
 
 # AC-3.3
 
-@T6
 def test_chosen_address_is_used(clean_view, sendmail, contacts, stub, spies):
     clean_view.select_documents(ELECTRICITY)
     _send(clean_view, sendmail)
@@ -236,7 +234,6 @@ def test_chosen_address_is_used(clean_view, sendmail, contacts, stub, spies):
 
 # AC-3.4
 
-@T6
 def test_cancel_starts_nothing(clean_view, sendmail, contacts, stub, spies):
     clean_view.select_documents(ELECTRICITY)
     _send(clean_view, sendmail)

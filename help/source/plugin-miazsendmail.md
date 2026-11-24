@@ -28,7 +28,7 @@ sending.
 
 ## Who the message goes to {#send-to}
 
-The **Send to** list comes from the [Contacts](plugin-miazcontacts.md) plugin.
+The list of addresses comes from the [Contacts](plugin-miazcontacts.md) plugin.
 It shows every email address of the senders and recipients of the selected
 documents, recipients first. When the Contacts plugin is off, or none of them
 has an address, MiAZ skips the question and the message opens with no

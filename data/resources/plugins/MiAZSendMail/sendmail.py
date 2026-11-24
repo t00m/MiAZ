@@ -17,10 +17,12 @@ import shutil
 from gettext import gettext as _
 from gettext import ngettext
 
+from gi.repository import Adw
 from gi.repository import Gio
 from gi.repository import GLib
 from gi.repository import Gtk
 
+from MiAZ.backend.plugins import plugin_data_dir
 from MiAZ.frontend.desktop.services.pluginsystem import MiAZExtension, MiAZPlugin
 from MiAZ.frontend.desktop.widgets import barstyle
 
@@ -45,6 +47,8 @@ plugin_info = {
 
 BUTTON_KEY = 'plugin-sendmail-button'
 SIZE_KEY = 'plugin-sendmail-size-question'
+SENDTO_KEY = 'plugin-sendmail-sendto'
+CONTACTS = 'MiAZContacts'
 ICON_NAME = 'mail-send-symbolic'
 
 
@@ -162,7 +166,79 @@ class SendMail(MiAZExtension):
         dialog.present(self.app.get_widget('window'))
 
     def _choose_recipient(self, items, paths):
-        self._launch(items, paths, None)
+        found = compose.candidates(items, self._read_contacts())
+        if not found:
+            self.log.debug('No sender or recipient of the selection has an email '
+                           'address: the message opens with no recipient')
+            self._launch(items, paths, None)
+            return
+        self._ask_recipient(items, paths, found)
+
+    def _read_contacts(self):
+        """key -> (name, [addresses]), or nothing when MiAZContacts is not loaded.
+
+        Loaded is what counts: its contacts package is importable only then.
+        """
+        if self.app.get_widget(f'plugin-{CONTACTS}') is None:
+            self.log.debug(f'{CONTACTS} is not loaded: no contact is read')
+            return {}
+        try:
+            from contacts.store import ContactStore
+            store = ContactStore(plugin_data_dir(self.repository.docs, CONTACTS), self.log)
+            cards = store.load()
+        except Exception as error:
+            self.log.debug(f'The contacts could not be read: {error}')
+            return {}
+        return {key: (card.display_name(), [entry.value for entry in card.emails])
+                for key, card in cards.items()}
+
+    def _ask_recipient(self, items, paths, found):
+        """Send to: one row per address, and Nobody, which is chosen to begin with."""
+        group = Adw.PreferencesGroup()
+        nobody = Gtk.CheckButton(active=True)
+        checks = []
+        for position, candidate in enumerate(found):
+            check = Gtk.CheckButton()
+            check.set_group(nobody)
+            row = Adw.ActionRow(title=candidate.name, use_markup=False)
+            row.set_subtitle(f'{candidate.address} · {self._roles_text(candidate.roles)}')
+            row.add_prefix(check)
+            row.set_activatable_widget(check)
+            group.add(row)
+            self.app.add_widget(f'{SENDTO_KEY}-{position}', check)
+            checks.append(check)
+        row = Adw.ActionRow(title=_('Nobody'), subtitle=_('Choose in the mail client'))
+        row.add_prefix(nobody)
+        row.set_activatable_widget(nobody)
+        group.add(row)
+        self.app.add_widget(f'{SENDTO_KEY}-nobody', nobody)
+
+        answered = []
+
+        def on_response(dialog, response, _data=None):
+            if answered:
+                return
+            answered.append(response)
+            recipient = next((candidate.address for candidate, check in zip(found, checks)
+                              if check.get_active()), None)
+            self.app.remove_widgets_with_prefix(SENDTO_KEY)
+            dialog.close()
+            if response == 'apply':
+                self._launch(items, paths, recipient)
+            else:
+                self.log.debug('Sending cancelled in Send to')
+
+        dialog = self.srvdlg.show_action(title=_('Send the message to'), widget=group,
+                                         callback=on_response, width=480)
+        dialog.set_response_label('apply', _('Open'))
+        self.app.add_widget(SENDTO_KEY, dialog)
+        dialog.present(self.app.get_widget('window'))
+
+    @staticmethod
+    def _roles_text(roles):
+        if len(roles) == 2:
+            return _('Recipient and sender')
+        return _('Recipient') if roles[0] == compose.RECIPIENT else _('Sender')
 
     def _launch(self, items, paths, recipient):
         """Run xdg-email without waiting for it.
