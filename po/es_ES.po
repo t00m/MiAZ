@@ -8052,6 +8052,51 @@ msgstr "Enviar el mensaje a"
 #: data/resources/plugins/MiAZSendMail/sendmail.py:202
 msgid "Tick everyone the message goes to. Leave them all unticked to choose in the mail client."
 msgstr "Marque a todas las personas a las que va el mensaje. Déjelas todas sin marcar para elegir en el cliente de correo."
+#: data/resources/plugins/MiAZContacts/contacts/editor.py:165
+msgid "Job title"
+msgstr "Cargo"
+
+#: data/resources/plugins/MiAZContacts/contacts/editor.py:173
+msgid "Add email address"
+msgstr "Añadir dirección de correo"
+
+#: data/resources/plugins/MiAZContacts/contacts/editor.py:174
+msgid "Add telephone number"
+msgstr "Añadir número de teléfono"
+
+#: data/resources/plugins/MiAZContacts/contacts/editor.py:244
+msgid "New person"
+msgstr "Persona nueva"
+
+#: data/resources/plugins/MiAZContacts/contacts/editor.py:247
+msgid "A person needs a name"
+msgstr "Una persona necesita un nombre"
+
+#: data/resources/plugins/MiAZContacts/contacts/editor.py:311
+msgid "The people who write for this sender or recipient, each with their own email addresses and phones."
+msgstr "Las personas que escriben en nombre de este remitente o destinatario, cada una con sus propias direcciones de correo y teléfonos."
+
+#: data/resources/plugins/MiAZContacts/contacts/editor.py:315
+msgid "Add a person"
+msgstr "Añadir una persona"
+
+#: data/resources/plugins/MiAZContacts/contacts/editor.py:318
+msgid "No people"
+msgstr "Ninguna persona"
+
+#: data/resources/plugins/MiAZContacts/contacts/card.py:133
+#, python-brace-format
+msgid "{count} person"
+msgid_plural "{count} people"
+msgstr[0] "{count} persona"
+msgstr[1] "{count} personas"
+
+#: data/resources/plugins/MiAZContacts/contacts/manager.py:151
+#, python-brace-format
+msgid "Its {count} person is deleted too."
+msgid_plural "Its {count} people are deleted too."
+msgstr[0] "También se elimina su persona."
+msgstr[1] "También se eliminan sus {count} personas."
 
 #~ msgid ""
 #~ "Show or hide the sidebar.\n"

@@ -245,7 +245,6 @@ def test_the_manager_says_what_contacts_are_for_before_the_first_one(contacts, c
 # row_given, row_family and row_title (Adw.EntryRow), add_email(entry),
 # add_phone(entry) and needs_name().
 
-T7 = pytest.mark.xfail(strict=True, reason='spec 003 T-7: people in the editor, card and manager')
 
 
 def _enpal(*names):
@@ -272,7 +271,6 @@ def _reload(contacts, key):
 
 # AC-5.1
 
-@T7
 def test_the_editor_adds_a_person(contacts, clean_view, enpal):
     from contacts.model import Entry
     enpal.save(_enpal('Arwa Mohamed'))
@@ -292,7 +290,6 @@ def test_the_editor_adds_a_person(contacts, clean_view, enpal):
 
 # AC-5.2
 
-@T7
 def test_the_editor_removes_a_person(contacts, clean_view, enpal):
     enpal.save(_enpal('Arwa Mohamed', 'Bob Smith'))
     editor = contacts.make_editor()
@@ -304,7 +301,6 @@ def test_the_editor_removes_a_person(contacts, clean_view, enpal):
 
 # AC-5.3
 
-@T7
 def test_the_people_group_is_always_shown(contacts, clean_view):
     editor = contacts.make_editor()
     editor.load('JOHNDOE', 'John Doe')
@@ -318,7 +314,6 @@ def test_the_people_group_is_always_shown(contacts, clean_view):
 
 # AC-7.1
 
-@T7
 def test_a_nameless_person_is_refused(contacts, clean_view, enpal):
     from contacts.model import Entry
     enpal.save(_enpal('Arwa Mohamed'))
@@ -351,7 +346,6 @@ def test_a_nameless_person_is_refused(contacts, clean_view, enpal):
 
 # AC-7.2
 
-@T7
 def test_a_blank_person_row_is_dropped(contacts, clean_view, enpal):
     enpal.save(_enpal('Arwa Mohamed'))
     editor = contacts.make_editor()
@@ -364,7 +358,6 @@ def test_a_blank_person_row_is_dropped(contacts, clean_view, enpal):
 
 # AC-8.1
 
-@T7
 def test_the_card_counts_the_people(contacts, clean_view):
     from contacts.card import ContactCard
     from contacts.parties import Party
@@ -380,7 +373,6 @@ def test_the_card_counts_the_people(contacts, clean_view):
 
 # AC-12.1
 
-@T7
 def test_deleting_a_key_says_how_many_people_go(contacts, clean_view, enpal, monkeypatch):
     enpal.save(_enpal('Arwa Mohamed', 'Bob Smith'))
     manager = contacts.make_manager()

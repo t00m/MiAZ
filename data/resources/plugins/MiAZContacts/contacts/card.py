@@ -129,6 +129,9 @@ class ContactCard(Gtk.Box):
         lines = []
         if contact.org and contact.org != contact.fn:
             lines.append(contact.org)
+        if contact.people:
+            lines.append(ngettext('{count} person', '{count} people',
+                                  len(contact.people)).format(count=len(contact.people)))
         for address in contact.addresses[:1]:
             lines.append(', '.join(address.lines()))
         for entry in contact.phones[:SHOWN]:

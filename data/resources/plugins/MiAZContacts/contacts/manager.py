@@ -143,12 +143,16 @@ class ContactManager:
             self.store.delete(key)
             self.refresh()
             self.plugin.refresh_view()
+        body = _('The details of {name} are deleted. {key} stays in the '
+                 'vocabulary, because documents are filed under it.').format(
+                     name=contact.display_name(), key=key)
+        if contact.people:
+            count = len(contact.people)
+            body += ' ' + ngettext('Its {count} person is deleted too.',
+                                   'Its {count} people are deleted too.',
+                                   count).format(count=count)
         dialog = self.srvdlg.show_confirmation(
-            title=_('Delete these details?'),
-            body=_('The details of {name} are deleted. {key} stays in the '
-                   'vocabulary, because documents are filed under it.').format(
-                       name=contact.display_name(), key=key),
-            callback=responded)
+            title=_('Delete these details?'), body=body, callback=responded)
         dialog.present(window)
 
     def _add_to_pool(self, key, description):
