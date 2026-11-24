@@ -7965,6 +7965,38 @@ msgstr "Abrir los ajustes de este plug-in"
 #: MiAZ/frontend/desktop/widgets/pluginlist.py:176
 msgid "Help for this plugin"
 msgstr "Ayuda de este plug-in"
+#: data/resources/plugins/MiAZSendMail/sendmail.py:26
+msgid "Send documents by email"
+msgstr "Enviar documentos por correo electrónico"
+
+#: data/resources/plugins/MiAZSendMail/sendmail.py:34
+msgid "Send by email…"
+msgstr "Enviar por correo electrónico…"
+
+#: data/resources/plugins/MiAZSendMail/sendmail.py:94
+msgid "Send by email"
+msgstr "Enviar por correo"
+
+#: data/resources/plugins/MiAZSendMail/sendmail.py:95
+msgid "Open a new message with the selected documents attached"
+msgstr "Abrir un mensaje nuevo con los documentos seleccionados adjuntos"
+
+#: data/resources/plugins/MiAZSendMail/mailout/compose.py:93
+msgid "One of the documents could not be read."
+msgstr "No se pudo leer uno de los documentos."
+
+#: data/resources/plugins/MiAZSendMail/mailout/compose.py:95
+msgid "No mail client is set up on this desktop."
+msgstr "No hay ningún cliente de correo configurado en este escritorio."
+
+#: data/resources/plugins/MiAZSendMail/mailout/compose.py:97
+msgid "The mail client failed."
+msgstr "El cliente de correo falló."
+
+#: data/resources/plugins/MiAZSendMail/mailout/compose.py:98
+#, python-brace-format
+msgid "xdg-email ended with status {status}."
+msgstr "xdg-email terminó con el estado {status}."
 
 #~ msgid ""
 #~ "Show or hide the sidebar.\n"

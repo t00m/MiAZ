@@ -27,4 +27,5 @@ plugin-ocr
 plugin-periodicity
 plugin-projects
 plugin-related
+plugin-sendmail
 plugin-wsfont

@@ -27,8 +27,7 @@ PLUGINS = [
     'MiAZExport2Zip', 'MiAZImportFromScan',
     'MiAZImportFromZip', 'MiAZInsights', 'MiAZOCR', 'MiAZOikos',
     'MiAZPeriodicity', 'MiAZProjectMgt', 'MiAZWSFont',
-    pytest.param('MiAZSendMail', marks=pytest.mark.xfail(
-        strict=True, reason='spec 002 T-4: the plugin files')),
+    'MiAZSendMail',
 ]
 
 # Signal by signal, the objects a plugin can reach that outlive it.

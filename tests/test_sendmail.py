@@ -27,7 +27,6 @@ gi.require_version('Adw', '1')
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PLUGIN_DIR = os.path.join(ROOT, 'data', 'resources', 'plugins', 'MiAZSendMail')
 
-T4 = pytest.mark.xfail(strict=True, reason='spec 002 T-4: the plugin files')
 
 
 @pytest.fixture(autouse=True)
@@ -224,13 +223,11 @@ def _plugin_info():
     raise AssertionError('no plugin_info in sendmail.py')
 
 
-@T4
 def test_no_dependencies():
     assert 'Dependencies' not in _plugin_file()
     assert 'Dependencies' not in _plugin_info()
 
 
-@T4
 def test_documents_export_in_both_halves():
     section = _plugin_file()
     info = _plugin_info()

@@ -26,7 +26,6 @@ import pytest
 
 from MiAZ.backend.plugins import plugin_data_dir
 
-T4 = pytest.mark.xfail(strict=True, reason='spec 002 T-4: the plugin and its button')
 T5 = pytest.mark.xfail(strict=True, reason='spec 002 T-5: the send flow')
 T6 = pytest.mark.xfail(strict=True, reason='spec 002 T-6: Send to and the contacts')
 
@@ -177,7 +176,6 @@ def _wait_for_call(clean_view, stub):
 
 # AC-1.2
 
-@T4
 def test_button_follows_the_selection(clean_view, sendmail):
     button = clean_view.widget('plugin-sendmail-button')
     assert button is not None, 'the Actions bar has no Send by email button'
@@ -285,7 +283,6 @@ def test_no_address_skips_the_dialog(clean_view, sendmail, contacts_without_addr
 
 # AC-6.1
 
-@T5
 def test_nothing_selected_starts_nothing(clean_view, sendmail, stub, spies):
     clean_view.select_documents()
     _send(clean_view, sendmail)
