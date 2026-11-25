@@ -4,7 +4,7 @@
     "theme": "apphelp",
     "source": "source",
     "target": "target",
-    "version": "0.5",
+    "version": "0.6",
     "logo": "resources/images/logo.svg",
     "logo_alt": "MiAZ",
     "publish_sources": false,

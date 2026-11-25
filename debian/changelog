@@ -1,3 +1,9 @@
+miaz (0.6.0-1) unstable; urgency=medium
+
+  * New release. See CHANGELOG.md for details.
+
+ -- Tomás Vírseda <tomasvirseda@gmail.com>  Wed, 25 Nov 2026 04:46:51 +0100
+
 miaz (0.5.0-1) unstable; urgency=medium
 
   * F1 opens the help in a window of its own, with a page for every feature and every bundled plugin. It works offline, follows the light or dark style, and is also in the Browser tab and at t00m.github.io/MiAZ

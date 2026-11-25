@@ -1,5 +1,5 @@
 Name:           miaz
-Version:        0.5.0
+Version:        0.6.0
 Release:        1%{?dist}
 Summary:        Personal Document Organizer
 
@@ -81,6 +81,9 @@ gtk-update-icon-cache %{_datadir}/icons/hicolor &> /dev/null || :
 %{_datadir}/metainfo/io.github.t00m.MiAZ.metainfo.xml
 
 %changelog
+* Wed Nov 25 2026 Tomás Vírseda <tomasvirseda@gmail.com> - 0.6.0-1
+- New release. See CHANGELOG.md for details.
+
 * Fri Oct 02 2026 Tomás Vírseda <tomasvirseda@gmail.com> - 0.5.0-1
 - F1 opens the help in a window of its own, with a page for every feature and every bundled plugin. It works offline, follows the light or dark style, and is also in the Browser tab and at t00m.github.io/MiAZ
 - The keyboard shortcuts list moved from F1 to Ctrl+?

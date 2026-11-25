@@ -67,6 +67,11 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="0.6.0" date="2026-11-25" urgency="medium">
+      <description>
+        <p>See CHANGELOG.md for details.</p>
+      </description>
+    </release>
     <release version="0.5.0" date="2026-10-04" urgency="medium">
       <description>
         <p>Help built into the application, and a new plugin that records what each document is worth.</p>
