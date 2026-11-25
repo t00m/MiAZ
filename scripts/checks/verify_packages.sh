@@ -244,7 +244,7 @@ check_rpm() {
             *"digests OK"*)            warn "unsigned package (digests OK)" ;;
             *)                         warn "$out" ;;
         esac
-    elif verbose=$(rpm -Kv "$RPM_FILE" 2>&1) \
+    elif verbose=$(rpm -Kv "$RPM_FILE" 2>&1 || true) \
             && grep -q 'Header SHA256 digest: OK' <<< "$verbose" \
             && grep -q 'Payload SHA256 digest: OK' <<< "$verbose" \
             && ! grep -qE 'signature: (BAD|NOKEY)' <<< "$verbose"; then
