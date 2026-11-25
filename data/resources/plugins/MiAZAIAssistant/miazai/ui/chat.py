@@ -21,6 +21,7 @@ class MiAZAIChatDialog(Adw.Window):
     def __init__(self, app, document_id, registry, plugin, log):
         super().__init__()
         self.app = app
+        self.set_application(app)  # in the focus order get_dialog_parent reads
         self.document_id = document_id
         self.registry = registry
         self.plugin = plugin

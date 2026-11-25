@@ -30,6 +30,7 @@ class NotesListView(Adw.Window):
                  document_ids: Optional[List[str]] = None):
         super().__init__()
         self.app = app
+        self.set_application(app)  # in the focus order get_dialog_parent reads
         self.store = store
         self.backup = backup
         self.category_store = category_store

@@ -555,6 +555,14 @@ def test_delete_all_marked_copies_asks_once_for_every_group(miaz, doctor):
         miaz.pump(0.3)
     finally:
         doctor.util.filename_delete = original
+        # Emitting 'response' does not close an Adw.AlertDialog; only its own
+        # buttons do. Left open, it sat on the main window and the next test
+        # file found it there.
+        dialog = miaz.widget('doctor-delete-dialog')
+        if dialog is not None:
+            dialog.force_close()
+            miaz.app.remove_widget('doctor-delete-dialog')
+        miaz.pump(0.2)
     names = sorted(path.rsplit('/', 1)[-1] for path in deleted)
     assert names == sorted([groups[0][1], groups[1][1], groups[1][2]])
 

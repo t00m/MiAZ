@@ -13,7 +13,7 @@ name: CI
 # (0.1.26-perf-changes), or anything under a prefix (feat/x).
 #
 # Tags are matched too, because a release is a tag and a release is exactly
-# when the full UI suite is worth its twenty-six minutes. See the ui-tests
+# when the full UI suite is worth its forty minutes. See the ui-tests
 # job for what runs when.
 on:
   push:
@@ -111,8 +111,8 @@ jobs:
   ui-tests:
     # The UI tests drive the real application in process. They are the only
     # thing here that exercises GTK, the plugin loader and the widgets, and
-    # they are also, by a wide margin, the slowest: the full 373 take about
-    # twenty-six minutes on this runner against fifty seconds for the 1483
+    # they are also, by a wide margin, the slowest: the full 527 take about
+    # forty minutes in this image against about seventy seconds for the 1755
     # unit tests. Running all of them on every commit meant every push waited
     # twenty-eight minutes for an answer that lint and the unit suite already
     # had after two.
@@ -121,9 +121,11 @@ jobs:
     # them) and what runs depends on the event. See the scope step.
     name: UI tests
     runs-on: ubuntu-latest
-    # The full suite takes ~26 minutes. This is the ceiling for a hang, not a
+    # The full suite takes ~40 minutes (527 tests, measured in fedora:43 on
+    # 2026-11-25; it was 26 for 373). 45 left no room for a slow runner on a
+    # release tag. This is the ceiling for a hang, not a
     # target; a stalled dnf once burned six hours before GitHub killed it.
-    timeout-minutes: 45
+    timeout-minutes: 75
     # ubuntu-latest ships libadwaita 1.5, below the 1.7 floor, so the version
     # gate exits before any test runs. Fedora 43 ships 1.8.7.
     container: fedora:43
@@ -170,9 +172,9 @@ jobs:
         # it catches the failures that make the application unusable rather
         # than merely wrong in one widget.
         #
-        # Everything else gets all 373. That is a pull request, a tag (a
+        # Everything else gets all 527. That is a pull request, a tag (a
         # release), and a manual run, which are the three moments where
-        # twenty-six minutes is worth paying and none of them happen often.
+        # forty minutes is worth paying and none of them happen often.
         #
         # An empty target list means "everything": run_ui_tests.sh appends
         # tests/ui when it is given no path of its own.

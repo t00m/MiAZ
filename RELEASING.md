@@ -246,8 +246,8 @@ cover does not fail, it never runs, so there is nothing to notice. If you name
 a branch something other than `X.Y` and want CI on it, add it explicitly.
 
 **CI runs all the UI tests on a tag, and three files on a push.** They are
-their own job, `ui-tests`, because the full 373 take about twenty-six minutes
-on the runner while lint and the 1483 unit tests are done in two. Sharing one
+their own job, `ui-tests`, because the full 527 take about forty minutes
+in the CI image while lint and the 1755 unit tests are done in two. Sharing one
 job meant every push waited twenty-eight minutes for an answer that already
 existed after two.
 
@@ -256,8 +256,8 @@ What runs depends on the event:
 | Event | UI tests | About |
 |---|---|---|
 | push to a branch | `test_ui_startup_work`, `test_ui_plugins`, `test_ui_repository` | 1.5 min |
-| pull request | all of them | 26 min |
-| tag, manual run | all of them | 26 min |
+| pull request | all of them | 40 min |
+| tag, manual run | all of them | 40 min |
 
 The smoke subset is the three files that fail when the application is
 unusable rather than merely wrong in one widget: it starts and finishes its

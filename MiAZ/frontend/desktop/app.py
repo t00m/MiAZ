@@ -397,10 +397,15 @@ class MiAZApp(Adw.Application):
             root = widget.get_root() if hasattr(widget, 'get_root') else None
             if _can_host_dialog(root):
                 return root
+        # The application keeps its windows in focus order. Without a window
+        # manager (Xvfb) every window can claim to be active, so the one
+        # focused last decides before the plain list of toplevels does.
+        last = self.get_active_window()
+        if _can_host_dialog(last) and last.is_active():
+            return last
         for win in _toplevels():
             if win.is_active() and _can_host_dialog(win):
                 return win
-        last = self.get_active_window()
         if _can_host_dialog(last):
             return last
         return self.get_widget('window')

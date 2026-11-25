@@ -51,6 +51,7 @@ class MiAZRepoAssistant(Adw.Window):
     def __init__(self, app, **kwargs):
         super().__init__(**kwargs)
         self.app = app
+        self.set_application(app)  # in the focus order get_dialog_parent reads
         self.log = MiAZLog('MiAZ.RepoAssistant')
         self.factory = self.app.get_service('factory')
         self.srvdlg = self.app.get_service('dialogs')

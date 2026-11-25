@@ -14,6 +14,9 @@ class MiAZCustomWindow(Adw.Window):
     def __init__(self, app, name, title, **kwargs):
         super().__init__(**kwargs)
         self.app = app
+        # Known to the application, so it is in the focus order that
+        # app.get_dialog_parent() reads.
+        self.set_application(app)
         self.name = name
         self.title = title
         self.set_title(title)

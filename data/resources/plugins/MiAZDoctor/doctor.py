@@ -306,7 +306,7 @@ class Doctor(MiAZExtension):
         window.present()
 
     def _build_window(self):
-        window = Adw.Window()
+        window = Adw.Window(application=self.app)
         window.set_title(_('Repository health'))
         window.set_default_size(820, 680)
         window.set_transient_for(self.app.get_widget('window'))
