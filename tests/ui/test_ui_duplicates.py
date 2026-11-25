@@ -152,7 +152,23 @@ def with_one_unique_document(driver):
     path = os.path.join(repo.docs, UNIQUE)
     original = open(path, 'rb').read()
     open(path, 'wb').write(b'content belonging to nothing else')
+    settle_watcher(driver)
     return path, original
+
+
+def settle_watcher(driver):
+    """Let the watcher report a file just written before going on.
+
+    The watcher flushes 500 ms after the last change, and the reload it causes
+    empties the duplicate map. Arriving after enter_review's scan, it left the
+    test reading an empty map: a race the CI image lost about one run in two.
+    """
+    driver.pump(1.2)
+
+
+def restore(driver, path, original):
+    open(path, 'wb').write(original)
+    settle_watcher(driver)
 
 
 def test_the_column_can_be_sorted(clean_view):
@@ -185,7 +201,7 @@ def test_a_document_with_no_twin_sorts_after_every_one_that_has_one(clean_view):
                 assert key[0] != '\uffff', f'{name} sorted as if it had no twin'
                 assert key < keys[UNIQUE], f'{name} sorts after the unique one'
     finally:
-        open(path, 'wb').write(original)
+        restore(clean_view, path, original)
         leave_review(clean_view)
 
 
@@ -201,7 +217,7 @@ def test_every_member_of_a_group_shares_one_key(clean_view):
         groups = {key[0] for key in keys.values()}
         assert len(groups) == 1, f'one group split across keys {groups}'
     finally:
-        open(path, 'wb').write(original)
+        restore(clean_view, path, original)
         leave_review(clean_view)
 
 
@@ -215,7 +231,7 @@ def test_the_key_orders_within_a_group_by_name(clean_view):
         keys = sort_keys(clean_view, twinned)
         assert [k[1] for k in (keys[n] for n in twinned)] == twinned
     finally:
-        open(path, 'wb').write(original)
+        restore(clean_view, path, original)
         leave_review(clean_view)
 
 
@@ -230,7 +246,7 @@ def test_sorting_by_the_column_does_not_break_the_view(clean_view):
             clean_view.pump(0.3)
             assert clean_view.displayed(), 'sorting emptied the view'
     finally:
-        open(path, 'wb').write(original)
+        restore(clean_view, path, original)
         leave_review(clean_view)
 
 
@@ -396,5 +412,4 @@ def test_a_scanned_list_whose_rows_have_no_twin_keeps_the_column_hidden(clean_vi
         assert view.column_duplicate.get_visible() is False
     finally:
         workspace.clear_documents()
-        open(path, 'wb').write(original)
-        clean_view.pump(0.3)
+        restore(clean_view, path, original)

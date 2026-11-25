@@ -251,6 +251,30 @@ def miaz(sandbox):
     driver.pump(0.3)
 
 
+@pytest.fixture(autouse=True)
+def no_dialog_outlives_its_test(request):
+    """Close whatever dialog a test left on the main window.
+
+    Emitting 'response' on an Adw.AlertDialog runs its handler but does not
+    close it; only its own buttons do. Several tests answer a dialog that way,
+    and the dialog stayed on the main window for the rest of the session. A
+    later test asserting that no dialog is open then failed for something it
+    never did: in the CI image the "Import documents" question from
+    test_ui_dnd reached test_ui_formdialog.
+    """
+    yield
+    if 'miaz' not in request.fixturenames:
+        return
+    driver = request.getfixturevalue('miaz')
+    window = driver.widget('window')
+    for _attempt in range(10):
+        dialog = window.get_visible_dialog() if window is not None else None
+        if dialog is None:
+            break
+        dialog.force_close()
+        driver.pump(0.1)
+
+
 @pytest.fixture
 def clean_view(miaz):
     """Reset the filters and the view, so one test cannot leave another blind.
