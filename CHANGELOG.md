@@ -34,6 +34,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **The rename dialog has its manage buttons back.** Each of Country, Group, Sender, Purpose and Recipient has a button beside its list again, as before the rename dialog rework of 2026-11-20, which had removed them. It opens the manager of that vocabulary over the rename window, where a value that exists but is not enabled for the field can be switched on: a sender wanted as a recipient, for one. The list refills as soon as the value is enabled. **New …** at the top of each list stays.
+
 - **A new note shows its pin straight away.** Adding a note to a document on screen left its Notes cell empty until the filters changed or the workspace was refreshed. Refreshing the rows only refiltered them, and GTK repaints only the rows a refilter adds or removes. Columns added by MiAZ or a plugin (Notes, the MiAZOikos Amount) now have the cells on screen painted again, without re-reading the repository.
 
 - **Dialogs no longer open behind another window.** Many messages, questions and file choosers opened over the main window even when another window was in front: Repository settings, the rename window, Repository health, the notes list. They stayed hidden behind it, and the window looked stuck. Every dialog now opens over the window the user is working in: the one holding the button that was clicked, or else the window in front. Examples: an error after a rename that clashes with another name, "No suggestions" in the rename window, and switching repository from Repository settings.

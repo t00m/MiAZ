@@ -274,15 +274,10 @@ def test_a_half_typed_date_does_not_become_a_real_one(rename_dialog):
 # 4.9: the manage button next to a restricted field
 # ---------------------------------------------------------------------------
 
-def open_manage(driver, widget, view):
-    """Open a vocabulary's manage window and return it.
-
-    The rename dialog no longer has a manage button per field: "New …" at the
-    end of each list adds a value, and the vocabularies are managed in the
-    repository settings. The service call is what this test is about.
-    """
+def open_manage(driver, widget, view, field='Country'):
+    """Open a vocabulary's manage window with its button, and return it."""
     driver.app.add_widget('dialog-manage-resource', None)
-    driver.service('actions').manage_resource(widget.dpdCountry, view)
+    driver.widget(f'rename-manage-{field}').emit('clicked')
     driver.wait_until(
         lambda: driver.widget('dialog-manage-resource') is not None,
         message='the manage window')
@@ -309,6 +304,39 @@ def test_the_manage_window_is_populated_every_time(rename_dialog):
         assert len(view.viewSl.get_model_filter()) > 0, \
             f'{attempt} opening shows an empty list'
         window.close()
+        driver.pump(0.3)
+
+
+@pytest.mark.parametrize('field', ['Country', 'Group', 'SentBy', 'Purpose', 'SentTo'])
+def test_every_vocabulary_field_has_its_manage_button(rename_dialog, field):
+    """The buttons came back: the way to enable a value that exists in the
+    repository but is not enabled for this field."""
+    driver, _dialog, widget = rename_dialog
+    button = driver.widget(f'rename-manage-{field}')
+    assert button is not None and button.get_root() is _dialog
+    window = open_manage(driver, widget, None, field)
+    try:
+        views = [child for child in _walk(window) if hasattr(child, 'get_config_for')]
+        assert views and views[0].get_config_for() == widget.config[field].config_for
+    finally:
+        window.close()
+        driver.pump(0.3)
+
+
+def test_a_sender_enabled_as_recipient_reaches_the_list(rename_dialog):
+    """The case that brought the buttons back: a sender wanted as recipient.
+    Enabling it in the manager refills the Sent to list of the open dialog."""
+    driver, _dialog, widget = rename_dialog
+    sentto = driver.app.get_config('SentTo')
+    assert not sentto.exists_used('BANKX')
+    ids = lambda: [item.id for item in widget.dpdSentTo.get_model()]
+    assert 'BANKX' not in ids()
+    try:
+        sentto.add_used('BANKX', 'Bank X')
+        driver.pump(0.4)
+        assert 'BANKX' in ids()
+    finally:
+        sentto.remove_used('BANKX')
         driver.pump(0.3)
 
 

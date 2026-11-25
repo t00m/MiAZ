@@ -28,6 +28,9 @@ from MiAZ.backend.tasks import run_in_background
 from MiAZ.backend.util import UNKNOWN_DATE, date_is_valid, humanize_value
 from MiAZ.backend.models import MiAZItem, Group, Country, Purpose, Concept, SentBy, SentTo
 from MiAZ.frontend.desktop.services.dialogs import MiAZDialogAdd
+from MiAZ.frontend.desktop.widgets.configview import (MiAZCountries, MiAZGroups,
+                                                      MiAZPeopleSentBy, MiAZPeopleSentTo,
+                                                      MiAZPurposes)
 from MiAZ.frontend.desktop.widgets.dateentry import MiAZDateEntry
 from MiAZ.frontend.desktop.widgets.views import MiAZColumnViewConcept
 from MiAZ.frontend.desktop.widgets.views import MiAZColumnViewSuggestion
@@ -459,6 +462,15 @@ class MiAZRenameDialog(Gtk.Box):
         label.set_text(message or '')
         label.set_visible(bool(message))
 
+    # The vocabulary manager each field's button opens.
+    MANAGERS = {
+        'Country': MiAZCountries,
+        'Group': MiAZGroups,
+        'SentBy': MiAZPeopleSentBy,
+        'Purpose': MiAZPurposes,
+        'SentTo': MiAZPeopleSentTo,
+    }
+
     def __create_actionrow(self, title, item_type, conf, conf_obj=None) -> Gtk.Widget:
         icon_name = resource_icon(item_type.__config_name__)
         boxValue = self.__create_box_value()
@@ -469,6 +481,19 @@ class MiAZRenameDialog(Gtk.Box):
             dropdown.connect('notify::selected-item', self._on_dropdown_selected,
                              item_type, conf_obj)
         boxValue.append(dropdown)
+        # Beside the list, the manager of its vocabulary: where a value that
+        # exists but is not enabled for this field (a sender wanted as a
+        # recipient) is switched on. Enabling one there refills the list,
+        # through the config's used-updated signal.
+        manager = self.MANAGERS.get(item_type.__gtype_name__)
+        if manager is not None:
+            plural = _(item_type.__title_plural__).lower()
+            button = self.factory.create_button(
+                icon_name=icon_name,
+                tooltip=_('Manage {item}').format(item=plural))
+            button.connect('clicked', self.actions.manage_resource, manager)
+            self.app.add_widget(f'rename-manage-{item_type.__gtype_name__}', button)
+            boxValue.append(button)
         row = self._field_row(title, icon_name, boxValue)
         return row, dropdown
 

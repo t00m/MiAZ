@@ -24,8 +24,20 @@ Summary: Rename a single document with the rename dialog, and let MiAZ detect fi
 
 Each list starts with **New country…**, **New group…**, **New sender…**,
 **New purpose…** or **New recipient…**. Choose it, type the code and its
-description, and the new value is selected. To edit or remove values, use
-[Repository settings](reference-repository-settings.md).
+description, and the new value is selected.
+
+## Use a value that is not enabled for this field {#manage-values}
+
+A list shows only the values enabled for that field. A sender you added for an
+invoice is not offered as a recipient until you enable it there.
+
+1. Press the button at the right of the list, with the field's icon. It opens
+   the manager of that vocabulary, for example **Manage recipients**.
+2. Enable the value. The list in the rename dialog has it at once.
+3. Close the manager and choose the value.
+
+The same manager disables values and edits descriptions. All vocabularies are
+also in [Repository settings](reference-repository-settings.md).
 
 ## Let MiAZ detect fields {#detect}
 
