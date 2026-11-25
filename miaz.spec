@@ -82,7 +82,15 @@ gtk-update-icon-cache %{_datadir}/icons/hicolor &> /dev/null || :
 
 %changelog
 * Wed Nov 25 2026 Tomás Vírseda <tomasvirseda@gmail.com> - 0.6.0-1
-- New release. See CHANGELOG.md for details.
+- New Calendar view (Ctrl+6) counts the shown documents per day, by month or year; a day or a month opens its documents in Details
+- New MiAZSendMail plugin: send the selected documents with your mail client, to the addresses MiAZContacts knows
+- MiAZContacts keeps several people for one sender or recipient
+- Every document action sits in one bar above the list, and active filters are coloured in the sidebar
+- Repository settings is one list, and plugins are a list that says what each one does, with a switch each
+- Dark mode has its own colours, icons follow the theme, and a narrow window or a phone keeps everything within reach
+- Deleted documents go to the Trash, and long work such as OCR or a batch import can be stopped
+- Dialogs open over the window you are working in, never hidden behind another one
+- Fullscreen (F11) and the column choice are part of MiAZ; the MiAZFullscreen and MiAZColumnVisibility plugins are retired
 
 * Fri Oct 02 2026 Tomás Vírseda <tomasvirseda@gmail.com> - 0.5.0-1
 - F1 opens the help in a window of its own, with a page for every feature and every bundled plugin. It works offline, follows the light or dark style, and is also in the Browser tab and at t00m.github.io/MiAZ

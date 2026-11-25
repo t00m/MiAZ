@@ -69,7 +69,18 @@
   <releases>
     <release version="0.6.0" date="2026-11-25" urgency="medium">
       <description>
-        <p>See CHANGELOG.md for details.</p>
+        <p>A calendar of your documents, sending them by email, and a window that is easier to read, works in dark mode and fits a phone.</p>
+        <ul>
+          <li>New Calendar view (Ctrl+6) counts the shown documents per day, by month or year; a day or a month opens its documents in Details</li>
+          <li>New MiAZSendMail plugin: send the selected documents with your mail client, to the addresses MiAZContacts knows</li>
+          <li>MiAZContacts keeps several people for one sender or recipient</li>
+          <li>Every document action sits in one bar above the list, and active filters are coloured in the sidebar</li>
+          <li>Repository settings is one list, and plugins are a list that says what each one does, with a switch each</li>
+          <li>Dark mode has its own colours, icons follow the theme, and a narrow window or a phone keeps everything within reach</li>
+          <li>Deleted documents go to the Trash, and long work such as OCR or a batch import can be stopped</li>
+          <li>Dialogs open over the window you are working in, never hidden behind another one</li>
+          <li>Fullscreen (F11) and the column choice are part of MiAZ; the MiAZFullscreen and MiAZColumnVisibility plugins are retired</li>
+        </ul>
       </description>
     </release>
     <release version="0.5.0" date="2026-10-04" urgency="medium">
