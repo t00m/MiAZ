@@ -34,6 +34,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **A new note shows its pin straight away.** Adding a note to a document on screen left its Notes cell empty until the filters changed or the workspace was refreshed. Refreshing the rows only refiltered them, and GTK repaints only the rows a refilter adds or removes. Columns added by MiAZ or a plugin (Notes, the MiAZOikos Amount) now have the cells on screen painted again, without re-reading the repository.
+
 - **Dialogs no longer open behind another window.** Many messages, questions and file choosers opened over the main window even when another window was in front: Repository settings, the rename window, Repository health, the notes list. They stayed hidden behind it, and the window looked stuck. Every dialog now opens over the window the user is working in: the one holding the button that was clicked, or else the window in front. Examples: an error after a rename that clashes with another name, "No suggestions" in the rename window, and switching repository from Repository settings.
 
 - **Repository health: "Delete the other copy" asked behind the window.** The confirmation opened over the main window, hidden by the Repository health window where the button was. It now opens over the window that holds the button, for both that button and "Delete all marked copies".

@@ -12,6 +12,7 @@ still answers None, exactly as it is at startup.
 import os
 
 import pytest
+from gi.repository import Gtk
 
 from MiAZ.backend.notes import notes_dir
 from MiAZ.frontend.desktop.services.notes import MiAZNotes
@@ -78,8 +79,7 @@ def test_refreshing_the_notes_filter_does_not_rescan_the_repository(clean_view):
     column and once to refresh its filter, and each call was a full scan:
     367 ms of a 2.2 second startup on the 1322 document test repository, to
     paint a column whose cell reads a dictionary the service already holds.
-    refilter re-binds every visible row, which is what the duplicate column
-    uses for the same purpose.
+    refresh_rows repaints the cells on screen without that scan.
     """
     notes = clean_view.service('notes')
     workspace = clean_view.workspace
@@ -123,3 +123,43 @@ def test_notes_column_comes_first_with_pin_and_count(clean_view):
     # A recycled cell for a document without notes shows nothing.
     notes._show_note_count(box, 'no-such-document')
     assert not pin.get_visible() and not label.get_visible()
+
+
+def _visible_note_counts(view):
+    """The note counts the Notes column is showing right now."""
+    shown = []
+    stack = [view.cv]
+    while stack:
+        node = stack.pop()
+        if (isinstance(node, Gtk.Label) and node.has_css_class('miaz-note-count')
+                and node.get_visible() and node.get_mapped()):
+            shown.append(node.get_text())
+        child = node.get_first_child()
+        while child is not None:
+            stack.append(child)
+            child = child.get_next_sibling()
+    return shown
+
+
+def test_a_new_note_shows_its_pin_without_a_refresh(clean_view, monkeypatch):
+    """The cell of a row already on screen is painted again when a note is
+    added; it used to wait for a filter change or a refresh."""
+    notes = clean_view.service('notes')
+    view = clean_view.widget('workspace-view')
+    workspace = clean_view.workspace
+    # The test window is narrow enough for the Notes column to give way.
+    monkeypatch.setattr(workspace, 'get_column_fit_level', lambda: 0)
+    workspace._on_column_fit_changed()
+    clean_view.pump(0.4)
+    document = next(doc for doc in clean_view.displayed()
+                    if not notes.store.has_notes(doc))
+    before = len(_visible_note_counts(view))
+    path = notes.add_note(document, 'pin test')
+    try:
+        clean_view.pump(0.6)
+        assert len(_visible_note_counts(view)) == before + 1
+    finally:
+        notes.store.delete(path)
+        notes._notes_changed()
+        clean_view.pump(0.6)
+    assert len(_visible_note_counts(view)) == before

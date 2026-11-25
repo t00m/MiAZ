@@ -1077,6 +1077,9 @@ class MiAZWorkspace(Gtk.Box):
         self._column_actions = {}
         # Columns a plugin added: name -> (column, action name).
         self._extra_columns = {}
+        # Their cells on screen, for refresh_rows: name -> (factory, cells).
+        self._extra_cells = {}
+        self._extra_cell_handlers = {}
         saved = self._saved_columns()
         for name, title in self._COLUMNS:
             column = getattr(self.view, name, None)
@@ -1145,6 +1148,7 @@ class MiAZWorkspace(Gtk.Box):
         self.app.add_action(action)
         self._columns_menu.append(title, f'app.{action_name}')
         self._extra_columns[name] = (column, action_name)
+        self._track_extra_cells(name, column)
         self._show_column(key, column, wanted)
         self.log.debug(f"Workspace column added: {name}")
 
@@ -1154,6 +1158,7 @@ class MiAZWorkspace(Gtk.Box):
         if entry is None:
             return
         column, action_name = entry
+        self._untrack_extra_cells(name)
         getattr(self, '_column_wanted', {}).pop(f'extra-{name}', None)
         if column.get_column_view() is not None:
             self.view.cv.remove_column(column)
@@ -2089,15 +2094,44 @@ class MiAZWorkspace(Gtk.Box):
             name='workspace-scan')
 
     def refresh_rows(self):
-        """Re-bind the visible rows without re-reading the repository.
+        """Refilter, and repaint the cells of added columns, without re-reading.
 
         update() lists the directory, rebuilds the index and parses every
-        filename. A caller that only needs its own column or highlight redrawn
-        wants none of that: refilter re-binds every visible row, which is what
-        re-runs each column's bind. _update_duplicate_column does the same
-        thing for the copy column.
+        filename. A caller that only needs its own column or filter redrawn
+        wants none of that.
+
+        A refilter alone is not enough to repaint: Gtk.FilterListModel reports
+        only the rows whose filter result changed, so a row that was shown and
+        stays shown is never bound again. A note added to a document on screen
+        kept its empty Notes cell until something rebuilt the rows. So the
+        cells of every column added with add_column are bound again here, from
+        the set of cells on screen that add_column keeps.
         """
         self.view.refilter()
+        for factory, cells in list(getattr(self, '_extra_cells', {}).values()):
+            for cell in list(cells):
+                if cell.get_item() is not None:
+                    factory.emit('bind', cell)
+
+    def _track_extra_cells(self, name, column):
+        """Remember which cells of an added column are on screen."""
+        factory = column.get_factory()
+        if not isinstance(factory, Gtk.SignalListItemFactory):
+            return
+        cells = set()
+        handlers = (factory.connect('bind', lambda _f, cell: cells.add(cell)),
+                    factory.connect('unbind', lambda _f, cell: cells.discard(cell)),
+                    factory.connect('teardown', lambda _f, cell: cells.discard(cell)))
+        self._extra_cells[name] = (factory, cells)
+        self._extra_cell_handlers[name] = handlers
+
+    def _untrack_extra_cells(self, name):
+        entry = self._extra_cells.pop(name, None)
+        handlers = self._extra_cell_handlers.pop(name, ())
+        if entry is not None:
+            factory, _cells = entry
+            for handler in handlers:
+                factory.disconnect(handler)
 
     def _on_scan_failed(self, error):
         """Let the next scan through when this one could not finish.
