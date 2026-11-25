@@ -244,6 +244,14 @@ check_rpm() {
             *"digests OK"*)            warn "unsigned package (digests OK)" ;;
             *)                         warn "$out" ;;
         esac
+    elif verbose=$(rpm -Kv "$RPM_FILE" 2>&1) \
+            && grep -q 'Header SHA256 digest: OK' <<< "$verbose" \
+            && grep -q 'Payload SHA256 digest: OK' <<< "$verbose" \
+            && ! grep -qE 'signature: (BAD|NOKEY)' <<< "$verbose"; then
+        # rpm 6 (Fedora 45) exits non-zero on an unsigned package and prints
+        # "digests SIGNATURES NOT OK", even though both digests are fine. The
+        # package is unsigned, which is a warning, not a broken file.
+        warn "unsigned package (digests OK)"
     else
         fail "digest check failed"
         detail "$out"
