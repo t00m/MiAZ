@@ -135,21 +135,24 @@ These are hypotheses, not findings. Confirm or reject each with data.
 
 ## How to measure
 
-Use established, current usability metrics and methods. At minimum:
+Use established, current usability metrics and methods. The gate for
+this work is what can be checked **without participants**, on the running
+app, with the seeded repository and scripts in `design/ui-redesign/tools/`:
 
-- **Task success rate**, **time on task** and **error rate** for a fixed set
-  of core tasks (see below), with the same tasks before and after.
-- **SEQ** (Single Ease Question) after each task and **SUS** (System
-  Usability Scale) at the end of each session. Report UMUX-Lite as well if
-  you find it useful.
-- **Click / keystroke counts** and **number of distinct UI surfaces visited**
-  per task, measured on the running app.
+- **Shortest-path counts** per core task: pointer actions, text inputs and
+  distinct UI surfaces (windows, dialogs, menus, panes) visited.
 - **Heuristic evaluation** against Nielsen's heuristics and the GNOME HIG,
-  with a severity rating per finding.
+  with a severity rating (0 to 4) per finding.
 - **Accessibility audit** against WCAG 2.2 AA where it applies to desktop
-  software, plus a keyboard-only pass and an Orca pass.
-- Small-sample moderated testing (5 to 8 participants per round) is enough;
-  include people who have never seen MiAZ and people who use it daily.
+  software: AT-SPI names, contrast, use of colour, target size, Tab order,
+  plus a keyboard-only pass and an Orca pass.
+- **Adaptive checks**: screenshots and reachability of every page at fixed
+  window widths.
+
+Participant metrics are welcome but optional, and never a gate: if a round
+of moderated sessions is run (5 to 8 people, newcomers and daily users),
+record task success, time on task, error rate, SEQ after each task and SUS
+at the end. If no round is run, write **not measured** for them.
 
 Check the most recent published guidance and benchmarks (for example SUS
 industry averages, current GNOME HIG revisions, recent Libadwaita widgets)
@@ -176,9 +179,9 @@ Add tasks if the research shows a frequent flow missing from this list.
 Work in phases and stop for review at the end of each one.
 
 1. **Baseline report** (`design/ui-redesign/baseline.md`): method,
-   participants profile (no personal data), per-task metrics, SUS score,
-   heuristic and accessibility findings ranked by severity, annotated
-   screenshots.
+   per-task shortest-path counts, heuristic and accessibility findings
+   ranked by severity, screenshots; participant metrics and profile (no
+   personal data) only if a round was run. Done: see that file.
 2. **Redesign proposal** (`design/ui-redesign/proposal.md`): information
    architecture (what lives where and why), wireframes or mockups for the
    main window, sidebar, workspace, rename flow, first run, settings and
@@ -214,11 +217,56 @@ Work in phases and stop for review at the end of each one.
 
 ## Success criteria
 
-- SUS improves measurably over the baseline, with a target of 75 or above.
-- Task success for tasks 1, 2 and 4 is at or near 100 % for first-time users
-  without opening the help.
-- Time on task and click count drop for the core tasks; no task gets worse
-  without a documented reason.
-- No accessibility finding of high severity remains open.
+All of these are checked on the running app, without participants, against
+the numbers in `design/ui-redesign/baseline.md` and with the same seeded
+repository and scripts. Finding ids (F-xx) refer to that report.
+
+**Task paths** (shortest path; A = pointer actions, S = surfaces):
+
+| Task | Baseline | Target |
+|---|---|---|
+| 2. Add one PDF and file it | ~19 A, 7 S | ≤ 10 A, ≤ 4 S; the new document is in front of the user, ready to name, right after import |
+| 3. Add 20 documents, fix dates in bulk | ~10 A, 6 S | ≤ 7 A; no correct date is replaced by an unknown one without an explicit choice |
+| 4. Invoices from one sender in 2025 | 6 A, no exact way to say "2025" | ≤ 6 A with a calendar year (or range) chosen directly |
+| 5. Clear all filters, see everything | 3 A, and the result is not everything | 1 action shows every document in the repository |
+| 7. Attach a note | 8 A, 3 submenu levels | ≤ 4 A; no action deeper than one submenu level |
+| 9. Switch repository and back | 8 A, 6 S | ≤ 4 A, reachable from the main window |
+| Every other core task | see baseline | no worse than baseline; any increase has a written reason |
+
+**Heuristics**
+
+- No finding of severity 3 or 4 left open (F-01 to F-07 today).
+- Every severity 2 finding is fixed or has a written reason for staying.
+- A second evaluator repeats the heuristic pass on the final build, so the
+  validation does not rest on the one person who did the redesign.
+
+**Accessibility**
+
+- Every showing interactive node in the AT-SPI tree has a name (the dump in
+  `tools/atspi_dump.py` reports zero unnamed buttons, toggles, entries and
+  dropdowns).
+- Text contrast at least 4.5:1, or 3:1 for large text, in light and dark
+  styles; the three failures in the baseline are gone.
+- No state is shown by colour alone (Review, the rename preview).
+- Every target at least 24 × 24 px, or meeting the spacing exception of
+  WCAG 2.2 SC 2.5.8.
+- Tasks 2 and 4 can be completed with the keyboard only, and Tab never gets
+  stuck (F-19 confirmed fixed on a desktop with a window manager).
+- An Orca pass over tasks 2 and 4 announces every control it lands on.
+
+**Adaptive layout**
+
+- At 360, 720 and 1280 px wide every page (Documents, Browser, Notes and
+  plugin pages) is reachable by pointer and keyboard, and the primary action
+  of each page is visible.
+
+**Engineering**
+
 - All existing tests pass, bundled plugins load, unload and reload cleanly
   (`tests/ui/test_ui_plugin_cycle.py`), and the help is current.
+- Each target above that can be asserted in code (paths, names, widths)
+  gets a test under `tests/ui/`, so it stays met after this work.
+
+**Participant metrics (optional)**: if a round is run, report SUS and task
+success next to these results. Read SUS against the published average of
+68. They inform the validation; they do not decide it.

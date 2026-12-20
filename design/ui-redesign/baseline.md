@@ -204,8 +204,8 @@ docker daemon must be running (`dockerd` in a container without one).
 
 - Sauro, J. (2011). *A Practical Guide to the System Usability Scale.*
   Average SUS across 500 studies: 68. Bangor, Kortum and Miller (2009)
-  for the adjective scale (around 71 "good", 85 "excellent"), which puts
-  the brief's target of 75 above average.
+  for the adjective scale (around 71 "good", 85 "excellent"). Useful if a
+  participant round is run; SUS is not a target of the brief.
 - Sauro, J. and Dumas, J. (2009). Comparison of three one-question,
   post-task usability questionnaires (SEQ).
 - Lewis, J., Utesch, B. and Maher, D. (2013). UMUX-LITE.
