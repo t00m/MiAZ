@@ -204,3 +204,59 @@ def test_mass_rename_keeps_a_date_it_cannot_read(clean_view):
         except Exception:
             pass
         _cleanup(miaz, 'keepdate')
+
+
+# -- Step 6: rename without a second question, with Undo (F-15, F-18) ----------
+
+def _open_rename(driver, name):
+    driver.app.add_widget('dialog-rename', None)
+    driver.service('actions')._document_rename_single(name)
+    driver.wait_until(lambda: driver.widget('dialog-rename') is not None,
+                      message='the rename dialog')
+    driver.pump(0.3)
+    return driver.widget('dialog-rename'), driver.widget('rename-widget')
+
+
+def test_fill_from_document_is_a_button(clean_view):
+    miaz = clean_view
+    dialog, widget = _open_rename(miaz, ALPHA_DOCS[0])
+    try:
+        button = miaz.widget('rename-button-fill')
+        assert button is not None and button.get_visible()
+        called = []
+        original = widget.detect_all
+        widget.detect_all = lambda *a, **k: called.append(True)
+        try:
+            button.emit('clicked')
+            miaz.pump(0.2)
+        finally:
+            widget.detect_all = original
+        assert called, 'the button reads the document'
+    finally:
+        dialog.emit('response', 'cancel')
+        miaz.pump(0.3)
+
+
+def test_rename_applies_at_once_and_can_be_undone(clean_view):
+    miaz = clean_view
+    docs = miaz.service('repo').docs
+    source = '20230301-ES-FIN-BANKX-INV-UNDOBEFORE-JOHNDOE.pdf'
+    _write(os.path.join(docs, source))
+    try:
+        miaz.pump(0.5)
+        dialog, widget = _open_rename(miaz, source)
+        widget.entry_concept.set_text('UNDOAFTER')
+        miaz.pump(0.3)
+        dialog.emit('response', 'apply')
+        miaz.pump(0.6)
+        present = os.listdir(docs)
+        renamed = [n for n in present if 'UNDOAFTER' in n.upper()]
+        assert renamed, 'renamed without asking again'
+        assert source not in present
+        assert miaz.service('actions').undo_rename(source, renamed[0]) is True
+        miaz.pump(0.4)
+        present = os.listdir(docs)
+        assert source in present
+        assert not any('UNDOAFTER' in n.upper() for n in present)
+    finally:
+        _cleanup(miaz, 'undo')

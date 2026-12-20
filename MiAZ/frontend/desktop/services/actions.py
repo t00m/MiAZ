@@ -474,11 +474,12 @@ class MiAZActions(GObject.GObject):
         dialog.connect('closed', lambda *_a: window.set_sensitive(True))
         self.app.add_widget('dialog-rename', dialog)
 
-        # "Cancel" lives on the left of the header bar, styled as destructive.
+        # "Cancel" lives on the left of the header bar. Plain, not red:
+        # cancelling destroys nothing, and red is what the destructive action
+        # of a dialog wears (finding F-18 of the redesign baseline).
         btn_cancel = self.factory.create_button(
             title=_('Cancel'),
             tooltip=_('Cancel renaming'),
-            css_classes=['destructive-action'],
         )
         btn_cancel.connect('clicked', lambda *_a: dialog.emit('response', 'cancel'))
         dialog.pack_action_start(btn_cancel)
@@ -519,11 +520,22 @@ class MiAZActions(GObject.GObject):
         # Right of the header, where the plugin's own AI button used to be.
         dialog.pack_header_end(btn_suggest)
 
+        # The most useful suggestion, reading every field it can from the
+        # document, was two levels down in that menu (finding F-15). It gets
+        # a button of its own beside the menu.
+        btn_fill = self.factory.create_button(
+            title=_('Fill from document'),
+            tooltip=_('Read the date, country, sender and recipient from the document'),
+            callback=lambda *_a: self._on_rename_detect_all(None, None, None))
+        self.app.add_widget('rename-button-fill', btn_fill)
+        dialog.pack_header_end(btn_fill)
+
         # Fields page only: it cannot propose a project or a periodicity, so
         # elsewhere it would offer to fill in fields that are not shown.
         def _suggest_visible(*_a):
-            btn_suggest.set_visible(
-                rename_widget.stack.get_visible_child_name() == 'fields')
+            on_fields = rename_widget.stack.get_visible_child_name() == 'fields'
+            btn_suggest.set_visible(on_fields)
+            btn_fill.set_visible(on_fields)
         rename_widget.stack.connect('notify::visible-child', _suggest_visible)
         _suggest_visible()
         dialog.pack_action_end(btn_preview)
@@ -599,13 +611,30 @@ class MiAZActions(GObject.GObject):
                     self.srvdlg.show_toast(_('Document properties saved'))
                 dialog.close()
                 return
-            body = _('You are about to rename this document.\nAre you sure?')
-            dialog_confirm = self.srvdlg.show_question(
-                title=_('Rename document'), body=body,
-                callback=self._on_answer_question_rename,
-                data=(rename_widget, dialog))
-            # Overlay the confirmation on the rename window, not the main one.
-            dialog_confirm.present(dialog)
+            # No "Are you sure?": the user has just pressed Rename, with the
+            # new name in front of them, and a confirmation for every rename
+            # trains people to click through it. The toast offers Undo
+            # instead, which protects the one case that matters.
+            self._apply_rename(rename_widget, dialog)
+
+    def _apply_rename(self, rename_widget, parent_dialog):
+        """Rename the document the rename window holds; offer Undo."""
+        self._on_answer_question_rename(None, 'apply', (rename_widget, parent_dialog))
+
+    def undo_rename(self, source, target):
+        """Put a renamed document back under its old name.
+
+        Refused when the old name has been taken since, or the document has
+        been renamed or removed again: Undo must not overwrite anything.
+        Returns True when the document was put back.
+        """
+        repository = self.app.get_service('repo')
+        old = os.path.join(repository.docs, source)
+        new = os.path.join(repository.docs, target)
+        if os.path.exists(old) or not os.path.exists(new):
+            self.srvdlg.show_toast(_('The rename could not be undone'))
+            return False
+        return bool(self.util.filename_rename(new, old))
 
     def _on_answer_question_rename(self, dialog, response, data):
         rename_widget, parent_dialog = data
@@ -630,6 +659,11 @@ class MiAZActions(GObject.GObject):
                 rename_widget.commit_tabs(os.path.basename(bsource),
                                           os.path.basename(btarget))
                 parent_dialog.close()
+                old_name = os.path.basename(bsource)
+                new_name = os.path.basename(btarget)
+                self.srvdlg.show_toast(
+                    _('Document renamed'), timeout=8, button_label=_('Undo'),
+                    on_button=lambda: self.undo_rename(old_name, new_name))
         # On 'no' the rename window stays open so the user can amend the fields.
 
     def dropdown_repopulate(self, config, changed, dropdown, item_type,

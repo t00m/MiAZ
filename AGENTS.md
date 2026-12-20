@@ -531,7 +531,7 @@ Vendor third-party JS inside the plugin to keep resources local; fall back to a 
 
 ### Rename flow (`services/actions.py`)
 
-`document_rename` → `_document_rename_single(doc)` builds the `MiAZRenameDialog` content (`widgets/rename.py`) inside a `MiAZWindowDialog` with responses Cancel / Preview / Rename. Registered as widget `'dialog-rename'` and announced via the `rename-dialog-built` signal. Unlike an AlertDialog it does not auto-dismiss on a response: the handlers close it explicitly on Cancel or a confirmed rename, present the confirmation over the rename window, and leave it open after Preview. `MiAZAutoScan` chains multi-page scans by connecting the dialog's `closed` signal.
+`document_rename` → `_document_rename_single(doc)` builds the `MiAZRenameDialog` content (`widgets/rename.py`) inside a `MiAZWindowDialog` with responses Cancel / Preview / Rename. Registered as widget `'dialog-rename'` and announced via the `rename-dialog-built` signal. Unlike an AlertDialog it does not auto-dismiss on a response: the handlers close it explicitly on Cancel or a successful rename. There is no confirmation question any more: Rename applies at once and the toast offers **Undo** (`actions.undo_rename(source, target)`, which refuses when the old name is taken or the document has moved again). **Fill from document** (`rename-button-fill`) runs `detect_all()` from a button beside the Suggest menu. `MiAZAutoScan` chains multi-page scans by connecting the dialog's `closed` signal.
 
 ### Date detection (`util.filename_guess_date`, `util.dates_from_text`)
 
