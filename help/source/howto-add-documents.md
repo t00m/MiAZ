@@ -32,6 +32,15 @@ moved or changed.
 Drag files or folders from your file manager onto the document list. Dropping a
 folder asks the same question about subfolders.
 
+## After adding {#after}
+
+The list switches to the documents you just added, selected, with a
+**Just added** tag above them. A new document usually still needs its name,
+so it would otherwise be hidden until it is reviewed. When you added one
+document, the message at the bottom has a **Rename** button that opens the
+[rename window](howto-rename-document.md) on it. Click the **Just added** tag
+to go back to the full list.
+
 !!! note
     Adding many documents at once runs in the background. The list refreshes
     once at the end instead of after every file.

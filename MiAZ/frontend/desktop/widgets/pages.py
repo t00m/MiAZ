@@ -61,13 +61,23 @@ class MiAZPageNotFound(Gtk.Box):
 
         self.status_page = Adw.StatusPage(
             title=_("No documents found"),
-            description=_("Try a different search, reset filters or add new documents"),
+            description=_("Try a different search, clear the filters or add new documents"),
             icon_name="io.github.t00m.MiAZ-edit-find-symbolic",
             vexpand=True,
         )
 
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
         box.set_halign(Gtk.Align.CENTER)
+
+        # The description says "clear the filters"; this is the button that
+        # does it, shown only when there is a filter to clear (F-16 in
+        # design/ui-redesign/baseline.md).
+        self.button_clear = Gtk.Button(label=_('Clear filters'))
+        self.button_clear.add_css_class('pill')
+        self.button_clear.set_visible(False)
+        self.button_clear.connect('clicked', self._on_clear_clicked)
+        self.app.add_widget('workspace-empty-button-clear', self.button_clear)
+        box.append(self.button_clear)
 
         # The same menu as the toolbar Add button, so every enabled Import
         # plugin (scanner, ZIP file) has its entry here too.
@@ -95,6 +105,15 @@ class MiAZPageNotFound(Gtk.Box):
 
         self.status_page.set_child(box)
         self.append(self.status_page)
+
+    def set_filters_active(self, active):
+        """Offer "Clear filters" only when a filter is narrowing the view."""
+        self.button_clear.set_visible(bool(active))
+
+    def _on_clear_clicked(self, *args):
+        workspace = self.app.get_widget('workspace')
+        if workspace is not None:
+            workspace.clear_filters()
 
     def set_review_count(self, count):
         """Say how many documents are waiting for review."""

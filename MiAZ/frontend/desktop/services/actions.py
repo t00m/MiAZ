@@ -162,6 +162,20 @@ class MiAZActions(GObject.GObject):
         item = workspace.get_selected_items()[0]
         self._document_rename_single(item.id)
 
+    def document_rename_name(self, doc_id):
+        """Open the rename window on one document, named rather than selected.
+
+        Used by the toast that follows adding a single document. The document
+        may have been renamed or removed in the seconds since, so it is looked
+        up first.
+        """
+        repository = self.app.get_service('repo')
+        if not os.path.exists(os.path.join(repository.docs, doc_id)):
+            self.log.debug(f"Not renaming {doc_id}: it is no longer there")
+            return False
+        self._document_rename_single(doc_id)
+        return True
+
     # The handlers behind the keyboard shortcuts.
     #
     # Every one of them looks its widget up at call time and returns quietly

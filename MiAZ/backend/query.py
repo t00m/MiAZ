@@ -8,7 +8,7 @@
 
 import functools
 from dataclasses import asdict, dataclass, fields
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from typing import Optional
 
 # Dropdown sentinels. They travel from the dropdown item ids straight into the
@@ -88,6 +88,28 @@ def _as_date(value):
     return value.date() if isinstance(value, datetime) else value
 
 
+# A calendar year, as a preset: 'year-2025'. Not in DATE_PRESETS, because
+# which years exist depends on the repository; the sidebar lists the ones that
+# hold documents.
+DATE_PRESET_YEAR_PREFIX = 'year-'
+
+
+def year_preset(year: int) -> str:
+    """The preset token for one calendar year."""
+    return f'{DATE_PRESET_YEAR_PREFIX}{int(year)}'
+
+
+def preset_year(token: str):
+    """The year a 'year-YYYY' token names, or None for any other token."""
+    if not token or not token.startswith(DATE_PRESET_YEAR_PREFIX):
+        return None
+    try:
+        year = int(token[len(DATE_PRESET_YEAR_PREFIX):])
+    except ValueError:
+        return None
+    return year if 1 <= year <= 9999 else None
+
+
 def resolve_preset(token: str, now: datetime, util):
     """The date range a preset token means, resolved against `now`.
 
@@ -100,6 +122,9 @@ def resolve_preset(token: str, now: datetime, util):
     with no meaning. `util` is the MiAZUtil service, which owns the date
     helpers.
     """
+    year = preset_year(token)
+    if year is not None:
+        return date(year, 1, 1), date(year, 12, 31)
     if token == DATE_PRESET_THIS_MONTH:
         since = util.since_date_this_month(now)
     elif token in _PRESET_MONTHS:

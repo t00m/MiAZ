@@ -263,6 +263,9 @@ def clean_view(miaz):
     """
     def reset():
         workspace = getattr(miaz, 'workspace', None)
+        if workspace is not None:
+            # An import shows what it added and nothing else ("Just added").
+            workspace.clear_documents()
         if workspace is not None and workspace.get_current_view() != 'details':
             workspace.show_view('details')
         for gtype_name in ('Country', 'Group', 'SentBy', 'Purpose', 'SentTo'):

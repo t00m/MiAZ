@@ -1,0 +1,156 @@
+#!/usr/bin/python3
+
+"""UI: what the 2026 redesign changed, one test per promise.
+
+The findings named here (F-01 and so on) are those of
+design/ui-redesign/baseline.md; the steps are those of plan.md.
+"""
+
+import os
+
+from conftest import ALPHA_DOCS
+
+
+def _date_preset(driver):
+    item = driver.dropdown('Date').get_selected_item()
+    return getattr(item, 'preset', None)
+
+
+# -- Step 1: Clear filters clears them (F-01, F-02, F-16) ---------------------
+
+def test_clear_filters_leaves_every_date(clean_view):
+    """Clearing used to pick a narrow date range again; now it shows all."""
+    miaz = clean_view
+    miaz.select_dropdown_value('Date', 'this-month')
+    miaz.workspace.clear_filters()
+    miaz.pump(0.5)
+    assert _date_preset(miaz) == 'all-documents'
+    for doc in ALPHA_DOCS:
+        assert doc.upper().rsplit('.', 1)[0] in {
+            name.upper().rsplit('.', 1)[0] for name in miaz.displayed()}
+
+
+def test_no_date_tag_when_every_date_is_shown(clean_view):
+    """'All documents' is not a restriction, so it is not shown as one."""
+    miaz = clean_view
+    miaz.workspace.clear_filters()
+    miaz.pump(0.4)
+    assert not miaz.workspace.filters_active()
+
+
+def test_a_narrow_date_counts_as_a_filter(clean_view):
+    miaz = clean_view
+    miaz.select_dropdown_value('Date', 'this-month')
+    assert miaz.workspace.filters_active()
+
+
+def test_the_empty_page_offers_to_clear(clean_view):
+    """A search that matches nothing shows a Clear filters button that works."""
+    miaz = clean_view
+    miaz.widget('searchentry').set_text('nothingmatchesthisatall')
+    miaz.pump(0.8)
+    button = miaz.widget('workspace-empty-button-clear')
+    assert button is not None
+    assert button.get_visible()
+    button.emit('clicked')
+    miaz.pump(0.8)
+    assert miaz.widget('searchentry').get_text() == ''
+    assert len(miaz.displayed()) >= len(ALPHA_DOCS)
+
+
+def test_the_counter_says_what_it_counts():
+    from MiAZ.frontend.desktop.widgets.mainwindow import document_count_text
+    assert document_count_text(0, 4, 62) == '0 selected · 4 shown · 62 total'
+    assert document_count_text(1, 1, 1) == '1 selected · 1 shown · 1 total'
+
+
+def test_the_settings_button_says_where_it_goes(miaz):
+    tooltips = []
+    sidebar = miaz.widget('sidebar')
+    stack = [sidebar]
+    while stack:
+        widget = stack.pop()
+        if widget is None:
+            continue
+        text = widget.get_tooltip_text()
+        if text:
+            tooltips.append(text)
+        child = widget.get_first_child()
+        while child is not None:
+            stack.append(child)
+            child = child.get_next_sibling()
+    assert 'Repository settings' in tooltips
+    assert 'Repository management' not in tooltips
+
+
+# -- Step 2: a calendar year in the Date filter (F-07) ------------------------
+
+def test_the_date_filter_lists_the_years_in_use(clean_view):
+    miaz = clean_view
+    model = miaz.dropdown('Date').get_model()
+    presets = [getattr(model.get_item(i), 'preset', None) for i in range(len(model))]
+    assert 'year-2026' in presets
+    assert 'year-2024' in presets
+    # Newest first, and before "All documents".
+    assert presets.index('year-2026') < presets.index('year-2024')
+    assert presets.index('year-2024') < presets.index('all-documents')
+
+
+def test_a_year_shows_that_year_only(clean_view):
+    miaz = clean_view
+    miaz.select_dropdown_value('Date', 'year-2024')
+    shown = miaz.displayed()
+    assert shown
+    assert all(name.startswith('2024') for name in shown)
+
+
+# -- Step 3: a new document stays in front of you (F-03, F-20) ----------------
+
+def _write(path):
+    with open(path, 'w', encoding='utf-8') as handler:
+        handler.write('document')
+    return path
+
+
+def _cleanup(driver, marker):
+    docs = driver.service('repo').docs
+    for name in os.listdir(docs):
+        if marker in name.lower():
+            os.unlink(os.path.join(docs, name))
+    driver.workspace.clear_documents()
+    driver.pump(0.4)
+
+
+def test_an_added_document_is_shown_and_selected(clean_view, tmp_path):
+    miaz = clean_view
+    source = _write(os.path.join(str(tmp_path), 'freshlyadded.pdf'))
+    try:
+        miaz.service('importdoc').import_paths([source])
+        miaz.wait_until(lambda: any('FRESHLYADDED' in n for n in miaz.displayed()),
+                        message='the new document to be shown')
+        shown = miaz.displayed()
+        assert len(shown) == 1
+        selected = [item.id for item in miaz.workspace.get_selected_items()]
+        assert selected == shown
+        assert miaz.workspace.get_shown_documents() is not None
+    finally:
+        _cleanup(miaz, 'freshlyadded')
+
+
+def test_several_added_documents_are_shown_together(clean_view, tmp_path):
+    miaz = clean_view
+    sources = [_write(os.path.join(str(tmp_path), f'addedbatch{n}.pdf'))
+               for n in range(3)]
+    try:
+        miaz.service('importdoc').import_paths(sources)
+        miaz.wait_until(lambda: len(miaz.displayed()) == 3,
+                        message='the three new documents to be shown')
+        assert all('ADDEDBATCH' in name for name in miaz.displayed())
+        assert len(miaz.workspace.get_selected_items()) == 3
+    finally:
+        _cleanup(miaz, 'addedbatch')
+
+
+def test_rename_by_name_refuses_a_missing_document(miaz):
+    actions = miaz.service('actions')
+    assert actions.document_rename_name('20990101-XX-XX-XX-XX-gone-XX.pdf') is False

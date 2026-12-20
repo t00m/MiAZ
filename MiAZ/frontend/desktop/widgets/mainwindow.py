@@ -4,6 +4,7 @@
 # Description: Setup widget for the main window
 
 from gettext import gettext as _
+from gettext import ngettext
 
 from gi.repository import Adw
 from gi.repository import Gio
@@ -17,6 +18,16 @@ from MiAZ.frontend.desktop.widgets.webbrowser import MiAZWebBrowser
 from MiAZ.frontend.desktop.widgets.sidebar import MiAZSidebar
 from MiAZ.frontend.desktop.widgets.workspace import MiAZWorkspace
 from MiAZ.frontend.desktop.widgets.jobindicator import MiAZJobIndicator
+
+
+def document_count_text(selected, shown, total):
+    """The sidebar counter, in words: "1 selected · 4 shown · 62 total"."""
+    parts = [
+        ngettext('{n} selected', '{n} selected', selected).format(n=selected),
+        ngettext('{n} shown', '{n} shown', shown).format(n=shown),
+        ngettext('{n} total', '{n} total', total).format(n=total),
+    ]
+    return ' · '.join(parts)
 
 
 class MiAZMainWindow(Gtk.Box):
@@ -574,15 +585,13 @@ class MiAZMainWindow(Gtk.Box):
         t = workspace.get_num_total_items() # Items in repository
 
         # Document count is shown at the bottom centre of the sidebar
+        # In words: "0 / 1 / 62" meant nothing until its tooltip was found
+        # (F-02 in design/ui-redesign/baseline.md).
         label = self.app.get_widget('sidebar-doc-count-label')
-        label_text = f"<small>{s}</small> / {v} / <big>{t}</big>"
-        tooltip = ""
-        tooltip += _('{ns} documents selected\n').format(ns=s)
-        tooltip += _('{nv} documents in this view\n').format(nv=v)
-        tooltip += _('{nr} documents in this repository').format(nr=t)
+        label_text = document_count_text(s, v, t)
         if label is not None:
-            label.set_markup(label_text)
-            label.set_tooltip_markup(tooltip)
+            label.set_text(label_text)
+            label.set_tooltip_text(label_text)
 
         self._selected_count = s
         self._update_selection_widgets()

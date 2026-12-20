@@ -37,8 +37,9 @@ MiAZ copies the file into the repository. Your original stays where it was.
 
 ## Give it a proper name {#rename}
 
-A new document usually needs a better name. Select it and press
-<kbd>F2</kbd> to open the rename dialog.
+A new document usually needs a better name. Right after adding it, the list
+shows it selected under a **Just added** tag: press **Rename** on the message
+at the bottom of the window, or <kbd>F2</kbd>, to open the rename dialog.
 
 Fill in the seven fields, or use **Detect** to let MiAZ read the date, country,
 sender and recipient from the document itself. Press **Preview** to check the

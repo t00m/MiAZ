@@ -168,7 +168,9 @@ class MiAZSidebar(Adw.Bin):
         main_box.append(self.title_label)
 
         doc_count_label = Gtk.Label()
-        doc_count_label.add_css_class('title-1')
+        doc_count_label.add_css_class('heading')
+        doc_count_label.set_wrap(True)
+        doc_count_label.set_justify(Gtk.Justification.CENTER)
         doc_count_label.set_halign(Gtk.Align.CENTER)
         doc_count_label.set_margin_top(6)
         doc_count_label.set_margin_bottom(12)
@@ -186,7 +188,9 @@ class MiAZSidebar(Adw.Bin):
     def _setup_clear_filters_button(self):
         factory = self.app.get_service('factory')
         button = factory.create_button(
-            icon_name='io.github.t00m.MiAZ-entry_clear',
+            # Not the search entry's clear icon, which it was: the same glyph
+            # sat a few pixels away meaning "clear this text" (F-13).
+            icon_name='edit-clear-all-symbolic',
             tooltip=_('Clear all filters'),
             css_classes=['flat'],
             callback=self.clear_filters)
@@ -198,7 +202,7 @@ class MiAZSidebar(Adw.Bin):
         factory = self.app.get_service('factory')
         button = factory.create_button(
             icon_name='io.github.t00m.MiAZ-emblem-system-symbolic',
-            tooltip=_('Repository management'),
+            tooltip=_('Repository settings'),
             css_classes=['flat'],
             callback=actions.show_repository_settings)
         self.app.add_widget('headerbar-button-repo-settings', button)

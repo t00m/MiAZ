@@ -621,3 +621,25 @@ def test_both_bounds_are_inclusive():
     assert query._matches_date(item(date='20240630')) is True
     assert query._matches_date(item(date='20240531')) is False
     assert query._matches_date(item(date='20240701')) is False
+
+
+# ---------------------------------------------------------------------------
+# Calendar years (UI redesign, finding F-07)
+# ---------------------------------------------------------------------------
+
+def test_a_year_token_round_trips():
+    from MiAZ.backend.query import preset_year, year_preset
+    assert year_preset(2024) == 'year-2024'
+    assert preset_year('year-2024') == 2024
+
+
+def test_other_tokens_are_not_years():
+    from MiAZ.backend.query import preset_year
+    for token in (DATE_PRESET_ALL, DATE_PRESET_THIS_MONTH, 'year-', 'year-abc', '', None):
+        assert preset_year(token) is None
+
+
+def test_a_year_resolves_to_the_whole_calendar_year():
+    from MiAZ.backend.query import resolve_preset, year_preset
+    lower, upper = resolve_preset(year_preset(2023), date(2026, 6, 1), None)
+    assert (lower, upper) == (date(2023, 1, 1), date(2023, 12, 31))

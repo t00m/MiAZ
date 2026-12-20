@@ -26,7 +26,12 @@ every one.
 
 The date filter shows recent periods first: **This month**, **Since past
 month**, **Since last 3 months** and so on up to **Since ten years ago**, then
-**Future** and **All documents**. Pick **All documents** to see everything.
+**Future**. Each calendar year your documents use comes next, newest first
+(for example **2026**, **2025**), and **All documents** is last. Pick a year to
+see that year from January to December; pick **All documents** to see
+everything.
+
+MiAZ opens showing **All documents**.
 
 ## Filter by field {#fields}
 
@@ -41,7 +46,13 @@ plugins add their own filters after a separator, for example
 ## See and remove active filters {#tags}
 
 Each active filter shows as a tag above the documents. Click a tag to remove
-that filter. To remove them all, press **Clear all filters** in the header bar,
-or <kbd>Esc</kbd> while the document list has focus.
+that filter. To remove them all, press **Clear filters** at the top of the
+sidebar, or <kbd>Esc</kbd> while the document list has focus. Clearing puts
+every filter back to its start, the date included, so all documents show
+again.
 
-The number under the sidebar is how many documents are shown.
+When nothing matches, the empty page has a **Clear filters** button too.
+
+The line under the sidebar says what it counts, for example
+**2 selected · 14 shown · 62 total**: the documents selected, the ones the
+filters let through, and every document in the repository.

@@ -45,8 +45,6 @@ ALLOWED = {
         'the key comes from util.valid_key, which strips &, < and >',
     ('widgets/configview.py', '__init__'):
         'a translated literal plus the model title, no repository value',
-    ('widgets/mainwindow.py', '_on_workspace_menu_update'):
-        'document counts',
     ('widgets/chip.py', '__init__'):
         'markup is markup by contract: the caller passes its own tags, so '
         'escaping what it interpolates is its job (workspace.py does)',
