@@ -883,15 +883,15 @@ def test_showing_an_explicit_list_of_documents(clean_view):
 def test_clearing_filters_drops_the_explicit_list(clean_view):
     """Clear filters after a Doctor "Show" used to leave the workspace empty.
 
-    The explicit list survived the reset, and the date dropdown went back to
-    its first preset, which rarely holds a document. Both are filters, so
-    clearing them has to bring the ordinary documents back.
+    The explicit list survived the reset. Both it and the date are filters, so
+    clearing has to bring every ordinary document back: since the 2026
+    redesign (finding F-01) the date goes back to All documents rather than
+    to the nearest recent preset.
     """
     workspace = clean_view.workspace
     sidebar = clean_view.widget('sidebar')
-    # The oldest document: outside every recent preset, so the list is the
-    # only reason it is on screen.
     oldest = '20240101-DE-ADM-CITY-NTF-permit-JOHNDOE.pdf'
+    newest = '20260612-ES-FIN-BANKX-INV-mortgage-JOHNDOE.pdf'
     assert oldest in clean_view.displayed()
     workspace.show_documents([oldest], label='A health check')
     clean_view.wait_until(lambda: clean_view.displayed() == [oldest],
@@ -899,12 +899,12 @@ def test_clearing_filters_drops_the_explicit_list(clean_view):
 
     sidebar.clear_filters()
     clean_view.wait_until(
-        lambda: clean_view.displayed() and oldest not in clean_view.displayed(),
-        message='clearing filters shows what the date preset holds')
+        lambda: oldest in clean_view.displayed() and newest in clean_view.displayed(),
+        message='clearing filters shows every document again')
     assert workspace.get_shown_documents() is None
     assert _tag(clean_view, 'Concept') is None, 'the "Showing" tag is gone'
     preset = clean_view.dropdown('Date').get_selected_item().preset
-    assert preset != 'this-month', 'moved off the empty first preset'
+    assert preset == 'all-documents'
 
 
 def test_showing_documents_the_ordinary_view_hides(clean_view):

@@ -23,7 +23,9 @@ Mass renaming changes one field on every selected document.
 
 When you change the date, **Detect date from each file** is on by default. Each
 document then gets its own date, read from the file, instead of one date for
-all. MiAZ reports how many dates it could read.
+all. MiAZ reports how many dates it could read. A document whose date cannot
+be read keeps the date it already has; only a document with no real date gets
+the unknown date, 99991231, which sorts last.
 
 ## Concept {#concept}
 

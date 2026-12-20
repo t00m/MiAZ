@@ -154,3 +154,53 @@ def test_several_added_documents_are_shown_together(clean_view, tmp_path):
 def test_rename_by_name_refuses_a_missing_document(miaz):
     actions = miaz.service('actions')
     assert actions.document_rename_name('20990101-XX-XX-XX-XX-gone-XX.pdf') is False
+
+
+# -- Step 4: the pages stay reachable in a narrow window (F-04) ----------------
+
+def test_a_narrow_window_moves_the_page_switcher_to_the_bottom(clean_view):
+    miaz = clean_view
+    mainwindow = miaz.widget('mainwindow')
+    bar = miaz.widget('workspace-view-switcher-bar')
+    assert bar is not None
+    assert bar.get_stack() is miaz.workspace.get_stack()
+    assert bar.get_reveal() is False
+    mainwindow.set_property('narrow', True)
+    miaz.pump(0.3)
+    try:
+        assert bar.get_reveal() is True
+    finally:
+        mainwindow.set_property('narrow', False)
+        miaz.pump(0.3)
+    assert bar.get_reveal() is False
+
+
+# -- Step 5: a date that cannot be read is not destroyed (F-05) ----------------
+
+def test_mass_rename_keeps_a_date_it_cannot_read(clean_view):
+    from MiAZ.backend.models import Date
+    miaz = clean_view
+    docs = miaz.service('repo').docs
+    names = ['20230301-ES-FIN-BANKX-INV-KEEPDATEA-JOHNDOE.pdf',
+             '20220715-ES-FIN-BANKX-INV-KEEPDATEB-JOHNDOE.pdf']
+    for name in names:
+        _write(os.path.join(docs, name))
+    try:
+        miaz.workspace.show_documents(names)
+        miaz.wait_until(lambda: len(miaz.displayed()) == 2,
+                        message='the two documents to be shown')
+        miaz.select_documents(*names)
+        dialog = miaz.service('massrename').rename_date(None, None, Date)
+        miaz.pump(0.5)
+        dialog.emit('response', 'apply')
+        miaz.pump(0.8)
+        present = set(os.listdir(docs))
+        for name in names:
+            assert name in present, f'{name} lost its date'
+        assert not any(n.startswith('99991231') and 'KEEPDATE' in n for n in present)
+    finally:
+        try:
+            dialog.close()
+        except Exception:
+            pass
+        _cleanup(miaz, 'keepdate')

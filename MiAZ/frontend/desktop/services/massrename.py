@@ -294,31 +294,48 @@ class MiAZMassRename(GObject.GObject):
             sdate = date_widget.get_text()
             return sdate if date_is_valid(sdate) else datetime.now().strftime('%Y%m%d')
 
-        def date_for(item, sdate):
+        def date_for(item, sdate, current=''):
             # Per-file detection (like single rename) when the box is checked;
-            # otherwise the single calendar date for every file.
-            return detected_for(item) if chk_detect.get_active() else sdate
+            # otherwise the single calendar date for every file. A file whose
+            # date cannot be read keeps the date it has, if that is a real
+            # one: replacing a good date with the unknown one destroyed
+            # information (finding F-05 of the redesign baseline).
+            if not chk_detect.get_active():
+                return sdate
+            guess = detected_for(item)
+            if guess == UNKNOWN_DATE and current and current != UNKNOWN_DATE \
+                    and date_is_valid(current):
+                return current
+            return guess
 
         def refresh_preview(*_a):
             sdate = current_sdate()
             citems = []
             read = 0
+            kept = 0
             for item in items:
                 source = os.path.basename(item.id)
                 name, ext = self.util.filename_details(source)
                 lname = name.split('-')
-                lname[0] = date_for(item, sdate)
-                if lname[0] != UNKNOWN_DATE:
+                current = lname[0]
+                lname[0] = date_for(item, sdate, current)
+                if chk_detect.get_active() and detected_for(item) != UNKNOWN_DATE:
                     read += 1
+                elif chk_detect.get_active() and lname[0] == current \
+                        and current != UNKNOWN_DATE:
+                    kept += 1
                 target = f"{'-'.join(lname)}.{ext}"
                 citems.append(File(id=source, title=self.util.filename_upper(target)))
             if chk_detect.get_active():
                 # Say how many dates were really read. The count is what tells a
                 # working detection from one that found nothing and wrote the
                 # unknown date everywhere.
+                unknown = len(items) - read - kept
                 label.set_text(
-                    _('Date read from {read} of {total} files, the rest set to {unknown}')
-                    .format(read=read, total=len(items), unknown=UNKNOWN_DATE))
+                    _('Date read from {read} of {total} files. '
+                      '{kept} keep their date, {unknown} set to unknown ({date})')
+                    .format(read=read, total=len(items), kept=kept,
+                            unknown=unknown, date=UNKNOWN_DATE))
             else:
                 label.set_text(datetime.strptime(sdate, '%Y%m%d').strftime('%A, %B %d %Y'))
             cv.update(citems)
@@ -333,7 +350,7 @@ class MiAZMassRename(GObject.GObject):
                 lname = name.split('-')
                 if not lname:
                     continue
-                lname[0] = date_for(item, sdate)
+                lname[0] = date_for(item, sdate, lname[0])
                 btarget = f"{'-'.join(lname)}.{ext}"
                 source = os.path.join(self.repository.docs, bsource)
                 target = os.path.join(self.repository.docs, btarget)
@@ -369,6 +386,7 @@ class MiAZMassRename(GObject.GObject):
         dialog = self.srvdlg.show_action(title=_('Mass renaming'), widget=box, width=640, height=480)
         dialog.connect('response', dialog_response_date)
         dialog.present(window)
+        return dialog
 
     def rename_concept(self, action, data, item_type):
         """Transform the free-form concept field of the selected documents."""

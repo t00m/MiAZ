@@ -827,6 +827,11 @@ class MiAZWorkspace(Gtk.Box):
         self._switcher = self.app.get_widget('workspace-view-switcher')
         if self._switcher is not None:
             self._switcher.set_stack(self._stack)
+        # The same pages at the bottom of a narrow window, where the header
+        # bar has no room for them (F-04).
+        switcher_bar = self.app.get_widget('workspace-view-switcher-bar')
+        if switcher_bar is not None:
+            switcher_bar.set_stack(self._stack)
 
         # Preview comes up from the bottom, not in from the side: a phone has
         # height to spare and no width, and a document list needs its columns.

@@ -98,6 +98,14 @@ class MiAZMainWindow(Gtk.Box):
         toolbar_view = Adw.ToolbarView()
         toolbar_view.add_top_bar(headerbar)
         toolbar_view.set_content(split_view)
+        # A narrow window has no room for the page switcher in the header bar,
+        # which used to mean no way to reach the Browser or the notes at all
+        # (finding F-04). The switcher moves to the bottom instead; the
+        # workspace gives it the stack once it exists.
+        switcher_bar = Adw.ViewSwitcherBar()
+        switcher_bar.set_reveal(False)
+        self.app.add_widget('workspace-view-switcher-bar', switcher_bar)
+        toolbar_view.add_bottom_bar(switcher_bar)
 
         toast_overlay = self.app.add_widget('toast-overlay', Adw.ToastOverlay())
         toast_overlay.set_child(toolbar_view)
@@ -307,6 +315,21 @@ class MiAZMainWindow(Gtk.Box):
         self.app.add_widget('headerbar-button-delete', btn_delete)
         hbox.append(btn_delete)
 
+    def _update_switcher_bar(self, *args):
+        """Show the bottom page switcher when the header bar cannot.
+
+        It follows the header bar switcher's visibility, which belongs to the
+        repository switch (no pages to switch between on the welcome page).
+        """
+        bar = self.app.get_widget('workspace-view-switcher-bar')
+        switcher = self.app.get_widget('workspace-view-switcher')
+        if bar is None or switcher is None:
+            return
+        if not getattr(self, '_switcher_bar_watched', False):
+            switcher.connect('notify::visible', self._update_switcher_bar)
+            self._switcher_bar_watched = True
+        bar.set_reveal(bool(self.get_property('narrow')) and switcher.get_visible())
+
     def _on_narrow_changed(self, *args):
         """Strip the header bar down to what fits when the window is narrow.
 
@@ -339,6 +362,7 @@ class MiAZMainWindow(Gtk.Box):
         center = getattr(self, '_headerbar_center', None)
         if headerbar is not None and center is not None:
             headerbar.set_title_widget(Adw.WindowTitle() if narrow else center)
+        self._update_switcher_bar()
 
         # A phone shell draws the window controls itself, and 108px of them is
         # a third of the screen. Quit stays on Ctrl+Q and in the primary menu.
