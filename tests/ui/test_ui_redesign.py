@@ -343,3 +343,29 @@ def test_the_selection_buttons_carry_words(clean_view):
         content = miaz.widget(key).get_child()
         assert isinstance(content, Adw.ButtonContent), key
         assert content.get_label() == label
+
+
+# -- Step 11: the first run counts right and needs a country (F-09, F-10) ------
+
+def test_the_assistant_counts_every_step_from_the_start(clean_view):
+    from gi.repository import Gtk
+    miaz = clean_view
+    assistant = miaz.service('actions').show_repository_assistant()
+    try:
+        miaz.pump(0.3)
+        assert assistant.title.get_subtitle() == 'Step 1 of 4'
+        # The Country page refuses to go on with no country enabled.
+        assistant._add_page('Country', Gtk.Box(), 'Countries')
+        config = miaz.app.get_config('Country')
+        original = config.load_used
+        config.load_used = lambda *a, **k: {}
+        try:
+            assistant._show_index(assistant._order.index('Country'))
+            assert assistant.btn_next.get_sensitive() is False
+        finally:
+            config.load_used = original
+        assistant._update_nav()
+        assert assistant.btn_next.get_sensitive() is True
+    finally:
+        assistant.close()
+        miaz.pump(0.3)

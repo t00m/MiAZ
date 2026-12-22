@@ -21,8 +21,9 @@ start MiAZ, an assistant helps you create one.
 1. On **Welcome**, read how documents are named and press **Next**.
 2. On **Create a repository**, type a **Repository name** and choose a
    **Location**. MiAZ derives a short key from the name.
-3. On **Countries**, enable the countries you exchange documents with. You can
-   change this list later.
+3. On **Countries**, enable the countries you exchange documents with. At
+   least one is needed: **Next** stays off until there is one. You can change
+   this list later.
 4. On **Summary**, check what was set up and press **Finish**.
 
 Groups, purposes, senders and recipients already have a starting list, so you
