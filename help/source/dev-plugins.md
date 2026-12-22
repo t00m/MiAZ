@@ -157,7 +157,7 @@ A plugin that stores something per document name follows renames through the
 `self.plugin.follow_renames(callback)` in `startup()`, before anything that
 drops data for documents that are gone. `callback(old_name, new_name)` runs
 for each rename made since the plugin last looked; the repository keeps them
-in `.conf/renames.json`. MiAZProjectMgt, MiAZPeriodicity and MiAZOikos use it.
+in `.conf/renames.json`. MiAZPeriodicity and MiAZOikos use it.
 
 ## Cleaning up {#cleanup}
 

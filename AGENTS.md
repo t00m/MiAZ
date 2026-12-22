@@ -90,6 +90,8 @@ MiAZ/
 │   │   ├── index.py              ← MiAZDocumentIndex (the parse: filename → MiAZItem)
 │   │   ├── jobs.py               ← MiAZJobQueue (what runs in the background)
 │   │   ├── log.py                ← MiAZLog (colored logging), debug_requested
+│   │   ├── projectexport.py      ← a project as a ZIP or folder with an index
+│   │   ├── projects.py           ← Project, ProjectStore, TemplateStore, migration
 │   │   ├── query.py              ← DocumentQuery (the workspace filter, as a value)
 │   │   ├── tasks.py              ← run_in_background (thread + GLib.idle_add)
 │   │   ├── models.py             ← MiAZItem, Country, Group, etc. (GObject models)
@@ -122,6 +124,7 @@ MiAZ/
 │           │   ├── importdoc.py  ← MiAZImportDoc (core add-document service + menu items)
 │           │   ├── pluginsystem.py ← MiAZExtension, MiAZPlugin, MiAZPluginSystem
 │           │   ├── progress.py   ← MiAZProgress
+│           │   ├── projects.py   ← MiAZProjects (filter, menu, work on a project)
 │           │   ├── shortcuts.py  ← the key table and the registry that holds it
 │           │   └── workflow.py   ← MiAZWorkflow (repo switching lifecycle)
 │           └── widgets/
@@ -131,6 +134,7 @@ MiAZ/
 │               ├── filetypebadge.py, gridview.py, helpwindow.py, iconstyle.py, mainwindow.py
 │               ├── jobindicator.py, markdownview.py, metadatapage.py
 │               ├── pages.py, pills.py
+│               ├── projectdialogs.py, projectspage.py, projectticks.py, projectview.py
 │               ├── rename.py, reposettingspage.py, selector.py
 │               ├── settings.py, sidebar.py, sidebarstack.py
 │               ├── thumbnailcache.py, timelineview.py, views.py
@@ -139,7 +143,7 @@ MiAZ/
 │                 (no searchbar.py: search is a registered 'searchentry' widget)
 ├── data/
 │   └── resources/
-│       ├── plugins/              ← Built-in Peas plugins (20 with .plugin metadata)
+│       ├── plugins/              ← Built-in Peas plugins (19 with .plugin metadata)
 │       ├── icons/                ← App icons (scalable + flag SVGs)
 │       ├── conf/                 ← 6 default config JSON files (countries, extensions,
 │       │                            groups, languages, people, purposes)
@@ -257,9 +261,10 @@ loop must marshal the result back itself.
 **Services** (`MiAZ/frontend/desktop/services/`): GTK-aware, app lifecycle.
 - Registered via `app.set_service('name', instance)` in `MiAZApp._on_activate` (returns the instance)
 - Access via `app.get_service('name')`
-- Registration order: `crash`, `util`, `icons`, `factory`, `dialogs`, `actions`, `workflow`, `dr`, `progress`, `secrets`, `venv`, `extlibs`, `webserver`, `repo`, `index`, `massrename`, `importdoc` (early); then `plugin-system` and `theme` (`Gtk.IconTheme`) once the window exists. `massrename` and `importdoc` are registered before the window is built because each builds its menu item(s) in `__init__` (`massrename-menu` widget; `importdoc.menuitem`) that the headerbar consumes when it is constructed.
+- Registration order: `crash`, `util`, `icons`, `factory`, `dialogs`, `actions`, `workflow`, `dr`, `progress`, `secrets`, `venv`, `extlibs`, `webserver`, `repo`, `index`, `massrename`, `importdoc`, `notes`, `projects` (early); then `plugin-system` and `theme` (`Gtk.IconTheme`) once the window exists. `massrename` and `importdoc` are registered before the window is built because each builds its menu item(s) in `__init__` (`massrename-menu` widget; `importdoc.menuitem`) that the headerbar consumes when it is constructed.
 
 - `notes` (`services/notes.py`): notes attached to documents, core since 0.3 (it was the MiAZNotes plugin). Owns the four menu actions (`menu()` builds the submenu the main window appends beside mass rename and the clipboard item), the All Notes workspace page, the header bar indicator, the "only documents with notes" sidebar switch and the leftmost workspace column showing a note count. `add_note(document_id, body, category=...)` is the way in for anything filing a note, MiAZOCR and MiAZAIAssistant included; it writes through the store and refreshes the views. The storage itself is `backend/notes.py` (`NotesStore`, `CategoryStore`, `NotesBackup`, `notes_dir`), which has no toolkit in it, so `miaz ocr` files a note with no display. Notes live at `<repo>/.conf/notes/data`. `migrate_notes(repo_docs, log)` gathers them from the two places they have been before, `<repo>/.conf/plugins/MiAZNotes` (the plugin) and `<repo>/.conf/MiAZNotes` (briefly, after becoming core), and is called from `MiAZRepository.load()`, so it runs whenever a repository is opened by either frontend, not only at application start: a command opens one too. It never overwrites, so a name taken at the target arrives beside it with a `-2` suffix, and it removes an old tree only once it is empty. `notes_dir()` and `legacy_notes_dirs()` are the only places these paths are spelled out. The service is registered before `_setup_ui()` so the menu build finds it, and attaches to the workspace later through `_bind_workspace()`, since the workspace does not exist that early. The page (`widgets/notesallview.py`) puts every action in one group, `allnotes`, shared by its bar and its right-click menu; leaving a note being edited saves it. Header values are stored in English and shown through `label_of()`; `canonical()` reads the translated words older versions stored. Notes follow renames through the journal (`follow_renames`, called by `MiAZRepository` on load and on every rename), so `miaz rename` moves them too.
+- `projects` (`services/projects.py`): projects, core since 0.6 (it was the MiAZProjectMgt plugin). The data is `backend/projects.py`, with no toolkit in it: one `Project` per file in `<repo>/.conf/projects/<KEY>.json`, read and written by a `ProjectStore` that `MiAZRepository.load()` opens as `repository.projects` and disposes on a switch. A project has members put in by hand, a `rule` (a list of clauses, each a partial `DocumentQuery`; any of them is enough), an `excluded` list, and `expected` documents with a state. `project.reasons(item)` says why a document belongs; use `project.matcher()` for many items. Rule members are never written down as members. A member whose file is gone is kept and shown as lost: nothing drops members on its own. Renames are followed by the repository, live and through the rename journal, in both frontends. `migrate_projects(conf_dir)` brings over the plugin's `projects.json` once and leaves the old files alone. Templates are app-wide, in `~/.MiAZ/etc/project-templates` (`TemplateStore`). The service owns the sidebar filter, the three menu actions, the rename dialog tab and `work_on(key)` (documents added meanwhile join the project; banner `workspace-project-banner`), and emits `projects-changed`. The page is `widgets/projectspage.py` (list) and `widgets/projectview.py` (one project), its forms `widgets/projectdialogs.py`, the tick list shared by the dialog and the tab `widgets/projectticks.py`. `backend/projectexport.py` writes the package and its index. The Oikos totals come from `totals_of(docs)` on that plugin, when it is loaded. `RETIRED_PLUGINS` (`backend/plugins.py`) names plugins that became core; a leftover copy is neither indexed nor loaded.
 - `progress` (`services/progress.py`): runs one long operation at a time behind a modal progress dialog. `run(work, title, message='', parent=None, on_close=None)` sends `work(report)` to a worker thread through `run_in_background`, makes `window-mainbox` insensitive, and presents an `Adw.AlertDialog` whose Close response is disabled (and `can_close` off) until the work ends. `report(text, fraction=None)` may be called from the worker: it marshals with `GLib.idle_add`, and a fraction of `None` pulses the bar. Whatever `work` returns is shown as the outcome; the UI comes back and `on_close(ok, result)` runs when the user closes the dialog, not when the work ends. Returns the dialog, or `None` when one is already running. Only the window *content* is disabled, never the window: libadwaita hosts dialogs beside that content, so disabling the window would disable the dialog too. Used by Backup & Restore (`widgets/dr.py`, six operations), by the notes service (three entry points) and by MiAZExport2Dir and MiAZExport2Zip. With `cancellable=True` the dialog has a Cancel button (`progress-cancel`); `work` sees it through `report.cancelled()` and returns what it finished, shown as the outcome. `run_in_background(..., cancellable=True)` is the same for a job in the header bar indicator, which then offers **Stop** (`MiAZJobQueue.cancel`); MiAZOCR uses it. Covered by `tests/ui/test_ui_progress.py`, `tests/ui/test_ui_jobs.py` and `tests/test_jobs.py`.
 
 **Widgets** (`MiAZ/frontend/desktop/widgets/`): All GTK4+Adw widgets.
@@ -271,6 +276,7 @@ loop must marshal the result back itself.
 | `MiAZApp` (app.py) | `application-started`, `application-finished` |
 | `MiAZActions` (actions.py) | `settings-loaded`, `rename-dialog-built` |
 | `MiAZAppSettings` / `MiAZRepoSettings` (settings.py) | `settings-loaded` |
+| `MiAZProjects` (projects.py) | `projects-changed` |
 | `MiAZPluginSystem` (pluginsystem.py) | `plugins-updated` |
 | `MiAZWorkflow` (workflow.py) | `repository-switch-started`, `repository-switch-finished` |
 | `MiAZWorkspace` (workspace.py) | `workspace-loaded`, `workspace-view-updated`, `workspace-view-selection-changed`, `workspace-view-filtered` |
@@ -321,7 +327,7 @@ The store also owns the in-memory cache the configs read through, and hands the 
 
 `App` and `Repository` are app-scoped, not repo-scoped: they are built in `MiAZApp.set_env()` and keep their own caches.
 
-A plugin subclassing `MiAZConfig` for its own vocabulary (`MiAZProjectMgt`, `MiAZPeriodicity`) gets a fresh per-instance cache, which is right: the plugin is re-activated on a repository switch, so its config is rebuilt with it.
+A plugin subclassing `MiAZConfig` for its own vocabulary (`MiAZPeriodicity`) gets a fresh per-instance cache, which is right: the plugin is re-activated on a repository switch, so its config is rebuilt with it.
 
 ### Details columns fit the width
 
@@ -385,7 +391,7 @@ self.workspace.register_query_hook('projects', self._adjust_query)
 # in do_deactivate: self.workspace.unregister_query_hook('projects')
 ```
 
-Use `register_filter_view(name, callback)` when you need an extra condition ANDed in per item, and `register_query_hook` when you need to relax one of the built-in checks. `MiAZProjectMgt` uses both.
+Use `register_filter_view(name, callback)` when you need an extra condition ANDed in per item, and `register_query_hook` when you need to relax one of the built-in checks. The core `projects` service uses both.
 
 When a plugin's own filter control changes, call `workspace.filters_changed()`: it runs the pass a built-in dropdown runs (refilter, counts, dropdown narrowing, `workspace-view-filtered`) without `update()`'s repository rescan. `clear_filters()` resets every dropdown in `plugin-dropdowns` to index 0, so a filter dropdown's first entry must mean "no restriction". `register_filter_view` conditions are not removed on unload; unregister them in `do_deactivate` and call `filters_changed()` so the documents they hid come back. MiAZOikos's income or expense filter (`oikos/filter.py`) is the small example.
 
@@ -460,7 +466,7 @@ Pass `widget_key` whenever the plugin looks the widget up later. The key is unre
 
 Reaching `sidebar-plugin-section`, `headerbar-left-box` and friends directly still works. These only save writing the teardown.
 
-**Menu entries are recorded, not rebuilt by rerunning startup.** `install_menu_entries(callbacks)` builds the declared entries and appends each one, remembering it against the plugin; `install_menu_entry(menuitem, category=None, subcategory=None, name=None)` is the single item underneath it. `install_menu_submenu(title, menu)` does the same for a plugin whose actions belong one level deeper than its own entry. No bundled plugin uses it any more: MiAZProjectMgt and MiAZPeriodicity did, and both declare three MenuEntries each instead now. The workspace menu is thrown away and rebuilt whenever plugins change, and the rebuild replays those records.
+**Menu entries are recorded, not rebuilt by rerunning startup.** `install_menu_entries(callbacks)` builds the declared entries and appends each one, remembering it against the plugin; `install_menu_entry(menuitem, category=None, subcategory=None, name=None)` is the single item underneath it. `install_menu_submenu(title, menu)` does the same for a plugin whose actions belong one level deeper than its own entry. No bundled plugin uses it any more: MiAZPeriodicity did, and declares three MenuEntries instead now. The workspace menu is thrown away and rebuilt whenever plugins change, and the rebuild replays those records.
 
 It did not always. The rebuild used to clear every loaded plugin's `started` flag and call its `startup()` again, so each plugin ran its whole setup once per load or unload of **any** plugin: another gesture on the column view, another background probe of the scanner, another handler. One of those extra gestures is what made a right click crash after the plugin was disabled. Two rules follow:
 
@@ -469,14 +475,14 @@ It did not always. The rebuild used to clear every loaded plugin's `started` fla
 
 **Contributions are refused once the plugin is unloaded.** `MiAZPlugin.is_active()` goes false before `do_deactivate` runs, and every contribution helper (menu entry, submenu, workspace page, sidebar widget, header bar widget, sidebar dropdown, document tab) returns early when it is false. Background work that finishes late cannot add UI for a plugin that is gone: `MiAZAutoScan` builds its source menu when the scanner answers, which can easily be after the user disabled it.
 
-**A plugin that stores data per document follows renames it did not hear.** `MiAZRepository` writes every rename into `<repo>/.conf/renames.json` (`backend/renames.py`, `RenameJournal`, the newest 5000), whichever frontend made it. `self.plugin.follow_renames(callback)` replays the ones made since the plugin last looked, as `callback(old_name, new_name)`, and saves the position now and on unload; the first call ever replays nothing. Call it in `startup()` before anything that drops data for missing documents (MiAZProjectMgt calls it before `check()`, MiAZPeriodicity before assigning defaults). Handlers must be idempotent: after a crash the renames heard live are replayed once more.
+**A plugin that stores data per document follows renames it did not hear.** `MiAZRepository` writes every rename into `<repo>/.conf/renames.json` (`backend/renames.py`, `RenameJournal`, the newest 5000), whichever frontend made it. `self.plugin.follow_renames(callback)` replays the ones made since the plugin last looked, as `callback(old_name, new_name)`, and saves the position now and on unload; the first call ever replays nothing. Call it in `startup()` before anything that drops data for missing documents (MiAZPeriodicity calls it before assigning defaults). Handlers must be idempotent: after a crash the renames heard live are replayed once more.
 
 **A plugin may say which plugins it needs.** `Dependencies` is a comma separated list of
 plugin `Name` values, written in both `plugin_info` and the `.plugin` file like every
 other key:
 
 ```python
-'Dependencies':  'MiAZPeriodicity, MiAZProjectMgt',
+'Dependencies':  'MiAZPeriodicity, MiAZOikos',
 ```
 
 Enabling a plugin whose dependencies are installed but disabled asks first and then
@@ -487,7 +493,7 @@ refused and the dependants are named. The resolution itself is four pure functio
 `chain_contains`, `find_dependents`), covered by `tests/test_pluginsystem.py`. No bundled
 plugin declares dependencies today; the key exists for out-of-tree plugins.
 
-**A plugin that registers a service must take it away.** `app.set_service(name, None)` removes it, and `set_service` replaces rather than ignoring, which it used to do. `MiAZProjectMgt` registers `Projects`; its `do_deactivate` calls `dispose()` on it (disconnecting the file signals it took) and then removes it. Leaving it registered meant a disabled plugin's service kept reacting to every file change, and, because it holds the path to one repository's `projects.json`, kept writing to the repository the user had switched away from.
+**A plugin that registers a service must take it away.** `app.set_service(name, None)` removes it, and `set_service` replaces rather than ignoring, which it used to do. In `do_deactivate`, disconnect the signals the service took and then remove it. The old projects plugin once left its own registered: it kept reacting to every file change and writing to the repository the user had switched away from. No bundled plugin registers one today.
 
 **Verifying it**: `tests/ui/test_ui_plugin_cycle.py` loads, unloads and reloads every plugin twice and compares pages, menu entries, sidebar and header bar contents and rename tabs. `tests/ui/test_ui_plugin_signals.py` counts the handlers on every long-lived emitter around a cycle, which is the only way to see a handler that was never disconnected. `PYTHONPATH=. python scripts/devel/check_plugin_ui.py [PluginName ...]` remains for looking at one plugin by hand.
 
@@ -696,7 +702,7 @@ Every entry point goes through `import_paths`, so a document added by dropping i
 ## Plugin system
 
 ### Location
-- **System** (bundled): `~/.local/share/MiAZ/resources/plugins/` (20 plugins with `.plugin` metadata)
+- **System** (bundled): `~/.local/share/MiAZ/resources/plugins/` (19 plugins with `.plugin` metadata)
 - **User** (imported): `~/.MiAZ/opt/plugins/`
 
 ### Discovery
@@ -827,7 +833,7 @@ definition.
 - `get_menu_item(callback)` → `Gio.MenuItem`, the older single-entry path, kept for out of tree plugins
 - `create_menuitem(name, label, callback, data=None, shortcuts=None)` → `Gio.MenuItem`, the same arguments as `factory.create_menuitem` plus the bookkeeping; a plugin building its own `Gio.MenuItem` must go through this, not `factory.create_menuitem`, because this is what records the action and its accelerator for teardown
 - `install_settings_group(builder)` → `bool`, offers a settings group to the Repository settings window, on the page of the plugin's category (Repository goes to General); `builder` is called with no arguments, returns an `Adw.PreferencesGroup`, and is held rather than called immediately: the window lists one row per category from the registry without calling any builder, and `MiAZRepoSettingsPage.build_category` runs a category's builders the first time its row is chosen, so a slow builder (AutoScan asking SANE what devices exist) is not paid for until that page is shown
-- `install_metadata_view(name, title, icon_name, factory)` → `bool`, adds one repository vocabulary under Vocabulary in the Repository settings window, for a plugin that owns a vocabulary rather than a preference (MiAZPeriodicity's periodicities, MiAZProjectMgt's projects); `factory` is called with no arguments and returns the widget. Unlike a settings builder, it is not held: the window calls every registered factory while the dialog is being built, since the dialog is constructed fresh each time it opens and a vocabulary view is cheap to create
+- `install_metadata_view(name, title, icon_name, factory)` → `bool`, adds one repository vocabulary under Vocabulary in the Repository settings window, for a plugin that owns a vocabulary rather than a preference (MiAZPeriodicity's periodicities); `factory` is called with no arguments and returns the widget. Unlike a settings builder, it is not held: the window calls every registered factory while the dialog is being built, since the dialog is constructed fresh each time it opens and a vocabulary view is cheap to create
 - `show_settings(widget=None)`, the older path: a plugin's own settings dialog, opened directly. MiAZAIAssistant still defines it, for its own standalone dialog reached from outside the Repository Settings dialog. The plugins page no longer has a button for it; `MiAZRepoSettingsPage.build_legacy_rows` is the shim that keeps it working for out-of-tree plugins written against it, with a Configure row under "Other plugins" for any loaded plugin that has `show_settings` but no `install_settings_group` builder
 - `add_workspace_page(widget, name, title, icon_name=None)`,  registers a page on the workspace's `Adw.ViewStack`
 - `add_workspace_column(column, name, title)`, adds a `Gtk.ColumnViewColumn` to the Details table after the built-in columns, with an entry in the column chooser (`workspace.add_column` / `remove_column`, `get_extra_columns()`). The plugin system removes it on unload (`PluginColumnRegistry`). The cells are bound from the row's `MiAZItem`; call `workspace.refresh_rows()` to re-bind after the data behind them changes. MiAZOikos uses it for its Amount column
@@ -998,7 +1004,7 @@ published to `https://t00m.github.io/MiAZ/` by `.github/workflows/help.yml`.
 | 1xx | Get started | first use, the naming idea |
 | 2xx | Add and name documents | adding, renaming, Review |
 | 3xx | Find documents | search, filters, views |
-| 4xx | Notes | notes on documents |
+| 4xx | Notes and projects | notes on documents, documents of one matter |
 | 5xx | Repositories | repositories, their settings, plugins on and off, backup |
 | 61x-67x | Plugins for documents | one page per plugin (Import, Export, Annotation, ...) |
 | 68x | Plugins for the repository | Health, History, Stats plugins |
@@ -1124,7 +1130,7 @@ PYTHONPATH=. python -m MiAZ.miaz
 - Hooks in `AppDir/bin/*.hook` run before MiAZ starts. `ca-certs.hook` points the bundled OpenSSL at the host's CA bundle (without it Python trusts no certificate on non-Debian hosts). `webkit-sandbox.hook` ships by default (`MIAZ_WEBKIT_SANDBOX_FALLBACK=0` at build time leaves it out): where unprivileged user namespaces are blocked (Ubuntu 24.04+ AppArmor), WebKit's bubblewrap sandbox cannot start and WebKit aborts the process when the first web view loads (SIGABRT, exit 134); the hook probes the bundled `bwrap` once and, only if it is refused, runs WebKit without its sandbox instead. Where namespaces work (Fedora, Arch, openSUSE, Debian, Ubuntu up to 23.10) the sandbox stays on. Pointing WebKit at the host `/usr/bin/bwrap` is not an alternative: Ubuntu grants `userns` per application binary path and ships no `bwrap` profile, and the bwrap path is compile-time, already rewritten by quick-sharun.
 - `test_appimage.sh` smoke-tests an image on a clean `ubuntu:22.04`: `--help`, then a window on Xvfb.
 
-## Existing plugins (20 with `.plugin` metadata)
+## Existing plugins (19 with `.plugin` metadata)
 
 Categories are those of each plugin's `.plugin` file. MiAZColumnVisibility and MiAZFullscreen were retired in 0.6: the column chooser remembers its choices (App config `workspace-columns`) and F11 is a core shortcut (`window-fullscreen`). A repository that still lists them in `plugins-used.json` loads without them.
 
@@ -1146,7 +1152,6 @@ Categories are those of each plugin's `.plugin` file. MiAZColumnVisibility and M
 | MiAZOCR | Documents / Annotation | Extract text from PDFs with OCR and save it as a note, from the menu or as `miaz ocr`; vetoes activation if `ocrmypdf` is missing |
 | MiAZOikos | Documents / Annotation | Record documents as income or expense (amount + ISO currency, per document in `data/MiAZOikos.json`) and chart the totals of the selection per currency in a workspace view (`add_workspace_view`, Cairo chart); `oikos/money.py`, `ledger.py`, `aggregate.py` have no GTK |
 | MiAZPeriodicity | Documents / Periodicity | Set document periodicity |
-| MiAZProjectMgt | Documents / Projects | Group documents into projects; a document can belong to several |
 | MiAZRelated | Documents / Search | Show the documents belonging to the same case |
 | MiAZSendMail | Documents / Export | Open a new message in the desktop's mail client through `xdg-email` with the selection attached; a Send to choice from MiAZContacts addresses when that plugin is loaded; `mailout/compose.py` has no GTK |
 | MiAZWSFont | Interface / Accessibility | Modify workspace font name and size |

@@ -374,3 +374,24 @@ def test_unloading_the_plugin_takes_the_filter_away(clean_view):
     assert FILTER_NAME not in clean_view.workspace._workspace_filters
     assert dropdown not in clean_view.app.get_widget('plugin-dropdowns')
     assert clean_view.app.get_widget('plugin-MiAZOikos-dropdown') is None
+
+
+def test_a_project_adds_up_its_documents(oikos, clean_view):
+    from oikos.ledger import Entry
+    oikos.set_entries({
+        MORTGAGE: Entry('expense', '650.40', 'EUR'),
+        ELECTRICITY: Entry('expense', '84.10', 'EUR'),
+        PERMIT: Entry('income', '20', 'USD'),
+    })
+    projects = clean_view.service('projects')
+    projects.store.create('House', members=[MORTGAGE, ELECTRICITY])
+    try:
+        projects.show_page(key='HOUSE')
+        clean_view.pump(0.3)
+        view = projects.page.view
+        assert view.money_group.get_visible()
+        assert '734' in view.money_list.get_row_at_index(0).get_title()
+        assert view.money_list.get_row_at_index(1) is None, 'PERMIT is not in it'
+    finally:
+        projects.store.delete('HOUSE')
+        clean_view.workspace.show_stack_page('workspace-default')

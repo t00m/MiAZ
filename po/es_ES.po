@@ -8303,6 +8303,547 @@ msgstr "Buscar documentos"
 msgid "Similar name"
 msgstr "Nombre parecido"
 
+msgid "Expected document"
+msgstr "Documento esperado"
+
+msgid "Included"
+msgstr "Incluido"
+
+msgid "Missing"
+msgstr "Falta"
+
+msgid "Not needed"
+msgstr "No hace falta"
+
+#, python-brace-format
+msgid "'{text}' is more than one project: {keys}\n"
+msgstr "'{text}' corresponde a más de un proyecto: {keys}\n"
+
+#, python-brace-format
+msgid "no project matches '{text}'\n"
+msgstr "ningún proyecto coincide con '{text}'\n"
+
+msgid "no projects in this repository\n"
+msgstr "no hay proyectos en este repositorio\n"
+
+#, python-brace-format
+msgid "{path} is already there\n"
+msgstr "{path} ya existe\n"
+
+#, python-brace-format
+msgid "could not export: {error}\n"
+msgstr "no se pudo exportar: {error}\n"
+
+#, python-brace-format
+msgid "could not read {name}\n"
+msgstr "no se pudo leer {name}\n"
+
+msgid "Only the documents of a project, by its key or part of its title. Whatever their date or values, as the window shows them"
+msgstr "Solo los documentos de un proyecto, por su clave o parte de su título. Sea cual sea su fecha o sus valores, igual que en la ventana"
+
+msgid "List, show or export projects"
+msgstr "Listar, mostrar o exportar proyectos"
+
+msgid "Every project and how far it is"
+msgstr "Todos los proyectos y cómo van"
+
+msgid "Archived ones too"
+msgstr "También los archivados"
+
+msgid "The documents of a project"
+msgstr "Los documentos de un proyecto"
+
+msgid "Only what it still waits for"
+msgstr "Solo lo que todavía falta"
+
+msgid "Its documents and an index, for somebody else"
+msgstr "Sus documentos y un índice, para otra persona"
+
+msgid "Write a ZIP file"
+msgstr "Escribir un archivo ZIP"
+
+msgid "Write a new folder"
+msgstr "Escribir una carpeta nueva"
+
+msgid "Keep the MiAZ filenames"
+msgstr "Conservar los nombres de MiAZ"
+
+msgid "Its key, or part of its title"
+msgstr "Su clave, o parte de su título"
+
+#, python-brace-format
+msgid "In project {projects} now, by its rule"
+msgstr "Ahora está en el proyecto {projects}, por su regla"
+
+msgid "Any project"
+msgstr "Cualquier proyecto"
+
+msgid "No project"
+msgstr "Sin proyecto"
+
+#, python-brace-format
+msgid "Working on {project}. Documents you add join it."
+msgstr "Trabajando en {project}. Los documentos que añada entran en él."
+
+#, python-brace-format
+msgid "{count} document is missing."
+msgid_plural "{count} documents are missing."
+msgstr[0] "Falta {count} documento."
+msgstr[1] "Faltan {count} documentos."
+
+msgid "Select one or more documents first."
+msgstr "Seleccione antes uno o más documentos."
+
+#, python-brace-format
+msgid "Projects of {count} document"
+msgid_plural "Projects of {count} documents"
+msgstr[0] "Proyectos de {count} documento"
+msgstr[1] "Proyectos de {count} documentos"
+
+#, python-brace-format
+msgid "Added to {project}"
+msgstr "Añadido a {project}"
+
+#, python-brace-format
+msgid "Removed from {project}"
+msgstr "Quitado de {project}"
+
+msgid "Add to project"
+msgstr "Añadir a un proyecto"
+
+msgid "Remove from all projects"
+msgstr "Quitar de todos los proyectos"
+
+msgid "Waiting"
+msgstr "En espera"
+
+msgid "due today"
+msgstr "vence hoy"
+
+#, python-brace-format
+msgid "{count} day left"
+msgid_plural "{count} days left"
+msgstr[0] "queda {count} día"
+msgstr[1] "quedan {count} días"
+
+#, python-brace-format
+msgid "{count} day late"
+msgid_plural "{count} days late"
+msgstr[0] "{count} día de retraso"
+msgstr[1] "{count} días de retraso"
+
+msgid "One year later"
+msgstr "Un año después"
+
+msgid "Six months later"
+msgstr "Seis meses después"
+
+msgid "Three months later"
+msgstr "Tres meses después"
+
+msgid "One month later"
+msgstr "Un mes después"
+
+msgid "The same dates"
+msgstr "Las mismas fechas"
+
+#, python-brace-format
+msgid "{since} to {until}"
+msgstr "del {since} al {until}"
+
+#, python-brace-format
+msgid "from {date}"
+msgstr "desde el {date}"
+
+#, python-brace-format
+msgid "until {date}"
+msgstr "hasta el {date}"
+
+#, python-brace-format
+msgid "Concept has “{text}”"
+msgstr "El concepto contiene «{text}»"
+
+#, python-brace-format
+msgid "Any field has “{text}”"
+msgstr "Algún campo contiene «{text}»"
+
+msgid "Start from"
+msgstr "Empezar con"
+
+msgid "Its rule and its expected documents, not its documents"
+msgstr "Su regla y sus documentos esperados, no sus documentos"
+
+msgid "Nothing"
+msgstr "Nada"
+
+msgid "All of them can stay empty."
+msgstr "Todas pueden quedar vacías."
+
+msgid "Period from"
+msgstr "Periodo desde"
+
+msgid "Period to"
+msgstr "Periodo hasta"
+
+msgid "Deadline"
+msgstr "Fecha límite"
+
+msgid "Choose an icon"
+msgstr "Elegir un icono"
+
+msgid "New project"
+msgstr "Proyecto nuevo"
+
+msgid "Create"
+msgstr "Crear"
+
+msgid "Edit project"
+msgstr "Editar proyecto"
+
+msgid "The project could not be saved"
+msgstr "No se pudo guardar el proyecto"
+
+msgid "Check that the repository folder can be written to."
+msgstr "Compruebe que se puede escribir en la carpeta del repositorio."
+
+msgid "Concept has this text"
+msgstr "El concepto contiene este texto"
+
+msgid "Any field has this text"
+msgstr "Algún campo contiene este texto"
+
+msgid "Dated from"
+msgstr "Con fecha desde"
+
+msgid "Dated until"
+msgstr "Con fecha hasta"
+
+msgid "No filter is set in the sidebar."
+msgstr "No hay ningún filtro puesto en la barra lateral."
+
+msgid "The date filter moves with today, so it was left out. Set the dates here if they matter."
+msgstr "El filtro de fecha cambia con el día de hoy, así que se ha dejado fuera. Ponga aquí las fechas si importan."
+
+msgid "Say at least one thing about the documents."
+msgstr "Diga al menos una cosa sobre los documentos."
+
+#, python-brace-format
+msgid "{count} document matches."
+msgid_plural "{count} documents match."
+msgstr[0] "{count} documento coincide."
+msgstr[1] "{count} documentos coinciden."
+
+#, python-brace-format
+msgid "{count} joins the project,"
+msgid_plural "{count} join the project,"
+msgstr[0] "{count} entra en el proyecto,"
+msgstr[1] "{count} entran en el proyecto,"
+
+#, python-brace-format
+msgid "{count} leaves it."
+msgid_plural "{count} leave it."
+msgstr[0] "{count} sale."
+msgstr[1] "{count} salen."
+
+msgid "Use the filters of the sidebar"
+msgstr "Usar los filtros de la barra lateral"
+
+msgid "Documents that belong"
+msgstr "Documentos que pertenecen"
+
+msgid "Every document like this is in the project, the ones you add later too."
+msgstr "Todos los documentos así están en el proyecto, también los que añada después."
+
+msgid "Remove this rule?"
+msgstr "¿Quitar esta regla?"
+
+#, python-brace-format
+msgid "{count} document is in the project only because of it."
+msgid_plural "{count} documents are in the project only because of it."
+msgstr[0] "{count} documento está en el proyecto solo por ella."
+msgstr[1] "{count} documentos están en el proyecto solo por ella."
+
+msgid "Let them leave"
+msgstr "Dejar que salgan"
+
+msgid "Keep them"
+msgstr "Conservarlos"
+
+msgid "What it is"
+msgstr "Qué es"
+
+msgid "Without a description MiAZ suggests nothing, and you choose the document yourself."
+msgstr "Sin una descripción MiAZ no sugiere nada, y usted elige el documento."
+
+#, python-brace-format
+msgid "{count} document looks like this."
+msgid_plural "{count} documents look like this."
+msgstr[0] "{count} documento es así."
+msgstr[1] "{count} documentos son así."
+
+msgid "How MiAZ recognises it"
+msgstr "Cómo lo reconoce MiAZ"
+
+msgid "Optional. Only documents inside the period of the project are suggested."
+msgstr "Opcional. Solo se sugieren documentos dentro del periodo del proyecto."
+
+msgid "Why (optional)"
+msgstr "Por qué (opcional)"
+
+msgid "Choose"
+msgstr "Elegir"
+
+msgid "Period, deadline and the dates of its rule"
+msgstr "Periodo, fecha límite y las fechas de su regla"
+
+msgid "Expect the other documents again"
+msgstr "Volver a esperar los demás documentos"
+
+#, python-brace-format
+msgid "{count} document that is not in the checklist"
+msgid_plural "{count} documents that are not in the checklist"
+msgstr[0] "{count} documento que no está en la lista"
+msgstr[1] "{count} documentos que no están en la lista"
+
+msgid "Copy as new project"
+msgstr "Copiar como proyecto nuevo"
+
+msgid "The new project starts without documents, and every expected one is missing again."
+msgstr "El proyecto nuevo empieza sin documentos, y vuelven a faltar todos los esperados."
+
+msgid "Name of the template"
+msgstr "Nombre de la plantilla"
+
+msgid "Save as template"
+msgstr "Guardar como plantilla"
+
+msgid "Its rule, dates and expected documents, without its documents. New project offers it in every repository."
+msgstr "Su regla, sus fechas y los documentos esperados, sin sus documentos. Proyecto nuevo la ofrece en todos los repositorios."
+
+msgid "Template saved"
+msgstr "Plantilla guardada"
+
+#, python-brace-format
+msgid "Delete project {title}?"
+msgstr "¿Eliminar el proyecto {title}?"
+
+#, python-brace-format
+msgid "Its {count} document stays in the repository. The project, its rule and its checklist are lost."
+msgid_plural "Its {count} documents stay in the repository. The project, its rule and its checklist are lost."
+msgstr[0] "Su {count} documento sigue en el repositorio. Se pierden el proyecto, su regla y su lista."
+msgstr[1] "Sus {count} documentos siguen en el repositorio. Se pierden el proyecto, su regla y su lista."
+
+msgid "As"
+msgstr "Como"
+
+msgid "ZIP file"
+msgstr "Archivo ZIP"
+
+msgid "Folder"
+msgstr "Carpeta"
+
+msgid "Readable names"
+msgstr "Nombres legibles"
+
+msgid "Instead of the MiAZ filenames"
+msgstr "En lugar de los nombres de MiAZ"
+
+msgid "Export project"
+msgstr "Exportar proyecto"
+
+#, python-brace-format
+msgid "{count} document, and an index that also lists what is missing."
+msgid_plural "{count} documents, and an index that also lists what is missing."
+msgstr[0] "{count} documento, y un índice que también dice lo que falta."
+msgstr[1] "{count} documentos, y un índice que también dice lo que falta."
+
+msgid "ZIP files"
+msgstr "Archivos ZIP"
+
+#, python-brace-format
+msgid "{count} document exported to {path}"
+msgid_plural "{count} documents exported to {path}"
+msgstr[0] "{count} documento exportado a {path}"
+msgstr[1] "{count} documentos exportados a {path}"
+
+msgid "Could not be read:"
+msgstr "No se pudieron leer:"
+
+#, python-brace-format
+msgid "{count} missing"
+msgid_plural "{count} missing"
+msgstr[0] "falta {count}"
+msgstr[1] "faltan {count}"
+
+msgid "No projects yet"
+msgstr "Todavía no hay proyectos"
+
+msgid "A project gathers the documents of one matter: a tax return, a car, a school year. It says what you have and what is still missing."
+msgstr "Un proyecto reúne los documentos de un asunto: una declaración de la renta, un coche, un curso escolar. Dice lo que tiene y lo que todavía falta."
+
+msgid "New project…"
+msgstr "Proyecto nuevo…"
+
+msgid "Show archived projects"
+msgstr "Mostrar los proyectos archivados"
+
+msgid "You are working on this project"
+msgstr "Está trabajando en este proyecto"
+
+msgid "There are no projects yet. Name the first one below."
+msgstr "Todavía no hay proyectos. Ponga nombre al primero aquí abajo."
+
+msgid "By its rule"
+msgstr "Por su regla"
+
+msgid "Not an expected document"
+msgstr "No es un documento esperado"
+
+msgid "The expected document this one is"
+msgstr "El documento esperado que es este"
+
+msgid "Received"
+msgstr "Recibido"
+
+msgid "Suggested"
+msgstr "Sugerido"
+
+msgid "Add a document"
+msgstr "Añadir un documento"
+
+msgid "Removed. Its rule will not bring it back."
+msgstr "Quitado. Su regla no lo volverá a traer."
+
+msgid "Removed from the project"
+msgstr "Quitado del proyecto"
+
+msgid "Which document is it now?"
+msgstr "¿Qué documento es ahora?"
+
+#, python-brace-format
+msgid "{label} is no longer expected"
+msgstr "{label} ya no se espera"
+
+msgid "Edit…"
+msgstr "Editar…"
+
+msgid "Copy as new project…"
+msgstr "Copiar como proyecto nuevo…"
+
+msgid "Save as template…"
+msgstr "Guardar como plantilla…"
+
+msgid "More actions"
+msgstr "Más acciones"
+
+msgid "Expected documents"
+msgstr "Documentos esperados"
+
+msgid "Add…"
+msgstr "Añadir…"
+
+msgid "Rule"
+msgstr "Regla"
+
+msgid "Show its documents, and put the ones you add in it"
+msgstr "Mostrar sus documentos, y meter en él los que añada"
+
+msgid "Show documents"
+msgstr "Mostrar documentos"
+
+#, python-brace-format
+msgid "Deadline {date}, {left}"
+msgstr "Fecha límite {date}, {left}"
+
+msgid "Stop working on it"
+msgstr "Dejar de trabajar en él"
+
+msgid "Work on this project"
+msgstr "Trabajar en este proyecto"
+
+msgid "List what this project needs, and MiAZ says what is missing."
+msgstr "Diga qué necesita este proyecto, y MiAZ le dirá lo que falta."
+
+#, python-brace-format
+msgid "{received} of {total} received"
+msgid_plural "{received} of {total} received"
+msgstr[0] "{received} de {total} recibido"
+msgstr[1] "{received} de {total} recibidos"
+
+#, python-brace-format
+msgid "{count} not needed"
+msgid_plural "{count} not needed"
+msgstr[0] "{count} no hace falta"
+msgstr[1] "{count} no hacen falta"
+
+msgid "nothing missing"
+msgstr "no falta nada"
+
+msgid "Its document is not in the repository any more"
+msgstr "Su documento ya no está en el repositorio"
+
+msgid "Accept"
+msgstr "Aceptar"
+
+msgid "Show in Documents"
+msgstr "Mostrar en Documentos"
+
+msgid "Choose document…"
+msgstr "Elegir documento…"
+
+msgid "Not needed…"
+msgstr "No hace falta…"
+
+msgid "Mark as missing"
+msgstr "Marcar como que falta"
+
+msgid "Remove from the list"
+msgstr "Quitar de la lista"
+
+msgid "Add documents here, from the Documents page with Ctrl+P, or say below which ones belong."
+msgstr "Añada documentos aquí, desde la página Documentos con Ctrl+P, o diga abajo cuáles pertenecen."
+
+msgid "Not in the repository any more: renamed or deleted outside MiAZ"
+msgstr "Ya no está en el repositorio: se renombró o se borró fuera de MiAZ"
+
+msgid "Find it…"
+msgstr "Buscarlo…"
+
+msgid "Forget it"
+msgstr "Olvidarlo"
+
+msgid "Show all of them in Documents"
+msgstr "Mostrarlos todos en Documentos"
+
+#, python-brace-format
+msgid "Expected: {label}"
+msgstr "Esperado: {label}"
+
+msgid "Keep in the project whatever its name"
+msgstr "Conservar en el proyecto sea cual sea su nombre"
+
+msgid "Remove from the project"
+msgstr "Quitar del proyecto"
+
+#, python-brace-format
+msgid "Income {income}, expenses {expense}"
+msgstr "Ingresos {income}, gastos {expense}"
+
+msgid "A document like any of these is in the project, the ones you add later too."
+msgstr "Un documento como alguno de estos está en el proyecto, también los que añada después."
+
+msgid "Describe them once, by sender or purpose for instance, and MiAZ puts them in the project for you."
+msgstr "Descríbalos una vez, por ejemplo por remitente o propósito, y MiAZ los mete en el proyecto."
+
+#, python-brace-format
+msgid "{count} document was taken out by hand."
+msgid_plural "{count} documents were taken out by hand."
+msgstr[0] "{count} documento se quitó a mano."
+msgstr[1] "{count} documentos se quitaron a mano."
+
+msgid "Remove…"
+msgstr "Quitar…"
+
 #~ msgid ""
 #~ "Show or hide the sidebar.\n"
 #~ "Press F9 to toggle it.\n"
@@ -8353,9 +8894,6 @@ msgstr "Nombre parecido"
 #~ msgid_plural "{count} contacts"
 #~ msgstr[0] "{count} contacto"
 #~ msgstr[1] "{count} contactos"
-
-#~ msgid "Readable names"
-#~ msgstr "Nombres legibles"
 
 #~ msgid "OCR options"
 #~ msgstr "Opciones de OCR"

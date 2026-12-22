@@ -316,7 +316,7 @@ def test_repos_with_none_configured(miaz_env):
 
 def test_commands_are_the_ones_the_parser_knows():
     assert COMMANDS == {'search', 'repos', 'notes', 'add', 'delete', 'rename',
-                        'fields'}
+                        'fields', 'project'}
 
 
 def test_main_runs_a_search(miaz_env, make_repo, register_repo):

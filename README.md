@@ -260,9 +260,13 @@ Notes are built in: Markdown notes attached to a document, edited and previewed
 in the app, with a column in the workspace showing which documents have them
 and a sidebar switch to show only those. They were a plugin until 0.3.
 
+Projects are built in too: the documents of one matter, a deadline, and a list
+of what is still missing. Documents join by hand or by a rule, a project can be
+copied for next year and exported with an index, and the filename never changes.
+They were a plugin until 0.6.
+
 | Plugin | What it does |
 |---|---|
-| MiAZProjectMgt | Group related documents under a project, and filter the workspace by it. The assignment lives in `projects.json`, never in the filename |
 | MiAZPeriodicity | Record how often a document is expected: monthly, yearly, on demand |
 | MiAZOikos | Record a document as an income or an expense, with its amount and currency, and chart the totals of the selected documents per currency |
 | MiAZContacts | Keep the details of senders and recipients as vCard: addresses, phones, bank accounts |

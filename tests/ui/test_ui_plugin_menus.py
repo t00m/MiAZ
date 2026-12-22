@@ -134,8 +134,8 @@ def test_backup_and_restore_are_not_entries_of_their_own(plugin_menus):
     assert 'Restore' not in plugin_menus
 
 
-def test_projects_holds_its_actions_directly(plugin_menus):
-    projects = entry(plugin_menus, 'Projects', 'MiAZProjectMgt')
+def test_projects_holds_its_actions_directly(miaz):
+    projects = submenus(miaz.widget('workspace-menu-selection'))['Projects']
     assert submenus(projects) == {}, 'Projects still nests a submenu'
     found = labels(projects)
     assert any(text.startswith('Add to project') for text in found), found

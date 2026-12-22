@@ -5,7 +5,7 @@ HelpId: notes
 Level: basic
 Order: 410
 Related: plugin-miazocr.md
-Section: Notes
+Section: Notes and projects
 Summary: Write notes on documents, find them again, and back them up.
 ---
 

@@ -13,7 +13,9 @@ from gi.repository import Gtk
 
 
 from MiAZ.backend.log import MiAZLog
+from MiAZ.backend.plugins import RETIRED_PLUGINS
 from MiAZ.frontend.desktop.services.notes import MiAZNotes
+from MiAZ.frontend.desktop.services.projects import MiAZProjects
 from MiAZ.frontend.desktop.services.pluginsystem import MiAZPluginSystem
 from MiAZ.frontend.desktop.services.pluginsystem import format_load_failure_toast
 from MiAZ.frontend.desktop.services.icm import MiAZIconManager
@@ -195,6 +197,8 @@ class MiAZApp(Adw.Application):
         # submenu; the service attaches to the workspace later, when there is
         # one.
         self.set_service('notes', MiAZNotes(self))
+        # Projects are core since 0.6, for the same reasons.
+        self.set_service('projects', MiAZProjects(self))
         self.get_service('webserver').start()
         self._setup_ui()
         # Offer the optional external-libraries download once, after the active
@@ -313,6 +317,8 @@ class MiAZApp(Adw.Application):
             nt = 0  # total
             for plugin in plugin_manager.plugins:
                 plugin_name = plugin.get_name()
+                if plugin_name in RETIRED_PLUGINS:
+                    continue
                 try:
                     if not plugin_manager.is_plugin_loaded(plugin):
                         plugins_used = config_plugins.load_used().keys() if config_plugins else []

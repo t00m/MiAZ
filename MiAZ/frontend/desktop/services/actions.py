@@ -981,7 +981,7 @@ class MiAZActions(GObject.GObject):
 
         Read from the registry, not written out here. The two used to be
         separate lists and they drifted: this window never mentioned Ctrl+N,
-        Escape, or any of the three keys MiAZProjectMgt declares.
+        Escape, or any of the three keys of projects.
 
         Labels are translated here rather than in the table, because the table
         is built at import time, before a locale has been chosen. Translating

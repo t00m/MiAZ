@@ -648,14 +648,13 @@ def test_the_dialog_has_three_tabs(repo_settings, clean_view):
 
 def test_the_metadata_tab_lists_the_five_built_in_types(repo_settings, clean_view):
     """The five built-in types come first, in this exact order. A plugin
-    that owns a vocabulary of its own (MiAZPeriodicity, MiAZProjectMgt in
-    this sandbox) is free to add more after them, so this does not require
+    that owns a vocabulary of its own (MiAZPeriodicity in this sandbox) is free to add more after them, so this does not require
     the whole list to be just those five; it does require that whatever
     else is there is accounted for, by checking every remaining name against
     the plugin system's own record of who registered a metadata view, rather
     than only checking the list is no longer than before.
     test_a_plugin_vocabulary_joins_the_metadata_list below checks that
-    Periodicity and Projects specifically are among them."""
+    Periodicity specifically is among them."""
     page = clean_view.widget('repository-settings-page-metadata')
     assert page is not None, 'no Metadata tab'
     names = page.get_view_names()
@@ -675,14 +674,15 @@ def test_choosing_a_metadata_type_switches_the_stack(repo_settings, clean_view):
 
 
 def test_a_plugin_vocabulary_joins_the_metadata_list(repo_settings, clean_view):
-    """MiAZPeriodicity and MiAZProjectMgt own a vocabulary each. Both used to
-    show it in a dialog of their own, reached from a button in the Plugins
+    """MiAZPeriodicity owns a vocabulary. It used to show it in a dialog of its
+    own, reached from a button in the Plugins
     tab, which put a repository vocabulary two dialogs deep."""
     page = clean_view.widget('repository-settings-page-metadata')
     names = page.get_view_names()
     assert names[:5] == ['Country', 'Group', 'Purpose', 'SentBy', 'SentTo']
     assert 'Periodicity' in names, names
-    assert 'Projects' in names, names
+    # Projects have a page of the workspace, not a list of names here.
+    assert 'Projects' not in names, names
 
 
 def test_a_bogus_icon_name_does_not_show_a_broken_image(repo_settings, clean_view):
@@ -703,72 +703,6 @@ def test_a_bogus_icon_name_does_not_show_a_broken_image(repo_settings, clean_vie
     assert icon.get_icon_name() == 'io.github.t00m.MiAZ-res-plugins-symbolic'
 
 
-def test_the_manage_menu_entry_opens_the_metadata_tab(clean_view):
-    """Ctrl+Alt+P used to present a second copy of the same view."""
-    plugin_obj = clean_view.widget('plugin-MiAZProjectMgt')
-    if plugin_obj is None:
-        pytest.skip('MiAZProjectMgt is not enabled in this repository')
-    plugin_obj._manage_properties()
-    clean_view.pump(0.5)
-    window = clean_view.widget('window-repo-settings')
-    assert window is not None, 'the repository settings window did not open'
-    page = clean_view.widget('repository-settings-page-metadata')
-    assert page.stack.get_visible_child_name() == 'Projects'
-    window.close()
-    clean_view.pump(0.3)
-
-
-def test_closing_the_settings_window_refreshes_the_projects_tab(
-        clean_view, monkeypatch):
-    """MiAZProjectTab's manage button used to open a dialog and connect to
-    its 'closed' signal to rebuild the tick list once the user was done.
-    Repository Settings is a window, not a dialog, and has no 'closed'
-    signal, only 'close-request'; a show_manager that returned None (as an
-    early version of it did) or a caller that still connected to 'closed'
-    would both fail exactly this way: the button opens the window, but the
-    tab's own list never refreshes when it closes, silently.
-    """
-    plugin_obj = clean_view.widget('plugin-MiAZProjectMgt')
-    if plugin_obj is None:
-        pytest.skip('MiAZProjectMgt is not enabled in this repository')
-    tabs = clean_view.service('document-tabs')
-    registration = next((reg for reg in tabs.get_registrations()
-                         if reg['name'] == 'projects'), None)
-    if registration is None:
-        pytest.skip('the projects tab is not registered')
-    tab = registration['factory'](clean_view.app)
-
-    # show_manager must hand back the window it opened, not None: the method
-    # it replaced returned its dialog for exactly this reason, and a caller
-    # that gets nothing back has nothing to connect to.
-    first_window = plugin_obj.show_manager(widget=tab)
-    assert first_window is not None, \
-        'show_manager must return the settings window, not None'
-    assert first_window is clean_view.widget('window-repo-settings')
-    first_window.close()
-    clean_view.pump(0.3)
-
-    # The real path: the manage button's own click handler, which is what
-    # silently stopped refreshing the tab when show_manager returned None
-    # and the caller tried to connect 'closed' to a window that has no such
-    # signal.
-    calls = []
-    monkeypatch.setattr(tab, '_build_rows', lambda: calls.append(1))
-    tab._on_manage_clicked()
-    clean_view.pump(0.5)
-    window = clean_view.widget('window-repo-settings')
-    assert window is not None, 'the settings window did not open'
-
-    window.close()
-    clean_view.pump(0.3)
-
-    assert calls, ('closing the settings window did not rebuild the '
-                   'projects tick list')
-
-
-# ---------------------------------------------------------------------------
-# One person, one description
-# ---------------------------------------------------------------------------
 
 class FakeDialogEntries:
     """Stands in for MiAZDialogAdd, which is the dialog, not what is tested."""

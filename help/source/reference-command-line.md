@@ -22,6 +22,7 @@ never changed.
 | `miaz delete DOCUMENT…` | move documents to the Trash |
 | `miaz rename DOCUMENT` | change fields of a document name |
 | `miaz fields FIELD` | list or change the values of a field |
+| `miaz project list` | list projects, show one or export one |
 | `miaz notes [TEXT]` | read the notes on documents |
 | `miaz ocr DOCUMENT…` | read the text of documents with OCR and save it as a note (needs the [OCR plugin](plugin-miazocr.md) enabled) |
 
@@ -36,6 +37,7 @@ never changed.
 | `--country`, `--group`, `--sentby`, `--purpose`, `--sentto TEXT` | part of the code or of its description; `none` for documents without one |
 | `--since PERIOD` | `this-month`, `past-month`, `last-3-months`, `last-6-months`, `last-12-months`, `2-years`, `3-years`, `5-years`, `10-years`, `future` |
 | `--from YYYYMMDD`, `--to YYYYMMDD` | dated on or after, on or before |
+| `--project PROJECT` | only the documents of a project, by its key or part of its title |
 | `--pending` | only documents waiting for review |
 | `--all` | include documents with values the repository does not know |
 | `--limit N` | at most N results |
@@ -81,6 +83,18 @@ not be deleted.
 | `--add KEY DESCRIPTION` | add a key, or describe one |
 | `--remove KEY` | remove a key, unless documents still use it |
 | `--json` | JSON records |
+
+## project {#project}
+
+| Command | Does |
+|---|---|
+| `miaz project list` | every project, its deadline and how much of what it expects is there; `--all` adds the archived ones |
+| `miaz project show PROJECT` | its documents; `--missing` prints what is still missing |
+| `miaz project export PROJECT --zip FILE` | its documents and an index; `--dir FOLDER` writes a folder, `--original-names` keeps the filenames |
+
+`PROJECT` is the key, or part of the title when only one project has it.
+`list` and `show` take `--json`. `show --missing` ends with code 1 when nothing
+is missing, so a script can test it. These commands change no project.
 
 ## notes {#notes}
 

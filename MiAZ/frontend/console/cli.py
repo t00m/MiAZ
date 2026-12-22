@@ -19,6 +19,8 @@ from MiAZ.backend.notes import NotesStore, notes_dir
 from MiAZ.backend.plugins import (MiAZPluginCore, discover_commands,
                                   parse_operations)
 from MiAZ.backend.models import Country, Group, Purpose, SentBy, SentTo
+from MiAZ.backend.projectexport import export_project
+from MiAZ.backend.projects import NOT_NEEDED, RECEIVED
 from MiAZ.backend.query import (ANY, DATE_PRESET_ALL, DATE_PRESETS, DATE_RANGE,
                                 NONE, DocumentQuery, resolve_preset)
 from MiAZ.frontend.console.app import MiAZConsoleApp
@@ -200,7 +202,14 @@ def cmd_search(app, args, stdout, stderr):
         return 2
 
     index = app.get_service('index')
-    items = [item for item in index.documents() if query.matches(item)]
+    documents = index.documents()
+    if getattr(args, 'project', None):
+        project = find_project(app, args.project, stderr)
+        if project is None:
+            return 2
+        documents = project.documents(documents)
+        query.ignore_active = True
+    items = [item for item in documents if query.matches(item)]
     items.sort(key=lambda item: (item.date, item.id), reverse=True)
     if args.limit:
         items = items[:args.limit]
@@ -220,6 +229,103 @@ def cmd_search(app, args, stdout, stderr):
         return 1
 
     render(items, args, stdout)
+    return 0
+
+
+def find_project(app, text, stderr):
+    """The project a typed word means, or None after saying why not."""
+    found = app.get_service('repo').projects.find(text)
+    if len(found) == 1:
+        return found[0]
+    if found:
+        stderr.write(_("'{text}' is more than one project: {keys}\n").format(
+            text=text, keys=', '.join(project.key for project in found)))
+    else:
+        stderr.write(_("no project matches '{text}'\n").format(text=text))
+    return None
+
+
+PROJECT_COLUMNS = (('KEY', None), ('TITLE', None), ('STATUS', None),
+                   ('DEADLINE', None), ('EXPECTED', None), ('DOCUMENTS', None))
+
+
+def cmd_project(app, args, stdout, stderr):
+    """List projects, show one, or export one. Nothing here changes them."""
+    index = app.get_service('index')
+    if args.action == 'list':
+        return _project_list(app, args, index.documents(), stdout, stderr)
+    project = find_project(app, args.project, stderr)
+    if project is None:
+        return 2
+    items = project.documents(index.documents())
+    if args.action == 'export':
+        return _project_export(app, args, project, items, stdout, stderr)
+    return _project_show(args, project, items, index.documents(), stdout)
+
+
+def _project_list(app, args, documents, stdout, stderr):
+    projects = app.get_service('repo').projects.all(archived=args.all)
+    if not projects:
+        stderr.write(_('no projects in this repository\n'))
+        return 1
+    records = []
+    for project in projects:
+        progress = project.progress()
+        records.append({
+            'key': project.key, 'title': project.title, 'status': project.status,
+            'deadline': project.deadline, 'days_left': project.days_left(),
+            'expected': progress.total, 'received': progress.received,
+            'not_needed': progress.not_needed, 'missing': progress.missing,
+            'documents': len(project.documents(documents))})
+    if args.json:
+        json.dump(records, stdout, indent=2)
+        stdout.write('\n')
+        return 0
+    write_table(PROJECT_COLUMNS, [
+        [record['key'], record['title'], record['status'], record['deadline'],
+         f"{record['received'] + record['not_needed']}/{record['expected']}"
+         if record['expected'] else '', str(record['documents'])]
+        for record in records], stdout)
+    return 0
+
+
+def _project_show(args, project, items, documents, stdout):
+    """The documents, or with --missing what the project still waits for. Exit
+    code 1 when there is nothing to print, which is what a reminder tests."""
+    if args.missing:
+        suggested = project.suggestions(documents)
+        rows = [{'label': expected.label, 'suggested': suggested.get(expected.id)}
+                for expected in project.expected
+                if expected.state not in (RECEIVED, NOT_NEEDED)]
+        if args.json:
+            json.dump(rows, stdout, indent=2)
+            stdout.write('\n')
+        else:
+            for row in rows:
+                stdout.write(row['label'] + (f"  ({row['suggested']}?)"
+                                             if row['suggested'] else '') + '\n')
+        return 0 if rows else 1
+    if args.json or items:
+        render(items, args, stdout)
+    return 0 if items else 1
+
+
+def _project_export(app, args, project, items, stdout, stderr):
+    target = args.zip or args.dir
+    if os.path.exists(target):
+        stderr.write(_('{path} is already there\n').format(path=target))
+        return 2
+    if args.zip and not target.lower().endswith('.zip'):
+        target += '.zip'
+    try:
+        failed = export_project(project, items, app.get_service('repo').docs,
+                                target, readable=not args.original_names)
+    except OSError as error:
+        stderr.write(_('could not export: {error}\n').format(error=error))
+        return 3
+    for name in failed:
+        stderr.write(_('could not read {name}\n').format(name=name))
+    stdout.write(f'{target}\n')
     return 0
 
 
@@ -835,6 +941,10 @@ def build_parser(search_paths=None, env=None, repo=None):
                         help=_('Documents dated on or after this day'))
     search.add_argument('--to', dest='date_to', metavar='YYYYMMDD',
                         help=_('Documents dated on or before this day'))
+    search.add_argument('--project', metavar='PROJECT',
+                        help=_('Only the documents of a project, by its key or '
+                               'part of its title. Whatever their date or '
+                               'values, as the window shows them'))
     search.add_argument('--pending', action='store_true',
                         help=_('Only documents that need review'))
     search.add_argument('--all', action='store_true',
@@ -930,6 +1040,33 @@ def build_parser(search_paths=None, env=None, repo=None):
                        help=_('Table with the header fields'))
     notes.add_argument('--json', action='store_true', help=_('JSON records'))
 
+    project = commands.add_parser('project', help=_('List, show or export projects'))
+    actions = project.add_subparsers(dest='action', required=True)
+    listing = actions.add_parser('list', help=_('Every project and how far it is'))
+    listing.add_argument('--all', action='store_true',
+                         help=_('Archived ones too'))
+    show = actions.add_parser('show', help=_('The documents of a project'))
+    show.add_argument('--missing', action='store_true',
+                      help=_('Only what it still waits for'))
+    show.add_argument('--long', action='store_true',
+                      help=_('Table with expanded labels'))
+    export = actions.add_parser(
+        'export', help=_('Its documents and an index, for somebody else'))
+    where = export.add_mutually_exclusive_group(required=True)
+    where.add_argument('--zip', metavar='FILE', help=_('Write a ZIP file'))
+    where.add_argument('--dir', metavar='FOLDER', help=_('Write a new folder'))
+    export.add_argument('--original-names', action='store_true',
+                        help=_('Keep the MiAZ filenames'))
+    for subparser in (show, export):
+        subparser.add_argument('project', metavar='PROJECT',
+                               help=_('Its key, or part of its title'))
+    for subparser in (listing, show):
+        subparser.add_argument('--json', action='store_true', help=_('JSON records'))
+    for subparser in (project, listing, show, export):
+        subparser.add_argument('--repo', metavar='NAME_OR_PATH',
+                               default=argparse.SUPPRESS,
+                               help=_('Which repository to work on'))
+
     listed = list(commands.choices)
     enabled = enabled_plugins(repository_docs(env, repo))
     for name, declared in sorted(discover_commands(search_paths).items()):
@@ -957,7 +1094,7 @@ def build_parser(search_paths=None, env=None, repo=None):
 # line over the window.
 HANDLERS = {'search': cmd_search, 'repos': cmd_repos, 'notes': cmd_notes,
             'add': cmd_add, 'delete': cmd_delete, 'rename': cmd_rename,
-            'fields': cmd_fields}
+            'fields': cmd_fields, 'project': cmd_project}
 COMMANDS = frozenset(HANDLERS)
 
 

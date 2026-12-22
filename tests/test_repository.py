@@ -153,15 +153,11 @@ def test_init_creates_repo_json(tmp_path):
     assert data.get('FORMAT') == 1
 
 
-def test_init_creates_default_plugins_file(tmp_path):
+def test_a_new_repository_enables_no_plugin(tmp_path):
+    """Projects were the one plugin written here. They are core now."""
     repo = MiAZRepository(MockApp())
     repo.init(str(tmp_path))
-    plugins_file = tmp_path / '.conf' / 'plugins-used.json'
-    assert plugins_file.exists()
-    with open(plugins_file) as fh:
-        data = json.load(fh)
-    assert isinstance(data, dict)
-    assert len(data) > 0
+    assert json.loads((tmp_path / '.conf' / 'plugins-used.json').read_text()) == {}
 
 
 def test_init_enables_the_shipped_values(tmp_path):

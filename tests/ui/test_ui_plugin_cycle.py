@@ -125,7 +125,7 @@ def test_the_sandbox_can_see_every_bundled_plugin(miaz, plugin_names):
     'MiAZExport2CSV', 'MiAZExport2Dir', 'MiAZExport2Text',
     'MiAZExport2Zip', 'MiAZImportFromScan',
     'MiAZImportFromZip', 'MiAZInsights', 'MiAZOCR', 'MiAZOikos',
-    'MiAZPeriodicity', 'MiAZProjectMgt', 'MiAZWSFont',
+    'MiAZPeriodicity', 'MiAZWSFont',
     'MiAZSendMail',
 ])
 def test_a_plugin_survives_two_cycles(miaz, plugin_name):
@@ -172,17 +172,17 @@ def test_a_plugin_survives_two_cycles(miaz, plugin_name):
             miaz.pump(0.4)
 
 
-# The action and the accelerator are the two things unload_plugin used to
-# leave behind. MiAZProjectMgt is the plugin that shows it: it declares three
-# shortcuts, and <Control>p went on firing a handler whose service was gone.
-PROJECT_ACTIONS = ('plugin-menuitem-MiAZProjectMgt-assign',
-                   'plugin-menuitem-MiAZProjectMgt-unassign',
-                   'plugin-menuitem-MiAZProjectMgt-manage')
+# unload_plugin used to leave the actions behind, and their shortcuts went on
+# firing a handler whose service was gone. No bundled plugin declares a
+# shortcut any more; tests/test_shortcuts.py covers giving those back.
+PLUGIN_ACTIONS = ('plugin-menuitem-MiAZPeriodicity-set',
+                  'plugin-menuitem-MiAZPeriodicity-unset',
+                  'plugin-menuitem-MiAZPeriodicity-manage')
 
 
-def test_a_plugin_takes_its_actions_and_shortcuts_with_it(miaz):
+def test_a_plugin_takes_its_actions_with_it(miaz):
     system = miaz.service('plugin-system')
-    info = find(system, 'MiAZProjectMgt')
+    info = find(system, 'MiAZPeriodicity')
     assert info is not None
 
     if not system.is_plugin_loaded(info):
@@ -190,15 +190,13 @@ def test_a_plugin_takes_its_actions_and_shortcuts_with_it(miaz):
         miaz.pump(0.4)
 
     app = miaz.app
-    for name in PROJECT_ACTIONS:
+    for name in PLUGIN_ACTIONS:
         assert app.lookup_action(name) is not None, f'{name} was never registered'
-    assert app.get_accels_for_action('app.plugin-menuitem-MiAZProjectMgt-assign') \
-        == ['<Control>p']
 
     system.unload_plugin(info)
     miaz.pump(0.4)
     try:
-        for name in PROJECT_ACTIONS:
+        for name in PLUGIN_ACTIONS:
             assert app.lookup_action(name) is None, f'{name} outlived the plugin'
             assert app.get_accels_for_action(f'app.{name}') == [], \
                 f'{name} kept its shortcut'
@@ -206,7 +204,7 @@ def test_a_plugin_takes_its_actions_and_shortcuts_with_it(miaz):
         assert system.load_plugin(info)
         miaz.pump(0.4)
 
-    for name in PROJECT_ACTIONS:
+    for name in PLUGIN_ACTIONS:
         assert app.lookup_action(name) is not None, f'{name} did not come back'
 
 
@@ -214,16 +212,16 @@ def test_a_plugin_takes_its_widget_keys_with_it(miaz):
     """A key left pointing at a detached widget is the trap register_widget
     was written for: the next activation finds the old one and does nothing."""
     system = miaz.service('plugin-system')
-    info = find(system, 'MiAZProjectMgt')
+    info = find(system, 'MiAZPeriodicity')
     assert info is not None
 
     if not system.is_plugin_loaded(info):
         assert system.load_plugin(info)
         miaz.pump(0.4)
 
-    keys = ('plugin-MiAZProjectMgt',
-            'plugin-menuitem-MiAZProjectMgt',
-            'plugin-menuitem-MiAZProjectMgt-assign')
+    keys = ('plugin-MiAZPeriodicity',
+            'plugin-menuitem-MiAZPeriodicity',
+            'plugin-menuitem-MiAZPeriodicity-set')
     for key in keys:
         assert miaz.widget(key) is not None, f'{key} was never registered'
 

@@ -173,11 +173,10 @@ automated UI suite, **[K]** needs a paid API key (skip unless you have one).
 
 ## 5. Rename dialog tabs
 
-- [ ] **5.1** With MiAZProjectMgt and MiAZPeriodicity enabled, the dialog header
+- [ ] **5.1** With MiAZPeriodicity enabled, the dialog header
       shows a view switcher with Fields, Projects and Periodicity.
 - [ ] **5.2 [N]** Open the Projects tab on a repository with no projects. The
-      empty message names the **Manage projects** button, and the button is
-      there.
+      tab says there are none and has an entry to name the first one.
 - [ ] **5.3 [N]** Click Manage projects. The manager opens over the rename
       window.
 - [ ] **5.4 [N]** Create a project there and close the manager. The tab lists it
@@ -307,9 +306,9 @@ automated UI suite, **[K]** needs a paid API key (skip unless you have one).
       cycle a second time: still fine.
 - [ ] **10.4 [N] [A]** Disable and re-enable MiAZFullscreen. The header bar button
       disappears and comes back.
-- [ ] **10.5 [N] [A]** Disable and re-enable MiAZProjectMgt and MiAZPeriodicity.
-      Their sidebar dropdowns and rename tabs disappear and come back, once
-      each, not twice.
+- [ ] **10.5 [N] [A]** Disable and re-enable MiAZPeriodicity. Its
+      sidebar dropdown and rename tab disappear and come back, once, not
+      twice.
 - [ ] **10.6** Import a plugin from a ZIP. It appears in the list and can be
       enabled.
 - [ ] **10.7** A plugin that fails to load is reported in the plugin manager,
@@ -351,9 +350,9 @@ automated UI suite, **[K]** needs a paid API key (skip unless you have one).
 - [ ] **10.17** MiAZInsights: the page renders, the year selector works, the
       heatmap and the world map draw, and the period presets agree with the
       sidebar ones.
-- [ ] **10.18** MiAZProjectMgt: assign (`Ctrl+P`), unassign (`Ctrl+Shift+P`) and
+- [ ] **10.18** Projects: assign (`Ctrl+P`), unassign (`Ctrl+Shift+P`) and
       manage (`Ctrl+Alt+P`). The sidebar project filter follows. The three sit
-      directly under Documents > Projects, with no submenu in between.
+      under Projects in the right-click menu. Manage opens the Projects page.
 - [ ] **10.19** MiAZPeriodicity: set a periodicity and filter by it. Set, Unset
       and Manage sit directly under Documents > Periodicity.
 - [ ] **10.20** MiAZColumnVisibility: hide and show columns. The choice survives

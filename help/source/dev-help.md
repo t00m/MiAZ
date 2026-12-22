@@ -53,7 +53,7 @@ type is the badge on each page. Put a page in the section of its goal, with an
 | 1xx | Get started | first use, the naming idea |
 | 2xx | Add and name documents | adding, renaming, Review |
 | 3xx | Find documents | search, filters, views |
-| 4xx | Notes | notes on documents |
+| 4xx | Notes and projects | notes on documents, documents of one matter |
 | 5xx | Repositories | repositories, their settings, plugins on and off, backup |
 | 61x-67x | Plugins for documents | one page per plugin (Import, Export, Annotation, ...) |
 | 68x | Plugins for the repository | Health, History, Stats plugins |

@@ -11,6 +11,7 @@ MiAZ/backend/models.py
 MiAZ/backend/notes.py
 MiAZ/backend/ocr.py
 MiAZ/backend/plugins.py
+MiAZ/backend/projectexport.py
 MiAZ/backend/repository.py
 MiAZ/backend/secrets.py
 MiAZ/backend/util.py
@@ -31,6 +32,7 @@ MiAZ/frontend/desktop/services/massrename.py
 MiAZ/frontend/desktop/services/notes.py
 MiAZ/frontend/desktop/services/pluginsystem.py
 MiAZ/frontend/desktop/services/progress.py
+MiAZ/frontend/desktop/services/projects.py
 MiAZ/frontend/desktop/services/shortcuts.py
 MiAZ/frontend/desktop/services/workflow.py
 MiAZ/frontend/desktop/widgets/assistant.py
@@ -112,10 +114,13 @@ data/resources/plugins/MiAZOikos/oikos/money.py
 data/resources/plugins/MiAZOikos/oikos/view.py
 data/resources/plugins/MiAZOikos/oikos/vocabulary.py
 data/resources/plugins/MiAZPeriodicity/periodicity.py
-data/resources/plugins/MiAZProjectMgt/projmgt.py
 data/resources/plugins/MiAZRelated/relateddocs.py
 data/resources/plugins/MiAZSendMail/mailout/compose.py
 data/resources/plugins/MiAZSendMail/sendmail.py
 data/resources/plugins/MiAZWSFont/wsfont.py
 MiAZ/frontend/desktop/widgets/pluginlist.py
+MiAZ/frontend/desktop/widgets/projectdialogs.py
+MiAZ/frontend/desktop/widgets/projectspage.py
+MiAZ/frontend/desktop/widgets/projectticks.py
+MiAZ/frontend/desktop/widgets/projectview.py
 MiAZ/frontend/desktop/widgets/settingsnav.py

@@ -1,0 +1,108 @@
+---
+DocType: How-to guide
+Feature: Documents, Search
+HelpId: projects, plugin-projects
+Order: 420
+Related: howto-search-filter.md, howto-notes.md, plugin-miazoikos.md
+Section: Notes and projects
+Summary: Gather the documents of one matter, see what is still missing, and start again next year.
+---
+
+# Manage projects
+
+A project gathers the documents of one matter: a tax return, a car, a school
+year. It says what you have and what is still missing. A document can belong
+to several projects, and its name never changes because of them.
+
+Projects are on the **Projects** page, beside Documents and Notes
+(<kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>P</kbd>). The list shows the nearest
+deadline first. **Show archived projects** brings back the ones you put away.
+
+## Create a project {#create}
+
+1. On the Projects page press **+**, or **New project…** when there is none.
+2. Give it a title. An icon, a period, a deadline and notes are optional.
+3. Choose **Create**.
+
+**Edit…** in the menu of the project changes all of it later. The status
+(Open, Waiting, Done, Archived) is a list on the page itself. An archived
+project leaves the sidebar filter and keeps its documents.
+
+## Put documents in it {#assign}
+
+- **Several at once**: select them in Documents and choose **Add to project…**
+  (<kbd>Ctrl</kbd>+<kbd>P</kbd>). Tick the projects, or name a new one there. A
+  dash means that only some of the documents are in that project.
+- **While renaming**: press <kbd>F2</kbd> and use the **Projects** tab.
+- **From the project**: **Add…** beside Documents.
+- **By themselves**: give the project a rule, below.
+
+**Remove from all projects…** (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd>)
+names the projects and asks first.
+
+## Let documents join by themselves {#rule}
+
+Under **Rule** press **Add…** and describe the documents: a sender, a purpose, a
+group, a text, dates. **Use the filters of the sidebar** copies the filters you
+have set. The dialog counts the documents that match before you save.
+
+Several rules add up: a document that fits any of them is in the project, and
+so are the ones you add later. Such a document is marked **By its rule**.
+
+- **Remove from the project** on one of them keeps it out for good.
+- **Keep in the project whatever its name** makes it stay even if you rename it.
+- Removing a rule asks whether its documents stay or leave.
+
+## List what you expect {#expected}
+
+Under **Expected documents** press **Add…** and name a document you need, for
+example "Bank certificate". Describe how it looks and MiAZ suggests the
+document when it arrives; press **Accept** to confirm. MiAZ never decides that
+on its own.
+
+The menu of each line has **Choose document…**, **Not needed…** (with a reason)
+and **Mark as missing**. The bar and the list of projects count what is missing.
+
+## Work on a project {#work}
+
+**Work on this project** shows its documents and keeps a banner above them.
+Every document you add meanwhile joins the project. **Stop** ends it.
+
+**Show documents** only filters the Documents page, the same as choosing the
+project in the sidebar. A project shows its documents whatever their date, and
+also the ones waiting for review.
+
+## Do it again next year {#copy}
+
+**Copy as new project…** moves the year in the title, the period, the deadline
+and the dates of the rule, and marks every expected document as missing. The
+documents stay in the old project.
+
+**Save as template…** keeps the rule and the expected documents under a name.
+**New project** then offers it, in every repository.
+
+## Hand it over {#export}
+
+**Export…** writes the documents to a ZIP file or a new folder, with readable
+names if you want, and an index to open in a browser or a spreadsheet. The
+index also lists what is missing.
+
+With [MiAZOikos](plugin-miazoikos.md) turned on, the page adds up the income and
+expenses of the project, per currency.
+
+From a terminal, see [`miaz project`](reference-command-line.md#project).
+
+## When a document goes missing {#lost}
+
+MiAZ follows every rename it makes. A document renamed or deleted by another
+program stays in the list with a warning: **Find it…** says which document it is
+now, **Forget it** takes it out.
+
+## Projects from earlier versions {#migration}
+
+Up to 0.5 projects were a plugin. Opening a repository brings them over once:
+the ones with documents or turned on are open, the rest are archived. The old
+files stay where they were, and earlier versions still read them, but changes
+made in one version do not reach the other.
+
+Each project is a small file in `.conf/projects/` of the repository.

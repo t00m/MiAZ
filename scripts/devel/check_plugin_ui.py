@@ -27,7 +27,6 @@ import sys
 
 # Plugins that contribute to shared UI, and the workspace page each adds.
 DEFAULT_PLUGINS = {
-    'MiAZProjectMgt': None,
     'MiAZPeriodicity': None,
     'MiAZWSFont': None,
 }

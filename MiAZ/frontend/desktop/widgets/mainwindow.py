@@ -770,6 +770,7 @@ class MiAZMainWindow(Gtk.Box):
         new_plugins_section = Gio.Menu.new()
         self.app.add_widget('workspace-plugins-section', new_plugins_section)
         new_main_menu.append_section(None, new_plugins_section)
+        self._append_projects_submenu(new_main_menu)
         self._append_massrename_submenu(new_main_menu)
         self._append_clipboard_item(new_main_menu)
         btn_workspace_menu = self.app.get_widget('workspace-menu')
@@ -890,6 +891,7 @@ class MiAZMainWindow(Gtk.Box):
         menu = self.app.add_widget('workspace-menu-selection', Gio.Menu.new())
         plugins_section = self.app.add_widget('workspace-plugins-section', Gio.Menu.new())
         menu.append_section(None, plugins_section)
+        self._append_projects_submenu(menu)
         self._append_massrename_submenu(menu)
         self._append_clipboard_item(menu)
         self._prepend_notes_section(menu)
@@ -906,6 +908,12 @@ class MiAZMainWindow(Gtk.Box):
         notes = self.app.get_service('notes')
         if notes is not None:
             menu.prepend_section(None, notes.menu())
+
+    def _append_projects_submenu(self, menu):
+        """Add the core Projects submenu, on both paths that build the menu."""
+        projects = self.app.get_service('projects')
+        if projects is not None:
+            menu.append_submenu(_('Projects'), projects.menu())
 
     def _append_massrename_submenu(self, menu):
         """Add the core 'Mass renaming' submenu (built by the massrename

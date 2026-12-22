@@ -56,6 +56,12 @@ class MiAZAPI(GObject.GObject):
         self.app = app
 
 
+# Plugins that became part of the core. A copy left behind by an older
+# installation would do the same work twice, so it is neither listed nor
+# loaded, and a repository that still enables one opens without a word.
+RETIRED_PLUGINS = frozenset({'MiAZProjectMgt'})
+
+
 def N_(text: str) -> str:
     """Mark a string for extraction without translating it here.
 

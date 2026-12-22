@@ -49,6 +49,9 @@ search box.
 | Mass renaming | <kbd>Ctrl</kbd>+<kbd>M</kbd> |
 | Create a new note | <kbd>Ctrl</kbd>+<kbd>N</kbd> |
 | See all notes | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>N</kbd> |
+| Add to project | <kbd>Ctrl</kbd>+<kbd>P</kbd> |
+| Remove from all projects | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> |
+| Manage projects | <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>P</kbd> |
 
 ## Views {#views}
 

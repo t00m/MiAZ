@@ -33,7 +33,7 @@ network](howto-remote-repository.md).
 
 **Plugins**: tools you enable per repository, for
 [documents](plugin-miazautoscan.md) (import, export, OCR, income and expenses,
-projects, contacts, AI), for the [repository](plugin-miazdoctor.md) (health
+contacts, periodicity, AI), for the [repository](plugin-miazdoctor.md) (health
 check, history, insights) and for the [window](plugin-miazwsfont.md).
 
 **Reference**: [keyboard shortcuts](reference-shortcuts.md),

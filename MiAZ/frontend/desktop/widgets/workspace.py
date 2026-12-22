@@ -846,6 +846,9 @@ class MiAZWorkspace(Gtk.Box):
 
         page_content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, hexpand=True, vexpand=True)
         self._view_toolbar = self.app.add_widget('workspace-toolbar', self._setup_view_toolbar())
+        # Shown while the user works on a project (services/projects.py).
+        banner = Adw.Banner(button_label=_('Stop'))
+        page_content.append(self.app.add_widget('workspace-project-banner', banner))
         page_content.append(self._view_toolbar)
         # Both bars on top: what is on screen, then what acts on it.
         page_content.append(self._setup_selection_bar())

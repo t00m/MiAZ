@@ -55,8 +55,8 @@ DESCRIPTIONS = {
     'SCHOOL': 'The School', 'JOHNDOE': 'John Doe',
 }
 
-# What the Alpha fixture enables. Not the same as repository.init(), which
-# writes only MiAZProjectMgt: these tests want a plugin that adds a column,
+# What the Alpha fixture enables. MiAZProjectMgt became part of the core in
+# 0.6: a repository that still names it has to open without a word. These tests want a plugin that adds a column,
 # one that adds a page and one that only toggles, to switch between.
 DEFAULT_PLUGINS = {
     'MiAZProjectMgt': 'Project management',

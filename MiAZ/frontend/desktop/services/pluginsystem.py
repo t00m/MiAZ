@@ -32,6 +32,7 @@ from MiAZ.backend.plugins import (  # noqa: F401
     MiAZPluginCore,
     N_,
     PLUGIN_DEFAULT_ICON,
+    RETIRED_PLUGINS,
     get_plugin_attributes,
     normalise_menu_entries,
     parse_operations,
@@ -1505,6 +1506,8 @@ class MiAZPluginSystem(MiAZPluginCore):
                 plugin_info = self.util.extract_variable_from_python_module(module_file, 'plugin_info')
                 if plugin_info is not None:
                     plugin_name = plugin_info['Name']
+                    if plugin_name in RETIRED_PLUGINS:
+                        continue
                     plugin_desc = plugin_info['Description']
                     # The info dialog shows every key of this dict, so the
                     # version is filled in here rather than declared in the

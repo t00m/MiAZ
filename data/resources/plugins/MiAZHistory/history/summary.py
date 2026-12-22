@@ -71,6 +71,8 @@ def config_label(path: str):
     parts = path.split('/')
     if len(parts) > 2 and parts[1] == 'plugins':
         return _('%s settings') % parts[2]
+    if len(parts) > 2 and parts[1] == 'projects':
+        return _('Projects')
     name = os.path.splitext(parts[-1])[0]
     for key, label in CONFIG_LABELS.items():
         if name.startswith(key):

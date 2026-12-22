@@ -8,6 +8,7 @@ The fallback is the path a developer on Fedora never sees, so both are built
 here whatever this machine runs.
 """
 
+import pytest
 from gi.repository import Adw
 from gi.repository import Gtk
 
@@ -117,7 +118,7 @@ def test_both_builders_show_the_same_shortcuts(clean_view):
 def test_the_window_lists_exactly_what_the_registry_holds(miaz):
     """The window and the bindings were two hand written lists, and they had
     already drifted: the window never mentioned Ctrl+N, Escape, or any of
-    MiAZProjectMgt's three keys."""
+    the three keys of projects, a plugin then."""
     registry = miaz.service('shortcuts')
     listed = {accelerator
               for _title, rows in sections(miaz)
@@ -126,16 +127,26 @@ def test_the_window_lists_exactly_what_the_registry_holds(miaz):
     assert listed == held
 
 
-def test_a_plugin_key_appears_in_the_window(miaz):
-    """MiAZProjectMgt declares Ctrl+P. Before this work the window did not
-    mention it, so the window was telling the user something untrue."""
+@pytest.fixture
+def plugin_key(miaz):
+    """A plugin with a shortcut. No bundled one declares any today."""
+    registry = miaz.service('shortcuts')
+    miaz.service('factory').create_menuitem(
+        'test-plugin-key', 'Plugin key', lambda *_a: None, None,
+        ['<Control><Alt>y'], owner='TestPluginKey')
+    yield
+    registry.unregister_owner('TestPluginKey')
+    miaz.app.remove_action('test-plugin-key')
+
+
+def test_a_plugin_key_appears_in_the_window(miaz, plugin_key):
+    """Before this work the window did not mention plugin keys, so it was
+    telling the user something untrue."""
     registry = miaz.service('shortcuts')
     plugin_bindings = [b for b in registry.bindings()
                        if b.owner != 'core']
     assert plugin_bindings, (
-        'no plugin registered a key, so this test proved nothing: '
-        'MiAZProjectMgt is enabled in the test repository and should have '
-        'claimed one, so an empty plugin set here means plugin loading broke')
+        'no plugin registered a key, so this test proved nothing')
     listed = {accelerator
               for _title, rows in sections(miaz)
               for _label, accelerator in rows}
@@ -197,12 +208,12 @@ def test_plugin_labels_are_translated_at_most_once(miaz, monkeypatch):
         registry.unregister_owner('TestPlugin')
 
 
-def test_nothing_collides_with_every_plugin_loaded(miaz):
+def test_nothing_collides_with_every_plugin_loaded(miaz, plugin_key):
     """The test the design exists for.
 
     A core key and a plugin key colliding is invisible to any check that reads
-    only the core table. MiAZProjectMgt declares Ctrl+P, Ctrl+Shift+P and
-    Ctrl+Alt+P, and the preview pane was very nearly given Ctrl+Shift+P.
+    only the core table. Projects, a plugin then, had Ctrl+Shift+P, and the
+    preview pane was very nearly given it.
     """
     registry = miaz.service('shortcuts')
     assert any(b.owner != 'core' for b in registry.bindings()), (
@@ -225,7 +236,7 @@ def test_every_registered_action_exists(miaz):
 
 
 def test_no_binding_takes_a_reserved_combination(miaz):
-    """Core and plugins alike. MiAZProjectMgt's Ctrl+P is Print, which is a
+    """Core and plugins alike. Ctrl+P, Add to project, is Print, which is a
     known wart and is listed here as the one allowed exception so that any
     new one fails this test."""
     from MiAZ.frontend.desktop.services import shortcuts as sct

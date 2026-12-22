@@ -26,7 +26,7 @@ PLUGINS = [
     'MiAZExport2CSV', 'MiAZExport2Dir', 'MiAZExport2Text',
     'MiAZExport2Zip', 'MiAZImportFromScan',
     'MiAZImportFromZip', 'MiAZInsights', 'MiAZOCR', 'MiAZOikos',
-    'MiAZPeriodicity', 'MiAZProjectMgt', 'MiAZWSFont',
+    'MiAZPeriodicity', 'MiAZWSFont',
     'MiAZSendMail',
 ]
 
@@ -182,7 +182,7 @@ def test_a_plugin_disconnects_everything_it_connected(miaz, plugin_name):
 # only add a menu entry and act when it is chosen, so their census is flat and
 # the test above would pass for them even if it were broken. These make it
 # fail if the counting itself stops working.
-CONNECTORS = ['MiAZPeriodicity', 'MiAZProjectMgt', 'MiAZInsights',
+CONNECTORS = ['MiAZPeriodicity', 'MiAZInsights',
               'MiAZOikos']
 
 

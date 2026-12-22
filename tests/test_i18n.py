@@ -131,7 +131,6 @@ KNOWN_COUNT_STRINGS = {
     'data/resources/plugins/MiAZDoctor/doctor.py': 1,
     'data/resources/plugins/MiAZInsights/insights/render.py': 7,
     'data/resources/plugins/MiAZOCR/ocr.py': 2,
-    'data/resources/plugins/MiAZProjectMgt/projmgt.py': 1,
 }
 
 

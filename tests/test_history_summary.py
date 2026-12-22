@@ -97,6 +97,11 @@ def test_the_plugin_list_is_named_plugins():
     assert config_label('.conf/plugins-used.json') == 'Plugins'
 
 
+def test_a_project_file_is_named_projects():
+    from history.summary import config_label
+    assert config_label('.conf/projects/TAXES2025.json') == 'Projects'
+
+
 def test_a_plugin_settings_file_is_named_after_its_plugin():
     from history.summary import config_label
     assert config_label('.conf/plugins/MiAZDoctor/conf/Plugin-MiAZDoctor.json') == \

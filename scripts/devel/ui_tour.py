@@ -50,7 +50,7 @@ app = MiAZApp(application_id=f'io.github.t00m.MiAZ.Tour{THEME}{W}')
 app.set_env(ENV)
 state = {}
 PLUGINS = ['MiAZContacts', 'MiAZOikos', 'MiAZDoctor', 'MiAZInsights', 'MiAZExport2Dir',
-           'MiAZProjectMgt', 'MiAZPeriodicity', 'MiAZRelated']
+           'MiAZPeriodicity', 'MiAZRelated']
 
 
 try:

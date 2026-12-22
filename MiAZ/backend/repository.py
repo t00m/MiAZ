@@ -15,6 +15,7 @@ from MiAZ.backend.log import MiAZLog
 from MiAZ.backend.renames import RenameJournal
 from MiAZ.backend.notes import follow_renames, migrate_notes
 from MiAZ.backend.models import MiAZItem
+from MiAZ.backend import projects
 from MiAZ.backend.util import atomic_json_save
 from MiAZ.backend.config import MiAZConfigStore
 
@@ -43,12 +44,14 @@ class MiAZRepository(GObject.GObject):
         # _active_id being None, which is also what a bare path leaves behind.
         self._active_pinned = False
         self._store = None
+        self._projects = None
         # Every rename goes into the repository's journal, whichever frontend
         # made it, so a plugin turned off meanwhile can catch up (renames.py).
         get_service = getattr(self.app, 'get_service', None)
         util = get_service('util') if get_service is not None else None
         if util is not None:
             util.connect('filename-renamed', self._on_filename_renamed)
+            util.connect('filename-deleted', self._on_filename_deleted)
         # Startup narration, not news: it is a debug line so that `miaz
         # --help`, which resolves the repository to list its commands, prints
         # its help and nothing else.
@@ -195,18 +198,12 @@ class MiAZRepository(GObject.GObject):
         atomic_json_save(conf_file, repoconf)
         self.config['App'].set('source', path)
         self.log.debug(f"Repository initialized: '{conf_file}'")
-        self._init_default_plugins(dir_conf)
+        # Empty rather than absent: absent reads as "cannot tell", and the
+        # command line then offers the commands of every plugin.
+        plugins = os.path.join(dir_conf, 'plugins-used.json')
+        if not os.path.exists(plugins):
+            atomic_json_save(plugins, {})
         self._init_default_values(dir_conf)
-
-    def _init_default_plugins(self, dir_conf):
-        """Write the default system-plugin enabled list for a brand-new repository."""
-        default_plugins = {
-            "MiAZProjectMgt": "Project management",
-        }
-        enabled_file = os.path.join(dir_conf, 'plugins-used.json')
-        if not os.path.exists(enabled_file):
-            atomic_json_save(enabled_file, default_plugins)
-            self.log.debug(f"Default system plugins written to: '{enabled_file}'")
 
     # Filename fields whose used list starts full, mapped to the shipped file
     # the values come from. Countries are deliberately absent: that list is the
@@ -298,6 +295,7 @@ class MiAZRepository(GObject.GObject):
         # with nothing to say so. It is a no-op once there is nothing to move.
         migrate_notes(self.docs, self.log)
         follow_renames(self.docs, self.rename_journal(), self.log)
+        self._load_projects()
         self.log.debug(f"Repository configuration loaded correctly from: {repo_dir_conf}")
         self.emit('repository-switched')
 
@@ -309,6 +307,31 @@ class MiAZRepository(GObject.GObject):
             # Here rather than in the Notes service, so `miaz rename` moves
             # the notes too: it has no such service.
             follow_renames(self.docs, journal, self.log)
+            if self._projects is not None:
+                projects.follow_renames(self._projects, journal)
+
+    def _on_filename_deleted(self, _util, filepaths):
+        if self._projects is not None:
+            self._projects.forget_documents(
+                {os.path.basename(path) for path in filepaths})
+
+    def _load_projects(self):
+        """Open this repository's projects. The store of the one being left
+        is closed first, so nobody still holding it can write to it."""
+        if self._projects is not None:
+            self._projects.dispose()
+            self._projects = None
+        conf = self.conf
+        if not conf:
+            return
+        projects.migrate_projects(conf, self.log)
+        self._projects = projects.ProjectStore(self.docs, conf)
+        projects.follow_renames(self._projects, self.rename_journal())
+
+    @property
+    def projects(self):
+        """The ProjectStore of the open repository, or None."""
+        return self._projects
 
     def rename_journal(self):
         """The rename journal of the active repository, or None."""

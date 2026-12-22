@@ -9,10 +9,12 @@ fields of each document and asks this module where the copy goes, which is
 what makes both answerable in a test.
 """
 
-import os
-import re
 from datetime import datetime
 from gettext import gettext as _
+
+# readable_name and unique_target are used through this module.
+from MiAZ.backend.exportnames import (field_label, readable_name, sanitize,  # noqa: F401
+                                      unique_target)
 
 # The letters accepted in the pattern, and what each one means.
 PATTERNS = {
@@ -46,10 +48,6 @@ FIELD = {
 # segment silently.
 UNKNOWN = '_unknown'
 
-# Anything that could turn one directory into two, or point outside the target.
-_UNSAFE = re.compile(r'[\\/\x00-\x1f]')
-
-
 def canonical(keys) -> str:
     """The ticked letters as a pattern, in ORDER, without what it does not know.
 
@@ -59,15 +57,6 @@ def canonical(keys) -> str:
     """
     ticked = set(keys)
     return ''.join(key for key in ORDER if key in ticked)
-
-
-def sanitize(segment: str) -> str:
-    """One path segment, with nothing in it that could escape the target."""
-    text = _UNSAFE.sub('_', segment or '').strip()
-    # '.' and '..' name a directory that already exists somewhere else.
-    if set(text) == {'.'}:
-        text = text.replace('.', '_')
-    return text
 
 
 def directory_parts(fields: list, pattern: str, labels: list = None) -> list:
@@ -81,42 +70,6 @@ def directory_parts(fields: list, pattern: str, labels: list = None) -> list:
             for key in pattern]
 
 
-def readable_name(fields: list, extension: str, labels: list = None) -> str:
-    """The document renamed for someone who does not know MiAZ filenames.
-
-    Every field is kept, so two documents cannot collapse into one name, but
-    the date is written the way it is read and each key becomes its
-    description. A field with no value is left out.
-    """
-    parts = [_readable_date(fields[0])]
-    for index in range(1, 7):
-        value = sanitize(_label(fields, labels, index))
-        if value:
-            parts.append(value)
-    name = ' - '.join(part for part in parts if part)
-    return f"{name}.{extension}" if extension else name
-
-
-def unique_target(path: str, taken: set, exists=os.path.exists) -> str:
-    """The given path, or the next free '(n)' variant of it.
-
-    Two documents can produce the same readable name (the same day, the same
-    parties, a concept that differs only in case), and the folder may already
-    hold a file of that name from an earlier export. Overwriting either would
-    lose it without saying so.
-    """
-    def is_taken(candidate):
-        return candidate in taken or exists(candidate)
-
-    if not is_taken(path):
-        return path
-    stem, extension = os.path.splitext(path)
-    number = 2
-    while is_taken(f"{stem} ({number}){extension}"):
-        number += 1
-    return f"{stem} ({number}){extension}"
-
-
 def _value_for(key: str, fields: list, labels: list = None) -> str:
     if key in ('Y', 'm', 'd'):
         # Numbers, never month names: these directories are read in order.
@@ -124,22 +77,4 @@ def _value_for(key: str, fields: list, labels: list = None) -> str:
         return {'Y': f'{moment.year:04d}',
                 'm': f'{moment.month:02d}',
                 'd': f'{moment.day:02d}'}[key]
-    return _label(fields, labels, FIELD[key])
-
-
-def _label(fields: list, labels: list, index: int) -> str:
-    """The description of a field, or the key when there is no description."""
-    value = fields[index] if index < len(fields) else ''
-    if labels is not None:
-        text = labels[index] if index < len(labels) else ''
-        return text or value
-    return value
-
-
-def _readable_date(value: str) -> str:
-    try:
-        return datetime.strptime(value, '%Y%m%d').strftime('%Y-%m-%d')
-    except (ValueError, TypeError):
-        # Not a date. The plugin still exports the document, and the name it
-        # carries is the honest thing to show.
-        return sanitize(value)
+    return field_label(fields, labels, FIELD[key])

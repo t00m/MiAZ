@@ -32,7 +32,7 @@ such as the health check when it opens or the changes MiAZHistory keeps.
 ## Vocabulary {#metadata}
 
 One page per vocabulary: countries, groups, purposes, senders, recipients,
-and those added by plugins (currencies, periodicities, projects).
+and those added by plugins (currencies, periodicities).
 
 Each page has two lists:
 

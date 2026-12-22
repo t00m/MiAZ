@@ -55,6 +55,26 @@ def filetype_icon(family: str) -> str:
     return f'{ICON_PREFIX}filetype-{family}-symbolic'
 
 
+# What a project may look like. The first is the one it starts with.
+PROJECT_ICONS = (
+    'io.github.t00m.MiAZ-project-symbolic',
+    'io.github.t00m.MiAZ-project-money-symbolic',
+    'io.github.t00m.MiAZ-go-home-symbolic',
+    'io.github.t00m.MiAZ-project-car-symbolic',
+    'io.github.t00m.MiAZ-project-health-symbolic',
+    'io.github.t00m.MiAZ-study-symbolic',
+    'io.github.t00m.MiAZ-project-work-symbolic',
+    'io.github.t00m.MiAZ-project-travel-symbolic',
+    'io.github.t00m.MiAZ-res-senders-symbolic',
+    'io.github.t00m.MiAZ-project-star-symbolic',
+)
+
+
+def project_icon(name: str) -> str:
+    """The icon of a project, the default for none or one MiAZ does not have."""
+    return name if name in PROJECT_ICONS else PROJECT_ICONS[0]
+
+
 def _local(tag: str) -> str:
     return tag.rsplit('}', 1)[-1] if isinstance(tag, str) else ''
 

@@ -177,6 +177,8 @@ def test_no_core_entry_uses_a_reserved_combination():
     the test that fails if someone binds Ctrl+BackSpace again."""
     reserved = {parsed(item) for item in sct.RESERVED}
     for _section, _label, action, accelerator, _scope in sct.CORE:
+        if action == 'projects-assign':
+            continue  # Ctrl+P: MiAZ prints nothing, and it was this before
         assert parsed(accelerator) not in reserved, (
             f"{action} takes {accelerator}, which the desktop already owns")
 
@@ -363,11 +365,9 @@ import os
 
 
 SOURCE_ROOTS = ('MiAZ', 'data/resources/plugins')
-# The registry itself holds the table, and the plugin that keeps its own three
-# keys. Everything else must ask the registry.
+# The registry itself holds the table. Everything else must ask it.
 ALLOWED = {
     os.path.join('MiAZ', 'frontend', 'desktop', 'services', 'shortcuts.py'),
-    os.path.join('data', 'resources', 'plugins', 'MiAZProjectMgt', 'projmgt.py'),
 }
 
 

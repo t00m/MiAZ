@@ -10,6 +10,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Projects have a page of their own.** Projects used to be a plugin with a name and a list of documents. They are now part of MiAZ, on a **Projects** page beside Documents and Notes, with an icon, period, deadline, status and notes. The list puts the nearest deadline first and says how many documents are missing.
+
+- **A project knows what is missing.** List the documents you expect. MiAZ suggests the one that fits when it arrives, you accept it, and the page counts received, not needed and missing.
+
+- **Documents join a project by themselves.** A rule such as "sent by the bank, in 2025" takes the documents that fit, the ones added later too. The filters of the sidebar can be used as the rule. A document taken out by hand stays out.
+
+- **Work on a project.** Shows its documents, and every document added meanwhile joins it, until you press **Stop**.
+
+- **Next year in one step.** **Copy as new project…** moves the year, the dates and the deadline and expects the same documents again. **Save as template…** offers a project as a starting point in every repository.
+
+- **Export a project.** A ZIP file or a folder with readable names and an index that also lists what is missing.
+
+- **Projects on the command line.** `miaz project list`, `show` (with `--missing`) and `export`, and `miaz search --project`.
+
 - **The Notes page manages notes, not just lists them.** The selected note is shown beside the list and edited there. **Show document** selects its document in Documents. Several notes can be selected and given a status, priority or category together, attached to another document or deleted, from the bar above the list or the right-click menu. Columns sort, and the search reads the whole text.
 
 - **Orphan notes can be seen and repaired.** A note whose document is gone was counted on the Notes page but never listed. It is now listed, a banner says how many there are, and **Attach to…** gives them a document, similar names first. Deleting a document with notes offers to delete them too; by default they are kept.
@@ -19,6 +33,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Fill from document.** A button beside **Suggest** in the rename dialog reads every field it can from the document in one go. It was two levels down in the menu.
 
 ### Changed
+
+- **The MiAZProjectMgt plugin is retired.** Its projects are brought over the first time a repository is opened; the old files are left where they were. **Manage projects** opens the Projects page, and Projects is no longer in Repository settings. A project with documents can now be deleted, after a question; the documents stay.
+
+- **A new repository starts with no plugin turned on.** MiAZProjectMgt was the only one.
 
 - **MiAZ opens on all documents, and Clear filters shows them all.** The date filter used to start on the nearest recent period, and clearing went back to it, so documents stayed hidden. The calendar years now sit before **All documents** in the list.
 
@@ -35,6 +53,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The first-run assistant counts its steps right and needs a country.** It said "Step 1 of 2" and then "Step 3 of 4", and it accepted a repository with no country, which cannot file a document.
 
 ### Fixed
+
+- **`miaz rename` and `miaz delete` keep projects right.** Only the window did it, so a document renamed from a terminal left its project until the window was opened.
 
 - **`miaz rename` takes the notes with it.** It renamed the document and left its notes behind. Notes lost this way are found again the first time the repository is opened, as long as the rename is still in the repository's record.
 

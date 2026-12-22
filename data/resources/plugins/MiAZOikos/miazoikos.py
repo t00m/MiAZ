@@ -184,6 +184,17 @@ class MiAZOikos(MiAZExtension):
             self._refresh_view()
         return removed
 
+    def totals_of(self, docs):
+        """[(currency, income, expense, net)] of these documents, as text. The
+        project page shows it."""
+        from oikos.aggregate import summarize
+        from oikos.money import format_money
+        entries = [entry for entry in map(self.ledger.get, docs) if entry is not None]
+        return [(currency, format_money(totals.income, currency),
+                 format_money(totals.expense, currency),
+                 format_money(totals.net, currency, signed=True))
+                for currency, totals in summarize(entries).items()]
+
     def _report_unreadable_ledger(self):
         """Say once that the amounts file could not be read, and what was done."""
         if self.ledger.broken_copy is not None:

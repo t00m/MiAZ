@@ -11,7 +11,6 @@ import pytest
 
 # Plugins that contribute to shared UI, and the workspace page each adds.
 CONTRIBUTORS = {
-    'MiAZProjectMgt': None,
     'MiAZPeriodicity': None,
 }
 

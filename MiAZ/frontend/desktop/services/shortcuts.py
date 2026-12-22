@@ -56,7 +56,7 @@ RESERVED = (
     '<Shift>Insert',        # paste
     '<Control>s',           # save
     '<Control>o',           # open
-    '<Control>p',           # print
+    '<Control>p',           # print; MiAZ has no Print, see projects-assign
     '<Control>w',           # close
     '<Control>c',           # copy
     '<Control>x',           # cut
@@ -85,6 +85,11 @@ CORE = (
     (SECTION_DOCUMENTS, N_('Mass renaming'), 'massrename-open', '<Control>m', GLOBAL),
     (SECTION_DOCUMENTS, N_('Create a new note'), 'notes-doc', '<Control>n', GLOBAL),
     (SECTION_DOCUMENTS, N_('See all notes'), 'notes-all', '<Control><Shift>n', GLOBAL),
+    # Ctrl+P is Print elsewhere. It has been this in MiAZ since projects were
+    # a plugin, and MiAZ prints nothing.
+    (SECTION_DOCUMENTS, N_('Add to project'), 'projects-assign', '<Control>p', GLOBAL),
+    (SECTION_DOCUMENTS, N_('Remove from all projects'), 'projects-unassign', '<Control><Shift>p', GLOBAL),
+    (SECTION_DOCUMENTS, N_('Manage projects'), 'projects-manage', '<Control><Alt>p', GLOBAL),
 
     (SECTION_VIEWS, N_('Details'), 'view-details', '<Control>1', GLOBAL),
     (SECTION_VIEWS, N_('Grid'), 'view-grid', '<Control>2', GLOBAL),
