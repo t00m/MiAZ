@@ -655,9 +655,13 @@ Valid categories (with subcategories), defined once in `plugin_categories`
 - `Interface`: Behavior, Display, Accessibility
 - `Help`: Examples
 
-Names are one word on purpose: both are menu labels. The workspace plugins section
-shows one submenu per category and each of those one per subcategory, so a plugin's
-actions read as `Documents > Annotation > Create a new note`.
+Names are one word on purpose: they are labels. The workspace plugins section shows
+one submenu per **subcategory** (since the 2026 UI redesign; it used to nest them
+under the category), so a plugin's actions read as `Annotation > Create a new note`.
+The category still groups plugins in Repository settings. Notes are a section of
+their own at the top of the selection menu (`mainwindow._prepend_notes_section`),
+and the menu no longer carries a repository item: that is the header bar's
+`headerbar-button-repository`.
 
 Write the pair in English in both the `.plugin` file and `plugin_info`. It is a
 vocabulary key, translated once at display time by `_(category)` in `configview.py`

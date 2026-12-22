@@ -16,7 +16,7 @@ records that, so you can list what should arrive every month.
 ## Set it {#set}
 
 - For one document: press <kbd>F2</kbd> and open the **Periodicity** tab.
-- For many: select them, right-click and open **Documents > Periodicity > Set
+- For many: select them, right-click and open **Periodicity > Set
   periodicity**.
 
 Values include Daily, Weekly, Bi-Weekly, Monthly, Bi-Monthly, Quarterly,

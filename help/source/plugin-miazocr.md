@@ -19,7 +19,7 @@ apt install ocrmypdf poppler-utils`).
 ## Extract the text {#run}
 
 1. Select one or more PDF documents.
-2. Right-click and open **Documents > Annotation > Extract text (OCR)…**.
+2. Right-click and open **Annotation > Extract text (OCR)…**.
 3. Pick the **Document language**, and tick **Force OCR** to read every page
    even when the PDF already has a text layer.
 

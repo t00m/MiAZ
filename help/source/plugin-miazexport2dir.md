@@ -11,7 +11,7 @@ Summary: Copy the selected documents into a folder, optionally sorted into subfo
 # Export to a folder
 
 1. Select the documents.
-2. Right-click and open **Documents > Export > Export to directory**.
+2. Right-click and open **Export > Export to directory**.
 3. **Select folder** for the copies.
 4. Optionally:
    - **Folders by date**: one folder per **Year**, and inside it per **Month**.

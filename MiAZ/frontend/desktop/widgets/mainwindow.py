@@ -596,8 +596,6 @@ class MiAZMainWindow(Gtk.Box):
     def _append_footer_menu_deferred(self):
         menu = self.app.get_widget('workspace-menu-selection')
         if menu is not None and menu is not self._footer_menu_appended_to:
-            self._prepend_repo_title_section(menu)
-            self._append_repo_management_section(menu)
             self._footer_menu_appended_to = menu
         # Import plugins have registered their entries by now; build the
         # headerbar Add menu from them.
@@ -672,12 +670,8 @@ class MiAZMainWindow(Gtk.Box):
 
         self.app.remove_widgets_with_prefix('workspace-menu-plugins-')
 
-        # Notes sit in the plugins section now, so they are appended after the
-        # line above: it clears the register of category and subcategory
-        # submenus, and anything added before it ends up in a submenu the
-        # replay no longer knows about. Before the replay rather than after,
-        # so Notes reads above the OCR action in Annotation.
-        self._append_notes_submenu()
+        # Notes are a section of their own at the top of the menu.
+        self._prepend_notes_section(new_main_menu)
 
         # Put back what each loaded plugin contributed. This used to clear the
         # plugin's started flag and call startup() again, so every plugin ran
@@ -695,8 +689,6 @@ class MiAZMainWindow(Gtk.Box):
             except Exception as error:
                 self.log.error(f"Error rebuilding menu for plugin {plugin_name}: {error}")
 
-        self._prepend_repo_title_section(new_main_menu)
-        self._append_repo_management_section(new_main_menu)
         self._footer_menu_appended_to = new_main_menu
         self._populate_add_menu()
 
@@ -755,27 +747,20 @@ class MiAZMainWindow(Gtk.Box):
         menu.append_section(None, plugins_section)
         self._append_massrename_submenu(menu)
         self._append_clipboard_item(menu)
-        self._append_notes_submenu()
+        self._prepend_notes_section(menu)
         return menu
 
-    def _append_notes_submenu(self):
-        """Add the core Notes submenu under Documents > Annotation.
+    def _prepend_notes_section(self, menu):
+        """Put the core Notes entries in a section at the top of the menu.
 
-        Notes were a plugin until 0.3 and sat in the plugins section. They are
-        core now, and they go back into that section by way of the same helper
-        the plugins use, because the vocabulary already describes where they
-        belong: Annotation is "write and read text alongside a document". It
-        also puts them next to the OCR action, which saves what it extracts as
-        a note, so the two things that write notes are in one place.
-
-        The submenu is built rather than installed, because the workspace
-        selection menu is thrown away and rebuilt whenever plugins load or
-        unload; a menu rebuild calls this again.
+        They sat at Documents > Annotation > Notes, three levels down, which
+        is a long way to go for the most used entry of the menu (finding F-08
+        of the 2026 UI redesign). The menu is thrown away and rebuilt when
+        plugins load or unload, and both paths call this.
         """
         notes = self.app.get_service('notes')
         if notes is not None:
-            annotation = self.app.install_plugin_menu('Documents', 'Annotation')
-            annotation.append_submenu(_('Notes'), notes.menu())
+            menu.prepend_section(None, notes.menu())
 
     def _append_massrename_submenu(self, menu):
         """Add the core 'Mass renaming' submenu (built by the massrename
@@ -795,24 +780,6 @@ class MiAZMainWindow(Gtk.Box):
         menuitem = getattr(actions, 'menuitem_copy_names', None)
         if menuitem is not None:
             menu.append_item(menuitem)
-
-    def _prepend_repo_title_section(self, menu):
-        """Prepend the current repository name as the first section of menu."""
-        actions = self.app.get_service('actions')
-        factory = self.app.get_service('factory')
-        repo_id = self.app.get_service('repo').get_active_id() or 'MiAZ'
-        repo_name = repo_id.replace('_', ' ')
-        section = Gio.Menu.new()
-        section.append_item(factory.create_menuitem(
-            'show-repo-title',
-            _('Repository {name}').format(name=repo_name),
-            actions.show_repository_settings,
-            None, []))
-        menu.prepend_section(None, section)
-
-    def _append_repo_management_section(self, menu):
-        """Append a separator + Repository Management entry at the bottom of menu."""
-        pass
 
     def _setup_menu_system(self):
         actions = self.app.get_service('actions')

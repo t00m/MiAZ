@@ -15,7 +15,7 @@ Documents with the same Concept belong to the same case. MiAZRelated finds
 them from any one of them.
 
 1. Select one document.
-2. Right-click and open **Documents > Search > Show the documents belonging to
+2. Right-click and open **Search > Show the documents belonging to
    the same case**.
 
 The documents are shown in two groups:

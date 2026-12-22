@@ -12,13 +12,14 @@ MiAZPeriodicity each put a submenu named after the plugin inside the entry
 already named after the plugin, so reaching Assign meant Projects, then
 Project, then Assign.
 
-The section now has two levels: one submenu per category, and inside each of
-those one per subcategory. A plugin's actions sit at Category > Subcategory >
-action, and nothing else may sit in between.
+The section has one level since the 2026 redesign (finding F-08): one
+submenu per subcategory, holding the actions. A plugin's actions sit at
+Subcategory > action, and nothing else may sit in between. The category level
+went: subcategory names are distinct, so it said nothing a person needed.
 
-Notes are the one thing in the section that is not a plugin. They were one
-until 0.3, and they keep a submenu of their own inside Documents > Annotation,
-next to the OCR action that saves what it extracts as a note.
+Notes are not a plugin. They were one until 0.3, then sat at
+Documents > Annotation > Notes; now they are a section of their own at the top
+of the menu.
 """
 
 import gi
@@ -58,47 +59,29 @@ def submenus(menu):
 
 
 @pytest.fixture
-def category_menus(miaz):
-    """{category label: Gio.Menu} for the top level of the plugins section."""
+def plugin_menus(miaz):
+    """{subcategory label: Gio.Menu} for the plugins section."""
     section = miaz.widget('workspace-plugins-section')
     assert section is not None, 'the workspace menu has no plugins section'
     found = submenus(section)
-    assert found, 'the plugins section holds no category'
+    assert found, 'the plugins section holds no subcategory'
     return found
 
 
-@pytest.fixture
-def plugin_menus(category_menus):
-    """{subcategory label: Gio.Menu}, gathered from every category.
-
-    The tests below are about what one subcategory holds, not about which
-    category it hangs from, so they get a flat view. The two tests above this
-    fixture are the ones checking the nesting itself.
-    """
-    found = {}
-    for menu in category_menus.values():
-        found.update(submenus(menu))
-    return found
-
-
-def test_the_section_holds_categories_only(category_menus):
-    """Every top-level entry is a category from the plugin vocabulary."""
+def test_the_section_holds_subcategories_only(miaz, plugin_menus):
+    """Every entry of the section is a subcategory from the plugin vocabulary,
+    and nothing in it is a bare action."""
     from MiAZ.frontend.desktop.services import pluginsystem as ps
-    unknown = [label for label in category_menus if label not in ps.plugin_categories]
-    assert unknown == [], f'not categories: {unknown}'
+    known = {sub for subs in ps.plugin_categories.values() for sub in subs}
+    unknown = [label for label in plugin_menus if label not in known]
+    assert unknown == [], f'not subcategories: {unknown}'
+    section = miaz.widget('workspace-plugins-section')
+    assert labels(section) == list(plugin_menus)
 
 
-def test_every_category_holds_its_own_subcategories(category_menus):
-    """A category submenu holds subcategories, and never a bare action."""
+def test_no_category_level_is_left(plugin_menus):
     from MiAZ.frontend.desktop.services import pluginsystem as ps
-    for category, menu in category_menus.items():
-        known = ps.plugin_categories[category]
-        found = submenus(menu)
-        assert found, f'{category} holds no subcategory'
-        for subcategory in found:
-            assert subcategory in known, f'{subcategory} is not under {category}'
-        assert labels(menu) == list(found), \
-            f'{category} holds something that is not a subcategory'
+    assert not set(plugin_menus) & set(ps.plugin_categories)
 
 
 def entry(plugin_menus, label, plugin_name):
@@ -121,24 +104,28 @@ def test_notes_holds_all_four_of_its_actions(miaz):
     assert 'Restore notes' in found
 
 
-def test_notes_sit_under_documents_annotation(category_menus):
-    """Annotation is "write and read text alongside a document", which is
-    what a note is, and it is where the OCR action already writes one. Notes
-    stopped being a plugin in 0.3 but kept the place the vocabulary gives
-    them, instead of a top level entry of their own."""
-    documents = category_menus.get('Documents')
-    assert documents is not None, 'the plugins section has no Documents category'
-    annotation = submenus(documents).get('Annotation')
-    assert annotation is not None, 'Documents has no Annotation subcategory'
-    assert 'Notes' in submenus(annotation), labels(annotation)
+def test_notes_are_the_first_section_of_the_menu(miaz):
+    """One click from the right-click menu, not three."""
+    menu = miaz.widget('workspace-menu-selection')
+    first = menu.get_item_link(0, Gio.MENU_LINK_SECTION)
+    assert first is not None
+    assert 'Create a new note' in labels(first)
+    assert 'See all notes…' in labels(first)
 
 
-def test_notes_are_not_a_top_level_entry(miaz):
+def test_the_menu_no_longer_names_the_repository(miaz):
+    """The repository has its own button in the header bar now."""
+    menu = miaz.widget('workspace-menu-selection')
+    assert not any(text.startswith('Repository ') for text in labels(menu))
+
+
+def test_notes_are_in_one_place_only(miaz):
     """One place for them, not two: the rebuild on a plugin load or unload
-    used to append the submenu again, and appending it in two places is the
-    same mistake with a different shape."""
+    used to append them again, and appending them in two places is the same
+    mistake with a different shape."""
     menu = miaz.widget('workspace-menu-selection')
     assert 'Notes' not in submenus(menu)
+    assert labels(menu).count('Create a new note') == 1
 
 
 def test_backup_and_restore_are_not_entries_of_their_own(plugin_menus):

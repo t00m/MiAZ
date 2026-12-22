@@ -17,8 +17,8 @@ why a bill was disputed, a reminder. Notes are written in Markdown.
 ## Add a note {#add}
 
 1. Select one or more documents.
-2. Press <kbd>Ctrl</kbd>+<kbd>N</kbd>, or right-click and open **Documents >
-   Annotation > Notes > Create a new note**.
+2. Press <kbd>Ctrl</kbd>+<kbd>N</kbd>, or right-click and choose
+   **Create a new note** at the top of the menu.
 3. Write the note. Under **Details** you can set the category, priority and
    status.
 4. Press **Save**.
@@ -44,7 +44,7 @@ one and press **Edit**, then **Save** or **Discard**. **Delete** removes it afte
 
 ## Back up and restore notes {#backup}
 
-Right-click and open **Documents > Annotation > Notes**:
+Right-click: the notes entries are at the top of the menu.
 
 - **Backup notes** saves every note of the repository into a ZIP file.
 - **Restore notes** brings them back from such a file.

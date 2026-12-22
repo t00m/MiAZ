@@ -71,7 +71,7 @@ largest expense to the largest income.
 
 ## Menu entries {#menu}
 
-Right-click > **Documents > Annotation**:
+Right-click > **Annotation**:
 
 | Entry | Does |
 |---|---|
