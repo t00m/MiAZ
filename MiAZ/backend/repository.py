@@ -13,7 +13,7 @@ from gi.repository import GObject
 
 from MiAZ.backend.log import MiAZLog
 from MiAZ.backend.renames import RenameJournal
-from MiAZ.backend.notes import migrate_notes
+from MiAZ.backend.notes import follow_renames, migrate_notes
 from MiAZ.backend.models import MiAZItem
 from MiAZ.backend.util import atomic_json_save
 from MiAZ.backend.config import MiAZConfigStore
@@ -297,13 +297,18 @@ class MiAZRepository(GObject.GObject):
         # by only one of the two frontends would have notes in both places
         # with nothing to say so. It is a no-op once there is nothing to move.
         migrate_notes(self.docs, self.log)
+        follow_renames(self.docs, self.rename_journal(), self.log)
         self.log.debug(f"Repository configuration loaded correctly from: {repo_dir_conf}")
         self.emit('repository-switched')
 
     def _on_filename_renamed(self, _util, source, target):
         conf = self.conf
         if conf and os.path.isdir(conf):
-            RenameJournal(conf).append(source, target)
+            journal = RenameJournal(conf)
+            journal.append(source, target)
+            # Here rather than in the Notes service, so `miaz rename` moves
+            # the notes too: it has no such service.
+            follow_renames(self.docs, journal, self.log)
 
     def rename_journal(self):
         """The rename journal of the active repository, or None."""

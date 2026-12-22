@@ -14,6 +14,8 @@ from typing import Callable, Optional
 from gi.repository import GLib
 from gi.repository import Gtk
 
+from MiAZ.backend.notes import label_of
+
 
 # Priority values that deserve a coloured accent on the card.
 _PRIORITY_ACCENT = {
@@ -150,7 +152,7 @@ class NotesPostItBoard(Gtk.Popover):
         lbl_summary.set_max_width_chars(26)
         card.append(lbl_summary)
 
-        meta_bits = [b for b in (category, status) if b]
+        meta_bits = [label_of(b) for b in (category, status) if b]
         if meta_bits:
             lbl_meta = Gtk.Label(label='  ·  '.join(meta_bits), xalign=0.0)
             lbl_meta.add_css_class('miaz-postit-meta')

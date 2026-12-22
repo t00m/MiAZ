@@ -10,6 +10,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **The Notes page manages notes, not just lists them.** The selected note is shown beside the list and edited there. **Show document** selects its document in Documents. Several notes can be selected and given a status, priority or category together, attached to another document or deleted, from the bar above the list or the right-click menu. Columns sort, and the search reads the whole text.
+
+- **Orphan notes can be seen and repaired.** A note whose document is gone was counted on the Notes page but never listed. It is now listed, a banner says how many there are, and **Attach to…** gives them a document, similar names first. Deleting a document with notes offers to delete them too; by default they are kept.
+
 - **A repository button in the header bar.** It names the repository on screen; its menu switches to another one and opens Repository settings and Repository management. Switching from it does not change the repository MiAZ opens at start.
 
 - **Fill from document.** A button beside **Suggest** in the rename dialog reads every field it can from the document in one go. It was two levels down in the menu.
@@ -31,6 +35,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The first-run assistant counts its steps right and needs a country.** It said "Step 1 of 2" and then "Step 3 of 4", and it accepted a repository with no country, which cannot file a document.
 
 ### Fixed
+
+- **`miaz rename` takes the notes with it.** It renamed the document and left its notes behind. Notes lost this way are found again the first time the repository is opened, as long as the rename is still in the repository's record.
+
+- **Note filters work in a translated window.** New notes had their status and priority in English while the editor stored them translated, so filtering in Spanish missed some and an unedited Medium note opened as Low. Values are now stored in English and shown translated; older notes are read either way.
 
 - **Mass rename keeps a date it cannot read.** With "Detect date from each file" on, a file whose date could not be read lost a good date to 99991231. It now keeps the one it has, and the dialog counts dates read, kept and unknown.
 

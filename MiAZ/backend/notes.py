@@ -17,6 +17,7 @@ Nothing here imports Gtk, Adw or Gdk. tests/test_notes.py fails if that
 changes.
 """
 
+import difflib
 import getpass
 import glob
 import json
@@ -25,6 +26,7 @@ import shutil
 import zipfile
 from dataclasses import dataclass
 from datetime import datetime, timezone
+from gettext import gettext as _
 from typing import Dict, List, Tuple
 
 from MiAZ.backend.log import MiAZLog
@@ -140,6 +142,105 @@ DEFAULT_CATEGORY = 'General'
 DEFAULT_PRIORITY = 'Medium'
 DEFAULT_STATUS = 'Draft'
 NOTE_EXTENSION = '.md'
+
+
+def N_(text: str) -> str:
+    """Mark a value for translation without translating it."""
+    return text
+
+
+# The values the editor offers, as they are stored: always in English, so a
+# note means the same whatever language the window is in. label_of() is what a
+# person reads.
+CATEGORIES = (N_('General'), N_('Personal'), N_('Work'), N_('Finance'),
+              N_('Legal'), N_('Health'), N_('Reference'))
+# Lowest first: the order is the rank a listing sorts by.
+PRIORITIES = (N_('Low'), N_('Medium'), N_('High'), N_('Critical'))
+STATUSES = (N_('Draft'), N_('In Progress'), N_('Review'), N_('Done'),
+            N_('Archived'))
+
+KNOWN_VALUES = {'Category': CATEGORIES, 'Priority': PRIORITIES,
+                'Status': STATUSES}
+
+
+def label_of(value: str) -> str:
+    """What a stored value reads as in the language of the user."""
+    return _(value) if value else ''
+
+
+def canonical(key: str, value: str) -> str:
+    """The stored form of a header value.
+
+    Until 0.6 the editor stored the translated word, while a new note got the
+    English default, so a filter in a translated window missed half the notes.
+    Both spellings are read as the English one. A category the user invented
+    is kept as it is.
+    """
+    value = (value or '').strip()
+    known = KNOWN_VALUES.get(key, ())
+    if value in known:
+        return value
+    for item in known:
+        if value and value == _(item):
+            return item
+    return value
+
+
+# How far into the rename journal the notes have got. It sits beside the notes
+# rather than among them, so a notes backup does not carry it.
+RENAMES_POSITION = 'renames-position'
+
+
+def follow_renames(repo_docs: str, journal, log=None) -> int:
+    """Move the notes of every document renamed since the last call.
+
+    A rename made in the window or by `miaz rename` is in the journal, whoever
+    was listening. The first call reads the whole journal, which reattaches the
+    notes an older `miaz rename` left behind. A name that a document has again
+    is skipped: its notes may be that document's own.
+    """
+    log = log or _module_log
+    data_dir = notes_dir(repo_docs)
+    if journal is None or not os.path.isdir(data_dir):
+        return 0
+    marker = os.path.join(os.path.dirname(data_dir), RENAMES_POSITION)
+    try:
+        with open(marker, encoding='utf-8') as fin:
+            position = int(fin.read().strip() or 0)
+    except (OSError, ValueError):
+        position = 0
+    upto = journal.position()
+    if position == upto:
+        return 0
+    store = NotesStore(data_dir, log)
+    moved = 0
+    for old, new in journal.since(position):
+        if os.path.exists(os.path.join(repo_docs, old)):
+            continue
+        moved += len(store.rename_for_document(old, new))
+    try:
+        with open(marker, 'w', encoding='utf-8') as fout:
+            fout.write(f'{upto}\n')
+    except OSError as error:
+        log.warning(f"Could not record how far notes followed renames: {error}")
+    if moved:
+        log.info(f"{moved} notes moved to the new name of their document")
+    return moved
+
+
+def suggest_documents(missing_id: str, candidates, limit: int = 5) -> List[str]:
+    """The documents most likely to be the one a note lost, best first.
+
+    A document renamed outside MiAZ keeps most of its name, so the names are
+    compared as text. Anything less than fairly alike is left out: a wrong
+    suggestion at the top of a list gets clicked.
+    """
+    scored = []
+    for name in candidates:
+        ratio = difflib.SequenceMatcher(None, missing_id, name).ratio()
+        if ratio >= 0.6:
+            scored.append((-ratio, name))
+    return [name for _score, name in sorted(scored)[:limit]]
 FRONTMATTER_DELIMITER = '---'
 
 
@@ -255,6 +356,42 @@ class NotesStore:
         self._write(note_path, merged, body)
         self.log.debug(f"Note updated: {note_path}")
 
+    def set_fields(self, note_path: str, **fields) -> bool:
+        """Change header values of a note and nothing else in it.
+
+        The date is kept: it says when the note was last written, and filing
+        ten notes as Done is not writing them again.
+        """
+        header, body = self.read(note_path)
+        changed = {key: value for key, value in fields.items()
+                   if header.get(key) != value}
+        if not changed or not os.path.exists(note_path):
+            return False
+        header.update(changed)
+        self._write(note_path, header, body)
+        return True
+
+    def attach(self, note_path: str, document_id: str) -> str:
+        """File one note against another document. Returns its new path."""
+        if self.document_id_of(note_path) == document_id:
+            return note_path
+        stamp = os.path.basename(note_path)[:-len(NOTE_EXTENSION)]
+        stamp = stamp[stamp.rfind('_') + 1:]
+        target = self._free_path(document_id, stamp)
+        try:
+            os.rename(note_path, target)
+        except OSError as error:
+            self.log.error(f"Could not attach note '{note_path}': {error}")
+            return note_path
+        self.log.debug(f"Note attached: {note_path} -> {target}")
+        return target
+
+    def orphans(self, document_ids) -> List[str]:
+        """The notes whose document is not among the ones given."""
+        present = set(document_ids)
+        return [path for path in self.list_all()
+                if self.document_id_of(path) not in present]
+
     def delete(self, note_path: str) -> None:
         try:
             os.unlink(note_path)
@@ -264,7 +401,9 @@ class NotesStore:
 
     # Queries
     def list_for_document(self, document_id: str) -> List[str]:
-        pattern = os.path.join(self.data_dir, f"{document_id}_*{NOTE_EXTENSION}")
+        pattern = os.path.join(
+            glob.escape(self.data_dir),
+            f"{glob.escape(document_id)}_*{NOTE_EXTENSION}")
         return sorted(glob.glob(pattern))
 
     def latest_body(self, document_id: str, category: str) -> str:
@@ -288,7 +427,7 @@ class NotesStore:
         return self.count_for_document(document_id) > 0
 
     def list_all(self) -> List[str]:
-        pattern = os.path.join(self.data_dir, f"*{NOTE_EXTENSION}")
+        pattern = os.path.join(glob.escape(self.data_dir), f"*{NOTE_EXTENSION}")
         return sorted(glob.glob(pattern))
 
     def search(self, text: str = '', document: str = '', category: str = '',
@@ -311,9 +450,12 @@ class NotesStore:
                         header=header, body=body)
             if not holds(note.document_id, document):
                 continue
-            if not (holds(note.category, category)
-                    and holds(note.status, status)
-                    and holds(note.priority, priority)):
+            # Either spelling finds a note: the stored one, or the word the
+            # window shows for it.
+            if not all(holds(value, wanted) or holds(label_of(value), wanted)
+                       for value, wanted in ((note.category, category),
+                                             (note.status, status),
+                                             (note.priority, priority))):
                 continue
             if text:
                 haystack = '\n'.join([note.document_id, body,
@@ -378,7 +520,7 @@ class NotesStore:
                 key = key.strip()
                 value = value.strip()
                 if key in HEADER_KEYS:
-                    header[key] = value
+                    header[key] = canonical(key, value)
             idx += 1
         else:
             self.log.warning("Note frontmatter is not closed; loading as body-only")

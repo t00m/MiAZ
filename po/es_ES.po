@@ -8169,6 +8169,140 @@ msgstr "Elegir la fecha en un calendario"
 msgid "{concept}\nNeeds review: a field holds a value this repository does not know. Rename the document to pick another value, or add the value in Repository settings."
 msgstr "{concept}\nPendiente de revisión: un campo tiene un valor que este repositorio no conoce. Renombra el documento para elegir otro valor, o añade el valor en los ajustes del repositorio."
 
+#, python-brace-format
+msgid "Also delete their {count} note"
+msgid_plural "Also delete their {count} notes"
+msgstr[0] "Borrar también su nota"
+msgstr[1] "Borrar también sus {count} notas"
+
+msgid "New category…"
+msgstr "Nueva categoría…"
+
+msgid "Show document"
+msgstr "Mostrar documento"
+
+msgid "Edit note"
+msgstr "Editar nota"
+
+msgid "Attach to another document…"
+msgstr "Adjuntar a otro documento…"
+
+msgid "Delete…"
+msgstr "Borrar…"
+
+msgid "Show them"
+msgstr "Mostrarlas"
+
+msgid "Select a document and press Ctrl+N to write one."
+msgstr "Selecciona un documento y pulsa Ctrl+N para escribir una."
+
+msgid "No notes match"
+msgstr "Ninguna nota coincide"
+
+msgid "No note passes the filters above."
+msgstr "Ninguna nota pasa los filtros de arriba."
+
+msgid "No note selected"
+msgstr "Ninguna nota seleccionada"
+
+msgid "Select a note to read it here."
+msgstr "Selecciona una nota para leerla aquí."
+
+msgid "Use the buttons above the list, or right-click, to change them together."
+msgstr "Usa los botones de encima de la lista, o el clic derecho, para cambiarlas a la vez."
+
+msgid "Search in notes"
+msgstr "Buscar en las notas"
+
+msgid "All notes"
+msgstr "Todas las notas"
+
+msgid "Notes of the documents shown"
+msgstr "Notas de los documentos mostrados"
+
+msgid "Orphan notes"
+msgstr "Notas huérfanas"
+
+msgid "Which notes to list"
+msgstr "Qué notas mostrar"
+
+msgid "Attach to…"
+msgstr "Adjuntar a…"
+
+msgid "Change the status, priority or category of the selected notes"
+msgstr "Cambiar el estado, la prioridad o la categoría de las notas seleccionadas"
+
+#, python-brace-format
+msgid "{document} is not in the repository"
+msgstr "{document} no está en el repositorio"
+
+#, python-brace-format
+msgid "{count} note has lost its document"
+msgid_plural "{count} notes have lost their document"
+msgstr[0] "{count} nota ha perdido su documento"
+msgstr[1] "{count} notas han perdido su documento"
+
+#, python-brace-format
+msgid "{count} note selected"
+msgid_plural "{count} notes selected"
+msgstr[0] "{count} nota seleccionada"
+msgstr[1] "{count} notas seleccionadas"
+
+#, python-brace-format
+msgid "{shown} of {total} notes"
+msgstr "{shown} de {total} notas"
+
+msgid "Documents of the selected notes"
+msgstr "Documentos de las notas seleccionadas"
+
+#, python-brace-format
+msgid "{count} note changed to {value}"
+msgid_plural "{count} notes changed to {value}"
+msgstr[0] "{count} nota cambiada a {value}"
+msgstr[1] "{count} notas cambiadas a {value}"
+
+msgid "New category"
+msgstr "Nueva categoría"
+
+msgid "The selected notes are filed under it."
+msgstr "Las notas seleccionadas se archivan en ella."
+
+#, python-brace-format
+msgid "Attach {count} note to a document"
+msgid_plural "Attach {count} notes to a document"
+msgstr[0] "Adjuntar {count} nota a un documento"
+msgstr[1] "Adjuntar {count} notas a un documento"
+
+msgid "Attach"
+msgstr "Adjuntar"
+
+#, python-brace-format
+msgid "{count} note attached to {document}"
+msgid_plural "{count} notes attached to {document}"
+msgstr[0] "{count} nota adjuntada a {document}"
+msgstr[1] "{count} notas adjuntadas a {document}"
+
+#, python-brace-format
+msgid "Delete {count} note?"
+msgid_plural "Delete {count} notes?"
+msgstr[0] "¿Borrar {count} nota?"
+msgstr[1] "¿Borrar {count} notas?"
+
+msgid "This cannot be undone."
+msgstr "No se puede deshacer."
+
+#, python-brace-format
+msgid "{count} note deleted"
+msgid_plural "{count} notes deleted"
+msgstr[0] "{count} nota borrada"
+msgstr[1] "{count} notas borradas"
+
+msgid "Search documents"
+msgstr "Buscar documentos"
+
+msgid "Similar name"
+msgstr "Nombre parecido"
+
 #~ msgid ""
 #~ "Show or hide the sidebar.\n"
 #~ "Press F9 to toggle it.\n"

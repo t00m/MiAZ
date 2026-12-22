@@ -150,14 +150,31 @@ class MiAZActions(GObject.GObject):
         dialog = self.srvdlg.show_confirmation(
             title=title, body=body, widget=box, confirm_label=_('Delete'),
             width=600, height=480)
-        dialog.connect('response', self._on_document_delete_response, items)
+        # Notes are kept unless the user says otherwise: a document that comes
+        # back from the Trash finds them again.
+        delete_notes = None
+        notes = self.app.get_service('notes')
+        count = notes.count_notes([item.id for item in items]) if notes else 0
+        if count:
+            delete_notes = Gtk.CheckButton(label=ngettext(
+                'Also delete their {count} note', 'Also delete their {count} notes',
+                count).format(count=count))
+            box.append(delete_notes)
+            self.app.add_widget('document-delete-notes', delete_notes)
+        dialog.connect('response', self._on_document_delete_response, items,
+                       delete_notes)
         dialog.present(window)
 
-    def _on_document_delete_response(self, dialog, response, items):
+    def _on_document_delete_response(self, dialog, response, items, delete_notes=None):
         if response == 'apply':
             repository = self.app.get_service('repo')
             filepaths = {os.path.join(repository.docs, item.id) for item in items}
-            self.delete_documents(filepaths)
+            on_done = None
+            if delete_notes is not None and delete_notes.get_active():
+                def on_done(removed):
+                    self.app.get_service('notes').delete_notes(
+                        [os.path.basename(path) for path in removed])
+            self.delete_documents(filepaths, on_done)
 
     def delete_documents(self, filepaths, on_done=None):
         """Move documents to the Trash and say what really happened.

@@ -1,39 +1,54 @@
 # pylint: disable=E1101
 
 """
-# File: allview.py
+# File: notesallview.py
 # Author: Tomás Vírseda
 # License: GPL v3
-# Description: Workspace-level "All notes" page for MiAZNotes
+# Description: The Notes page of the workspace: every note, read and managed in one place
 """
 
 import os
 from gettext import gettext as _
+from gettext import ngettext
 from typing import Callable, List, Optional
 
 from gi.repository import Adw
+from gi.repository import Gdk
 from gi.repository import Gio
 from gi.repository import GLib
+from gi.repository import Graphene
 from gi.repository import Gtk
+from gi.repository import Pango
 
-from MiAZ.frontend.desktop.widgets.notesmodel import Note, PRIORITIES, STATUSES
-
+from MiAZ.backend.notes import suggest_documents
+from MiAZ.frontend.desktop.widgets.noteeditor import NoteEditor
+from MiAZ.frontend.desktop.widgets.notesmodel import (CATEGORIES, PRIORITIES,
+                                                      STATUSES, Note, label_of,
+                                                      load_note)
 
 ALL_STATUSES = _('All statuses')
 ALL_PRIORITIES = _('All priorities')
 ALL_CATEGORIES = _('All categories')
 
+# What the scope list offers, in order.
+SCOPE_ALL, SCOPE_SHOWN, SCOPE_ORPHANS = range(3)
+
+# Below this width the note goes under the list instead of beside it.
+STACK_BELOW = 760
+
 
 class NotesAllView(Gtk.Box):
-    """Workspace page showing every note in the repository.
+    """Every note of the repository, with the selected one beside the list.
 
-    Activating a row calls back into the plugin so it can open the
-    per-document NotesListView with that note preselected.
+    One note selected is shown and can be edited. Several can be changed
+    together: status, priority, category, document, or deleted. The actions
+    are in the bar above the list and in the right-click menu, which are the
+    same action group.
     """
 
     def __init__(self, app, store, backup, log,
-                 on_open_document: Callable[[str, Optional[str]], None],
-                 existing_document_ids: Optional[set] = None,
+                 category_store=None,
+                 on_changed: Optional[Callable[[], None]] = None,
                  compute_existing_document_ids: Optional[Callable[[], set]] = None,
                  compute_visible_document_ids: Optional[Callable[[], set]] = None):
         super().__init__(orientation=Gtk.Orientation.VERTICAL,
@@ -41,312 +56,754 @@ class NotesAllView(Gtk.Box):
         self.app = app
         self.store = store
         self.backup = backup
+        self.category_store = category_store
         self.log = log
-        self._on_open_document = on_open_document
-        self._existing_doc_ids = existing_document_ids or set()
+        self._on_changed = on_changed
         self._compute_existing_doc_ids = compute_existing_document_ids
-        # Documents currently shown in the workspace view. None means "no
-        # restriction" (show every note); a set restricts notes to those docs.
         self._compute_visible_doc_ids = compute_visible_document_ids
-        self._visible_doc_ids: Optional[set] = None
+        self._existing_doc_ids = set()
+        self._visible_doc_ids = set()
         self._search_text = ''
+        # The note in the editor, and its text as last read or written.
+        self._editing_path = None
+        self._loaded = None
+        # Set while the list is rebuilt: the selection comes and goes then,
+        # and the editor must not follow it.
+        self._rebuilding = False
+        # Built when the first note is shown. It holds a web view, which is
+        # too slow to make at startup for a page that may never be opened.
+        self.editor = None
 
+        self._install_actions()
         self._build_ui()
         self.refresh()
 
+    # Actions
+    def _install_actions(self):
+        self._actions = Gio.SimpleActionGroup()
+        for name, handler in (('show-document', self._on_show_document),
+                              ('open-document', self._on_open_document),
+                              ('edit', self._on_edit),
+                              ('attach', self._on_attach),
+                              ('delete', self._on_delete),
+                              ('new-category', self._on_new_category),
+                              ('refresh', lambda *_a: self.refresh()),
+                              ('backup', self._on_backup_clicked),
+                              ('restore', self._on_restore_clicked)):
+            action = Gio.SimpleAction.new(name, None)
+            action.connect('activate', handler)
+            self._actions.add_action(action)
+        for name, key in (('status', 'Status'), ('priority', 'Priority'),
+                          ('category', 'Category')):
+            action = Gio.SimpleAction.new(name, GLib.VariantType.new('s'))
+            action.connect('activate', self._on_set_field, key)
+            self._actions.add_action(action)
+        self.insert_action_group('allnotes', self._actions)
+
+    def _build_change_menu(self) -> Gio.Menu:
+        """Status, Priority and Category, as submenus."""
+        menu = Gio.Menu()
+        for title, action, values in (
+                (_('Status'), 'status', STATUSES),
+                (_('Priority'), 'priority', PRIORITIES),
+                (_('Category'), 'category', self._categories())):
+            submenu = Gio.Menu()
+            for value in values:
+                item = Gio.MenuItem.new(label_of(value), None)
+                item.set_action_and_target_value(
+                    f'allnotes.{action}', GLib.Variant('s', value))
+                submenu.append_item(item)
+            if action == 'category':
+                extra = Gio.Menu()
+                extra.append(_('New category…'), 'allnotes.new-category')
+                submenu.append_section(None, extra)
+            menu.append_submenu(title, submenu)
+        return menu
+
+    def _build_context_menu(self) -> Gio.Menu:
+        menu = Gio.Menu()
+        section = Gio.Menu()
+        section.append(_('Show document'), 'allnotes.show-document')
+        section.append(_('Open document'), 'allnotes.open-document')
+        section.append(_('Edit note'), 'allnotes.edit')
+        menu.append_section(None, section)
+        menu.append_section(None, self._build_change_menu())
+        section = Gio.Menu()
+        section.append(_('Attach to another document…'), 'allnotes.attach')
+        section.append(_('Delete…'), 'allnotes.delete')
+        menu.append_section(None, section)
+        return menu
+
+    def _categories(self) -> List[str]:
+        custom = []
+        if self.category_store is not None:
+            custom = [name for name in self.category_store.list()
+                      if name not in CATEGORIES]
+        used = {note.category for note in self._all_notes()
+                if note.category and note.category not in CATEGORIES}
+        return [*CATEGORIES, *sorted(used.union(custom))]
+
     # UI
     def _build_ui(self):
-        toolbar = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
-        toolbar.set_margin_start(6)
-        toolbar.set_margin_end(6)
-        toolbar.set_margin_top(6)
-        toolbar.set_margin_bottom(0)
+        self.append(self._build_filter_bar())
 
-        self.btn_refresh = Gtk.Button(icon_name='view-refresh-symbolic',
-                                      tooltip_text=_('Refresh'))
-        self.btn_refresh.connect('clicked', lambda _b: self.refresh())
-        self.btn_refresh.set_valign(Gtk.Align.CENTER)
-        toolbar.append(self.btn_refresh)
+        self.banner = Adw.Banner(button_label=_('Show them'))
+        self.banner.connect('button-clicked', self._on_banner_clicked)
+        self.append(self.banner)
 
-        # Backup / Restore behind an overflow menu instead of text buttons.
-        actions = Gio.SimpleActionGroup()
-        act_backup = Gio.SimpleAction.new('backup', None)
-        act_backup.connect('activate', self._on_backup_clicked)
-        actions.add_action(act_backup)
-        act_restore = Gio.SimpleAction.new('restore', None)
-        act_restore.connect('activate', self._on_restore_clicked)
-        actions.add_action(act_restore)
-        self.insert_action_group('allnotes', actions)
-
-        menu = Gio.Menu()
-        menu.append(_('Backup notes…'), 'allnotes.backup')
-        menu.append(_('Restore notes…'), 'allnotes.restore')
-        self.btn_menu = Gtk.MenuButton(icon_name='open-menu-symbolic',
-                                       tooltip_text=_('Notes menu'))
-        self.btn_menu.set_valign(Gtk.Align.CENTER)
-        self.btn_menu.set_menu_model(menu)
-        toolbar.append(self.btn_menu)
-
-        self.lbl_orphans = Gtk.Label()
-        self.lbl_orphans.set_margin_start(6)
-        self.lbl_orphans.set_margin_end(6)
-        self.lbl_orphans.set_hexpand(True)
-        self.lbl_orphans.set_xalign(0.0)
-        toolbar.append(self.lbl_orphans)
-
-        self.append(toolbar)
-
-        # Search entry + faceted filter dropdowns
-        filter_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
-        filter_row.set_margin_start(6)
-        filter_row.set_margin_end(6)
-        filter_row.set_margin_top(6)
-        filter_row.set_margin_bottom(6)
-
-        self.search_entry = Gtk.SearchEntry()
-        self.search_entry.set_placeholder_text(_('Filter notes'))
-        self.search_entry.set_hexpand(True)
-        self.search_entry.connect('search-changed', self._on_search_changed)
-        filter_row.append(self.search_entry)
-
-        self._category_values: List[str] = []
-        self.dd_status = Gtk.DropDown.new_from_strings(
-            [ALL_STATUSES, *STATUSES])
-        self.dd_status.set_tooltip_text(_('Filter by status'))
-        self.dd_status.set_selected(0)
-        self.dd_status.connect('notify::selected', self._on_facet_changed)
-        filter_row.append(self.dd_status)
-
-        self.dd_priority = Gtk.DropDown.new_from_strings(
-            [ALL_PRIORITIES, *PRIORITIES])
-        self.dd_priority.set_tooltip_text(_('Filter by priority'))
-        self.dd_priority.connect('notify::selected', self._on_facet_changed)
-        filter_row.append(self.dd_priority)
-
-        self.dd_category = Gtk.DropDown.new_from_strings([ALL_CATEGORIES])
-        self.dd_category.set_tooltip_text(_('Filter by category'))
-        self.dd_category.connect('notify::selected', self._on_facet_changed)
-        filter_row.append(self.dd_category)
-
-        self.append(filter_row)
+        self.append(self._build_action_bar())
 
         self.list_store = Gio.ListStore(item_type=Note)
-        self.filter_model = Gtk.FilterListModel(model=self.list_store)
         self.item_filter = Gtk.CustomFilter.new(self._filter_func)
-        self.filter_model.set_filter(self.item_filter)
-        self.selection = Gtk.SingleSelection.new(self.filter_model)
+        self.filter_model = Gtk.FilterListModel(model=self.list_store,
+                                                filter=self.item_filter)
+        self.sort_model = Gtk.SortListModel(model=self.filter_model)
+        self.selection = Gtk.MultiSelection.new(self.sort_model)
+        self.selection.connect('selection-changed', self._on_selection_changed)
 
         self.column_view = Gtk.ColumnView(model=self.selection)
         self.column_view.set_show_row_separators(True)
+        self.column_view.set_enable_rubberband(True)
         self.column_view.set_hexpand(True)
         self.column_view.set_vexpand(True)
-        self.column_view.connect('activate', self._on_row_activated)
+        self.column_view.connect('activate', lambda *_a: self._on_edit())
 
+        self._add_column(_('Note'), 'summary', expand=True)
         self._add_column(_('Document'), 'document_id', expand=True)
-        self._add_column(_('Date'), 'date', expand=False)
-        self._add_column(_('Status'), 'status', expand=False)
-        self._add_column(_('Priority'), 'priority', expand=False)
-        self._add_column(_('Category'), 'category', expand=False)
-        self._add_column(_('Summary'), 'summary', expand=True)
+        date = self._add_column(_('Date'), 'date')
+        self._add_column(_('Status'), 'status', rank=STATUSES)
+        self._add_column(_('Priority'), 'priority', rank=PRIORITIES)
+        self._add_column(_('Category'), 'category')
+        self.sort_model.set_sorter(self.column_view.get_sorter())
+        self.column_view.sort_by_column(date, Gtk.SortType.DESCENDING)
+        self._install_list_controllers()
 
-        scroll = Gtk.ScrolledWindow()
-        scroll.set_hexpand(True)
-        scroll.set_vexpand(True)
+        scroll = Gtk.ScrolledWindow(hexpand=True, vexpand=True)
         scroll.set_child(self.column_view)
 
         self.status_empty = Adw.StatusPage(
             icon_name='io.github.t00m.MiAZ-view-pin-symbolic',
             title=_('No notes'),
-            description=_('Notes you attach to documents will appear here.'))
+            description=_('Select a document and press Ctrl+N to write one.'))
+        self.status_nomatch = Adw.StatusPage(
+            icon_name='io.github.t00m.MiAZ-view-pin-symbolic',
+            title=_('No notes match'),
+            description=_('No note passes the filters above.'))
+        clear = Gtk.Button(label=_('Clear filters'), halign=Gtk.Align.CENTER)
+        clear.add_css_class('pill')
+        clear.connect('clicked', lambda _b: self.clear_filters())
+        self.status_nomatch.set_child(clear)
 
-        self.list_stack = Gtk.Stack()
-        self.list_stack.set_hexpand(True)
-        self.list_stack.set_vexpand(True)
+        self.list_stack = Gtk.Stack(hexpand=True, vexpand=True)
         self.list_stack.add_named(scroll, 'list')
         self.list_stack.add_named(self.status_empty, 'empty')
-        self.append(self.list_stack)
+        self.list_stack.add_named(self.status_nomatch, 'nomatch')
 
-    def _add_column(self, title: str, prop: str, expand: bool = False):
+        self.pane_stack = Gtk.Stack(hexpand=True, vexpand=True)
+        self.pane_none = Adw.StatusPage(
+            title=_('No note selected'),
+            description=_('Select a note to read it here.'))
+        self.pane_none.add_css_class('compact')
+        self.pane_stack.add_named(self.pane_none, 'none')
+        self.pane_many = Adw.StatusPage(
+            description=_('Use the buttons above the list, or right-click, '
+                          'to change them together.'))
+        self.pane_many.add_css_class('compact')
+        self.pane_stack.add_named(self.pane_many, 'many')
+
+        self.paned = Gtk.Paned(orientation=Gtk.Orientation.HORIZONTAL,
+                               hexpand=True, vexpand=True, wide_handle=True)
+        self.paned.set_start_child(self.list_stack)
+        self.paned.set_end_child(self.pane_stack)
+        self.paned.set_shrink_start_child(False)
+        self.paned.set_shrink_end_child(False)
+
+        fit = Adw.BreakpointBin()
+        fit.set_size_request(320, 240)
+        fit.set_child(self.paned)
+        narrow = Adw.Breakpoint.new(
+            Adw.BreakpointCondition.parse(f'max-width: {STACK_BELOW}sp'))
+        narrow.add_setter(self.paned, 'orientation', Gtk.Orientation.VERTICAL)
+        fit.add_breakpoint(narrow)
+        self.append(fit)
+
+    def _build_filter_bar(self) -> Gtk.Widget:
+        # A wrap box, so a narrow window gets a second line and not a wider
+        # window.
+        bar = Adw.WrapBox(child_spacing=6, line_spacing=6)
+        bar.set_margin_start(6)
+        bar.set_margin_end(6)
+        bar.set_margin_top(6)
+        bar.set_margin_bottom(6)
+
+        self.search_entry = Gtk.SearchEntry()
+        self.search_entry.set_placeholder_text(_('Search in notes'))
+        self.search_entry.set_size_request(220, -1)
+        self.search_entry.connect('search-changed', self._on_search_changed)
+        bar.append(self.search_entry)
+
+        self.dd_scope = Gtk.DropDown.new_from_strings(
+            [_('All notes'), _('Notes of the documents shown'),
+             _('Orphan notes')])
+        self.dd_scope.set_tooltip_text(_('Which notes to list'))
+        self.dd_status = Gtk.DropDown.new_from_strings(
+            [ALL_STATUSES, *map(label_of, STATUSES)])
+        self.dd_status.set_tooltip_text(_('Filter by status'))
+        self.dd_priority = Gtk.DropDown.new_from_strings(
+            [ALL_PRIORITIES, *map(label_of, PRIORITIES)])
+        self.dd_priority.set_tooltip_text(_('Filter by priority'))
+        self._category_values: List[str] = []
+        self.dd_category = Gtk.DropDown.new_from_strings([ALL_CATEGORIES])
+        self.dd_category.set_tooltip_text(_('Filter by category'))
+        for dropdown in (self.dd_scope, self.dd_status, self.dd_priority,
+                         self.dd_category):
+            dropdown.connect('notify::selected', self._on_facet_changed)
+            bar.append(dropdown)
+
+        menu = Gio.Menu()
+        menu.append(_('Refresh'), 'allnotes.refresh')
+        section = Gio.Menu()
+        section.append(_('Backup notes…'), 'allnotes.backup')
+        section.append(_('Restore notes…'), 'allnotes.restore')
+        menu.append_section(None, section)
+        self.btn_menu = Gtk.MenuButton(icon_name='open-menu-symbolic',
+                                       tooltip_text=_('Notes menu'))
+        self.btn_menu.set_menu_model(menu)
+        bar.append(self.btn_menu)
+        return bar
+
+    def _build_action_bar(self) -> Gtk.Widget:
+        bar = Adw.WrapBox(child_spacing=6, line_spacing=6)
+        bar.set_margin_start(6)
+        bar.set_margin_end(6)
+        bar.set_margin_top(6)
+        bar.set_margin_bottom(6)
+
+        for label, action in ((_('Show document'), 'show-document'),
+                              (_('Attach to…'), 'attach')):
+            button = Gtk.Button(label=label)
+            button.set_action_name(f'allnotes.{action}')
+            bar.append(button)
+        self.btn_change = Gtk.MenuButton(label=_('Change'))
+        self.btn_change.set_tooltip_text(
+            _('Change the status, priority or category of the selected notes'))
+        bar.append(self.btn_change)
+        delete = Gtk.Button(label=_('Delete…'))
+        delete.add_css_class('destructive-action')
+        delete.set_action_name('allnotes.delete')
+        bar.append(delete)
+
+        self.lbl_count = Gtk.Label(xalign=0.0)
+        self.lbl_count.add_css_class('dim-label')
+        self.lbl_count.set_margin_start(6)
+        bar.append(self.lbl_count)
+        return bar
+
+    def _install_list_controllers(self):
+        self._popover = Gtk.PopoverMenu()
+        self._popover.set_parent(self.column_view)
+        self._popover.set_has_arrow(False)
+        self._popover.set_halign(Gtk.Align.START)
+        self._popover.set_flags(Gtk.PopoverMenuFlags.NESTED)
+
+        controller = Gtk.ShortcutController()
+        for trigger, callback in (
+                ('Delete', self._on_delete),
+                ('F2', self._on_edit),
+                ('Menu|<Shift>F10', lambda *_a: self._popup_menu(12, 12))):
+            controller.add_shortcut(Gtk.Shortcut.new(
+                Gtk.ShortcutTrigger.parse_string(trigger),
+                Gtk.CallbackAction.new(
+                    lambda _widget, _args, run=callback: (run(), True)[1])))
+        self.column_view.add_controller(controller)
+
+    def _add_column(self, title: str, prop: str, expand: bool = False,
+                    rank=None) -> Gtk.ColumnViewColumn:
         factory = Gtk.SignalListItemFactory()
         factory.connect('setup', self._on_factory_setup)
         factory.connect('bind', self._on_factory_bind, prop)
         column = Gtk.ColumnViewColumn(title=title, factory=factory)
         column.set_resizable(True)
         column.set_expand(expand)
-        self.column_view.append_column(column)
 
-    @staticmethod
-    def _on_factory_setup(_factory, list_item):
-        label = Gtk.Label(xalign=0.0)
-        label.set_margin_start(6)
-        label.set_margin_end(6)
-        list_item.set_child(label)
+        def key_of(note):
+            value = note.get_property(prop) or ''
+            if rank is not None:
+                return rank.index(value) if value in rank else -1
+            return value.lower()
+
+        def compare(first, second, _data):
+            one, two = key_of(first), key_of(second)
+            return (one > two) - (one < two)
+
+        column.set_sorter(Gtk.CustomSorter.new(compare, None))
+        self.column_view.append_column(column)
+        return column
+
+    def _on_factory_setup(self, _factory, list_item):
+        box = Gtk.Box(spacing=6, hexpand=True)
+        icon = Gtk.Image.new_from_icon_name('dialog-warning-symbolic')
+        icon.add_css_class('warning')
+        icon.set_visible(False)
+        box.append(icon)
+        label = Gtk.Label(xalign=0.0, hexpand=True)
+        label.set_ellipsize(Pango.EllipsizeMode.END)
+        box.append(label)
+        gesture = Gtk.GestureClick(button=Gdk.BUTTON_SECONDARY)
+        gesture.connect('pressed', self._on_right_click, list_item)
+        box.add_controller(gesture)
+        list_item.set_child(box)
 
     def _on_factory_bind(self, _factory, list_item, prop: str):
         note = list_item.get_item()
-        label = list_item.get_child()
-        if note is None:
-            label.set_label('')
-            return
+        box = list_item.get_child()
+        icon, label = box.get_first_child(), box.get_last_child()
         value = note.get_property(prop) or ''
+        tooltip = None
+        orphan = False
         if prop == 'document_id':
-            doc_id = note.get_property('document_id')
-            if doc_id and doc_id not in self._existing_doc_ids:
-                value = f"{value}  ⚠"
-                label.set_tooltip_text(_('Document is missing in the repository'))
-            else:
-                label.set_tooltip_text(None)
+            orphan = self._is_orphan(note)
+            tooltip = (_('{document} is not in the repository').format(
+                document=value) if orphan else value)
+            value = self._short_name(value)
+        elif prop == 'summary':
+            tooltip = value
+            value = value or _('(empty note)')
+        elif prop == 'date':
+            tooltip = value
+            value = value[:10]
+        else:
+            value = label_of(value)
+        icon.set_visible(orphan)
+        # Short values keep their width; long ones give way with an ellipsis.
+        label.set_width_chars(18 if prop in ('document_id', 'summary')
+                              else len(value))
         label.set_label(value)
+        label.set_tooltip_text(tooltip)
+
+    def _short_name(self, document_id: str) -> str:
+        """The concept and the sender, which is what tells documents apart.
+
+        Whole names all start with a date and a country, so in a column they
+        were cut before anything useful. The tooltip has the whole name.
+        """
+        fields = self.app.get_service('util').get_fields(document_id)
+        if len(fields) != 7 or not fields[5]:
+            return document_id
+        return f"{fields[5].replace('_', ' ')} · {fields[3]}"
 
     # Data
-    def _recompute_visible(self):
-        if self._compute_visible_doc_ids is None:
-            self._visible_doc_ids = None
-            return
+    def _is_orphan(self, note) -> bool:
+        return note.document_id not in self._existing_doc_ids
+
+    def _all_notes(self) -> List[Note]:
+        return [self.list_store.get_item(position)
+                for position in range(self.list_store.get_n_items())]
+
+    def selected_notes(self) -> List[Note]:
+        bitset = self.selection.get_selection()
+        return [self.selection.get_item(bitset.get_nth(index))
+                for index in range(bitset.get_size())]
+
+    def _selected_paths(self) -> set:
+        return {note.path for note in self.selected_notes()}
+
+    def _select_paths(self, paths):
+        """Select these notes and no others."""
+        self.selection.unselect_all()
+        for position in range(self.selection.get_n_items()):
+            if self.selection.get_item(position).path in paths:
+                self.selection.select_item(position, False)
+
+    def _compute(self, function) -> set:
+        if function is None:
+            return set()
         try:
-            self._visible_doc_ids = self._compute_visible_doc_ids()
+            return function() or set()
         except Exception as error:
-            self.log.warning(f"Could not compute visible document ids: {error}")
-            self._visible_doc_ids = None
+            self.log.warning(f"Could not list documents for the notes page: {error}")
+            return set()
+
+    def set_stores(self, store, backup, category_store):
+        """Point the page at the notes of another repository."""
+        self._close_editor()
+        self.store = store
+        self.backup = backup
+        self.category_store = category_store
+        if self.editor is not None:
+            self.editor.set_category_store(category_store)
 
     def update_visible_documents(self):
-        """Re-run the filter against the documents currently shown in the
-        workspace, without reloading notes from disk."""
-        self._recompute_visible()
-        self.item_filter.changed(Gtk.FilterChange.DIFFERENT)
+        """Follow what the Documents page shows, when the scope asks for it."""
+        self._visible_doc_ids = self._compute(self._compute_visible_doc_ids)
+        if self.dd_scope.get_selected() == SCOPE_SHOWN:
+            self._refilter()
 
-    def set_compute_visible_document_ids(self, fn: Optional[Callable[[], set]]):
-        self._compute_visible_doc_ids = fn
+    def refresh(self, select=None):
+        """Read the notes again, keeping the selection and any open edit.
 
-    def refresh(self):
-        self._recompute_visible()
-        if self._compute_existing_doc_ids is not None:
-            try:
-                self._existing_doc_ids = self._compute_existing_doc_ids() or set()
-            except Exception as error:
-                self.log.warning(f"Could not recompute existing document ids: {error}")
-        if self.store is None:
-            self.list_store.remove_all()
-            self.lbl_orphans.set_text(_('All Notes'))
-            self.lbl_orphans.set_visible(False)
-            self._rebuild_category_dropdown(set())
-            self.list_stack.set_visible_child_name('empty')
+        `select` names the notes to select afterwards, for a change that gave
+        them new paths.
+        """
+        wanted = set(select) if select is not None else self._selected_paths()
+        self._existing_doc_ids = self._compute(self._compute_existing_doc_ids)
+        self._visible_doc_ids = self._compute(self._compute_visible_doc_ids)
+        notes = []
+        for path in (self.store.list_all() if self.store is not None else []):
+            notes.append(load_note(self.store, path))
+        self._rebuilding = True
+        try:
+            self.list_store.splice(0, self.list_store.get_n_items(), notes)
+            self._rebuild_category_dropdown()
             self.item_filter.changed(Gtk.FilterChange.DIFFERENT)
-            return
-        self.list_store.remove_all()
-        orphan_count = 0
-        seen_categories = set()
-        for note_path in self.store.list_all():
-            note = self._note_from_path(note_path)
-            if note is None:
-                continue
-            self.list_store.append(note)
-            if note.get_property('document_id') not in self._existing_doc_ids:
-                orphan_count += 1
-            cat = (note.get_property('category') or '').strip()
-            if cat:
-                seen_categories.add(cat)
-        if orphan_count > 0:
-            self.lbl_orphans.set_markup(
-                _('<b>{n}</b> orphan note(s)').format(n=orphan_count))
-            self.lbl_orphans.set_visible(True)
-        else:
-            self.lbl_orphans.set_text(_('All Notes'))
-            self.lbl_orphans.set_visible(False)
-        self._rebuild_category_dropdown(seen_categories)
-        self.list_stack.set_visible_child_name(
-            'list' if self.list_store.get_n_items() > 0 else 'empty')
-        self.item_filter.changed(Gtk.FilterChange.DIFFERENT)
+            self._select_paths(wanted)
+        finally:
+            self._rebuilding = False
+        self.btn_change.set_menu_model(self._build_change_menu())
+        self._update_banner()
+        self._sync()
 
-    def _rebuild_category_dropdown(self, categories: set):
-        previous = ''
-        idx = self.dd_category.get_selected()
-        if 0 < idx < len(self._category_values) + 1:
-            previous = self._category_values[idx - 1]
-        self._category_values = sorted(categories)
-        model = Gtk.StringList.new([ALL_CATEGORIES, *self._category_values])
-        self.dd_category.set_model(model)
-        if previous and previous in self._category_values:
+    def follow_rename(self, old_id, new_id):
+        """Keep the selection and an open edit when a document is renamed.
+
+        A note is named after its document, so its path has just changed.
+        """
+        def renamed(path):
+            folder, name = os.path.split(path)
+            if self.store.document_id_of(path) != old_id:
+                return path
+            return os.path.join(folder, new_id + name[len(old_id):])
+
+        if self._editing_path is not None:
+            self._editing_path = renamed(self._editing_path)
+        self.refresh(select={renamed(path) for path in self._selected_paths()})
+
+    def _update_banner(self):
+        count = sum(1 for note in self._all_notes() if self._is_orphan(note))
+        self.banner.set_title(ngettext(
+            '{count} note has lost its document',
+            '{count} notes have lost their document',
+            count).format(count=count))
+        self.banner.set_revealed(
+            count > 0 and self.dd_scope.get_selected() != SCOPE_ORPHANS)
+
+    def _rebuild_category_dropdown(self):
+        index = self.dd_category.get_selected()
+        previous = (self._category_values[index - 1]
+                    if 0 < index <= len(self._category_values) else '')
+        self._category_values = sorted(
+            {note.category for note in self._all_notes() if note.category})
+        self.dd_category.set_model(Gtk.StringList.new(
+            [ALL_CATEGORIES, *map(label_of, self._category_values)]))
+        if previous in self._category_values:
             self.dd_category.set_selected(
                 self._category_values.index(previous) + 1)
-        else:
-            self.dd_category.set_selected(0)
 
-    def set_existing_document_ids(self, doc_ids: set):
-        self._existing_doc_ids = doc_ids or set()
-
-    def set_compute_existing_document_ids(self, fn: Optional[Callable[[], set]]):
-        self._compute_existing_doc_ids = fn
-
-    def _note_from_path(self, note_path: str) -> Optional[Note]:
-        try:
-            header, body = self.store.read(note_path)
-        except Exception as error:
-            self.log.warning(f"Failed to load '{note_path}': {error}")
-            return None
-        return Note(
-            path=note_path,
-            document_id=self.store.document_id_of(note_path),
-            author=header.get('Author', ''),
-            category=header.get('Category', ''),
-            date=header.get('Date', ''),
-            priority=header.get('Priority', ''),
-            status=header.get('Status', ''),
-            summary=self.store.summary_of(body),
-        )
-
-    # Filtering / actions
-    def _filter_func(self, item) -> bool:
-        if not isinstance(item, Note):
-            return True
-        if self._visible_doc_ids is not None:
-            if (item.get_property('document_id') or '') not in self._visible_doc_ids:
+    # Filtering
+    def _filter_func(self, note) -> bool:
+        scope = self.dd_scope.get_selected()
+        if scope == SCOPE_SHOWN and note.document_id not in self._visible_doc_ids:
+            return False
+        if scope == SCOPE_ORPHANS and not self._is_orphan(note):
+            return False
+        for dropdown, values, value in (
+                (self.dd_status, STATUSES, note.status),
+                (self.dd_priority, PRIORITIES, note.priority),
+                (self.dd_category, self._category_values, note.category)):
+            index = dropdown.get_selected()
+            if 0 < index <= len(values) and values[index - 1] != value:
                 return False
-        if not self._match_facet(self.dd_status, list(STATUSES),
-                                 item.get_property('status') or ''):
-            return False
-        if not self._match_facet(self.dd_priority, list(PRIORITIES),
-                                 item.get_property('priority') or ''):
-            return False
-        if not self._match_facet(self.dd_category, self._category_values,
-                                 item.get_property('category') or ''):
-            return False
-        if not self._search_text:
-            return True
-        text = self._search_text.lower()
-        for prop in ('document_id', 'date', 'status', 'priority',
-                     'category', 'summary', 'author'):
-            value = item.get_property(prop) or ''
-            if text in value.lower():
-                return True
-        return False
+        return all(word in note.haystack for word in self._search_text.split())
 
-    @staticmethod
-    def _match_facet(dropdown: Gtk.DropDown, values: List[str],
-                     item_value: str) -> bool:
-        idx = dropdown.get_selected()
-        if idx <= 0:
-            return True
-        if idx - 1 >= len(values):
-            return True
-        return values[idx - 1] == item_value
-
-    def _on_facet_changed(self, *_args):
+    def _refilter(self):
+        """Apply the filters. A selected note they hide is no longer selected."""
         self.item_filter.changed(Gtk.FilterChange.DIFFERENT)
+        self._sync()
+
+    def _on_facet_changed(self, dropdown, _pspec):
+        if self._rebuilding:
+            return
+        if dropdown is self.dd_scope:
+            self._update_banner()
+        self._refilter()
 
     def _on_search_changed(self, entry):
-        self._search_text = entry.get_text().strip()
-        self.item_filter.changed(Gtk.FilterChange.DIFFERENT)
+        self._search_text = entry.get_text().strip().lower()
+        self._refilter()
 
-    def _on_row_activated(self, _view, position: int):
-        note = self.selection.get_selected_item()
-        if note is None:
+    def _on_banner_clicked(self, _banner):
+        self.clear_filters()
+        self.dd_scope.set_selected(SCOPE_ORPHANS)
+
+    def clear_filters(self):
+        self.search_entry.set_text('')
+        self._search_text = ''
+        for dropdown in (self.dd_scope, self.dd_status, self.dd_priority,
+                         self.dd_category):
+            dropdown.set_selected(0)
+        self._refilter()
+
+    # What the selection means for the rest of the page
+    def _on_selection_changed(self, *_args):
+        if not self._rebuilding:
+            self._sync()
+
+    def _sync(self):
+        """Bring the actions, the count and the note pane up to date."""
+        notes = self.selected_notes()
+        present = [note for note in notes if not self._is_orphan(note)]
+        for name in ('attach', 'delete', 'status', 'priority', 'category',
+                     'new-category'):
+            self._actions.lookup_action(name).set_enabled(bool(notes))
+        self.btn_change.set_sensitive(bool(notes))
+        self._actions.lookup_action('edit').set_enabled(len(notes) == 1)
+        self._actions.lookup_action('show-document').set_enabled(bool(present))
+        self._actions.lookup_action('open-document').set_enabled(
+            len(notes) == 1 and bool(present))
+
+        total = self.list_store.get_n_items()
+        shown = self.selection.get_n_items()
+        if notes:
+            self.lbl_count.set_text(ngettext(
+                '{count} note selected', '{count} notes selected',
+                len(notes)).format(count=len(notes)))
+        elif shown == total:
+            self.lbl_count.set_text(ngettext(
+                '{count} note', '{count} notes', total).format(count=total))
+        else:
+            self.lbl_count.set_text(_('{shown} of {total} notes').format(
+                shown=shown, total=total))
+        self.list_stack.set_visible_child_name(
+            'empty' if total == 0 else 'list' if shown else 'nomatch')
+        self._show_in_pane(notes)
+
+    def _show_in_pane(self, notes):
+        if len(notes) == 1:
+            note = notes[0]
+            if note.path == self._editing_path and self.is_editing():
+                return
+            self._close_editor()
+            self._load_editor(note.path)
             return
-        doc_id = note.get_property('document_id')
-        note_path = note.get_property('path')
-        if self._on_open_document is None:
+        self._close_editor()
+        if notes:
+            self.pane_many.set_title(ngettext(
+                '{count} note selected', '{count} notes selected',
+                len(notes)).format(count=len(notes)))
+        self.pane_stack.set_visible_child_name('many' if notes else 'none')
+
+    # The note pane
+    def _load_editor(self, path):
+        if self.editor is None:
+            self.editor = NoteEditor(category_store=self.category_store)
+            self.editor.connect('save-requested', lambda _e: self._save())
+            self.editor.connect('discard-requested', self._on_discard)
+            self.editor.connect('delete-requested', lambda _e: self._on_delete())
+            # The bar above the list has one, for one note or for many.
+            self.editor.btn_delete.set_visible(False)
+            self.pane_stack.add_named(self.editor, 'note')
+        header, body = self.store.read(path)
+        self.editor.load(header, body, editable=False)
+        self._editing_path = path
+        self._loaded = (self.editor.header(), self.editor.body())
+        self.pane_stack.set_visible_child_name('note')
+
+    def is_editing(self) -> bool:
+        return (self.editor is not None and self._editing_path is not None
+                and self.editor.is_editable())
+
+    def _close_editor(self):
+        """Leave the note in the pane, saving what was being written.
+
+        Selecting another note, or filtering this one out, is not a way of
+        throwing text away. Discard is.
+        """
+        if self.is_editing():
+            header, body = self.editor.header(), self.editor.body()
+            if (header, body) != self._loaded and os.path.exists(self._editing_path):
+                self.store.update(self._editing_path, header, body)
+                self._toast(_('Note saved'))
+                # Later: this runs inside a selection change, and re-reading
+                # rebuilds the very list that is changing.
+                GLib.idle_add(self._changed_later)
+            self.editor.set_editable(False)
+        self._editing_path = None
+        self._loaded = None
+
+    def _save(self):
+        path = self._editing_path
+        if path is None:
             return
-        GLib.idle_add(self._on_open_document, doc_id, note_path)
+        self.store.update(path, self.editor.header(), self.editor.body())
+        self.editor.set_editable(False)
+        self._toast(_('Note saved'))
+        self._changed(select={path})
+
+    def _on_discard(self, _editor):
+        if self._editing_path is not None:
+            self._load_editor(self._editing_path)
+
+    def _on_edit(self, *_args):
+        if len(self.selected_notes()) != 1 or self.editor is None:
+            return
+        self.editor.set_editable(True)
+        self.editor.body_view.grab_focus()
+
+    def _report_change(self):
+        if self._on_changed is not None:
+            self._on_changed()
+
+    def _changed_later(self):
+        self._changed()
+        return GLib.SOURCE_REMOVE
+
+    def _changed(self, select=None):
+        """Re-read after a change of ours, and tell the rest of the window."""
+        self.refresh(select=select)
+        self._report_change()
+
+    # Menu
+    def _on_right_click(self, gesture, _n_press, x, y, list_item):
+        gesture.set_state(Gtk.EventSequenceState.CLAIMED)
+        position = list_item.get_position()
+        if not self.selection.is_selected(position):
+            self.selection.select_item(position, True)
+        found, point = gesture.get_widget().compute_point(
+            self.column_view, Graphene.Point().init(x, y))
+        self._popup_menu(point.x if found else 12, point.y if found else 12)
+
+    def _popup_menu(self, x, y):
+        if not self.selected_notes():
+            return
+        self._popover.set_menu_model(self._build_context_menu())
+        rectangle = Gdk.Rectangle()
+        rectangle.x, rectangle.y = int(x), int(y)
+        rectangle.width = rectangle.height = 1
+        self._popover.set_pointing_to(rectangle)
+        self._popover.popup()
+
+    # Actions on the selection
+    def _on_show_document(self, *_args):
+        documents = {note.document_id for note in self.selected_notes()
+                     if not self._is_orphan(note)}
+        if documents:
+            self.app.get_widget('workspace').reveal_documents(
+                documents, _('Documents of the selected notes'))
+
+    def _on_open_document(self, *_args):
+        notes = self.selected_notes()
+        if len(notes) == 1 and not self._is_orphan(notes[0]):
+            self.app.get_service('actions').document_display(notes[0].document_id)
+
+    def _on_set_field(self, _action, parameter, key):
+        self._set_field(key, parameter.get_string())
+
+    def _set_field(self, key, value):
+        """Give every selected note one status, priority or category."""
+        # An edit left open would write its old header over this change.
+        self._close_editor()
+        notes = self.selected_notes()
+        changed = sum(1 for note in notes
+                      if self.store.set_fields(note.path, **{key: value}))
+        self._changed(select={note.path for note in notes})
+        self._toast(ngettext('{count} note changed to {value}',
+                             '{count} notes changed to {value}',
+                             changed).format(count=changed,
+                                             value=label_of(value)))
+
+    def _on_new_category(self, *_args):
+        entry = Adw.EntryRow(title=_('Name'))
+        box = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE)
+        box.add_css_class('boxed-list')
+        box.append(entry)
+        dialog = self.app.get_service('dialogs').show_action(
+            title=_('New category'),
+            body=_('The selected notes are filed under it.'), widget=box)
+        dialog.set_response_enabled('apply', False)
+        entry.connect('changed', lambda row: dialog.set_response_enabled(
+            'apply', bool(row.get_text().strip())))
+
+        def on_response(_dialog, response):
+            name = entry.get_text().strip()
+            if response == 'apply' and name:
+                if self.category_store is not None and name not in CATEGORIES:
+                    self.category_store.add(name)
+                self._set_field('Category', name)
+
+        dialog.connect('response', on_response)
+        self.app.add_widget('notes-category-dialog', dialog)
+        dialog.present(self.app.get_dialog_parent(self))
+
+    def _on_attach(self, *_args):
+        """Ask which document the selected notes belong to."""
+        notes = self.selected_notes()
+        if not notes:
+            return
+        owners = {note.document_id for note in notes}
+        documents = sorted(self._existing_doc_ids - owners, reverse=True)
+        suggested = []
+        if len(owners) == 1:
+            suggested = suggest_documents(next(iter(owners)), documents)
+        names = suggested + [name for name in documents if name not in suggested]
+        picker = DocumentPicker(names, suggested)
+        dialog = self.app.get_service('dialogs').show_action(
+            title=ngettext('Attach {count} note to a document',
+                           'Attach {count} notes to a document',
+                           len(notes)).format(count=len(notes)),
+            widget=picker, width=640, height=480)
+        dialog.set_response_label('apply', _('Attach'))
+        dialog.set_response_enabled('apply', picker.get_document() is not None)
+        picker.selection.connect(
+            'notify::selected-item', lambda *_a: dialog.set_response_enabled(
+                'apply', picker.get_document() is not None))
+        paths = [note.path for note in notes]
+
+        def on_response(_dialog, response):
+            document = picker.get_document()
+            if response == 'apply' and document:
+                self.attach_notes(paths, document)
+
+        dialog.connect('response', on_response)
+        self.app.add_widget('notes-attach-dialog', dialog)
+        self.app.add_widget('notes-attach-picker', picker)
+        dialog.present(self.app.get_dialog_parent(self))
+
+    def attach_notes(self, paths, document):
+        self._close_editor()
+        moved = [self.store.attach(path, document) for path in paths]
+        self._changed(select=moved)
+        self._toast(ngettext('{count} note attached to {document}',
+                             '{count} notes attached to {document}',
+                             len(moved)).format(count=len(moved),
+                                                document=document))
+
+    def _on_delete(self, *_args):
+        notes = self.selected_notes()
+        if not notes:
+            return
+        count = len(notes)
+        dialog = self.app.get_service('dialogs').show_confirmation(
+            title=ngettext('Delete {count} note?', 'Delete {count} notes?',
+                           count).format(count=count),
+            body=_('This cannot be undone.'))
+        paths = [note.path for note in notes]
+
+        def on_response(_dialog, response):
+            if response != 'apply':
+                return
+            # Drop any open edit: it belongs to a note about to go.
+            if self.is_editing():
+                self.editor.set_editable(False)
+            for path in paths:
+                self.store.delete(path)
+            self._changed(select=())
+            self._toast(ngettext('{count} note deleted',
+                                 '{count} notes deleted',
+                                 count).format(count=count))
+
+        dialog.connect('response', on_response)
+        self.app.add_widget('notes-delete-dialog', dialog)
+        dialog.present(self.app.get_dialog_parent(self))
 
     # Backup / Restore
     def _on_backup_clicked(self, *_args):
@@ -436,16 +893,78 @@ class NotesAllView(Gtk.Box):
                 count=count, name=os.path.basename(zip_path))
 
         self._run(work, _('Restoring notes'),
-                  on_close=lambda _ok, _result: self.refresh())
+                  on_close=lambda _ok, _result: self._changed())
 
     def _run(self, work, title, on_close=None):
         progress = self.app.get_service('progress')
         parent = self.app.get_dialog_parent()
         if not progress.run(work, title=title, parent=parent, on_close=on_close):
-            self._show_toast(_('Another operation is already running'))
+            self._toast(_('Another operation is already running'))
 
-    def _show_toast(self, message: str):
+    def _toast(self, message: str):
         try:
             self.app.get_service('dialogs').show_toast(message)
         except Exception as error:
             self.log.debug(f"Toast unavailable: {error}")
+
+
+class DocumentPicker(Gtk.Box):
+    """A searchable list of document names, the likely ones first."""
+
+    def __init__(self, names, suggested=()):
+        super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=6,
+                         hexpand=True, vexpand=True)
+        self._suggested = set(suggested)
+        self._words = []
+        self.search_entry = Gtk.SearchEntry()
+        self.search_entry.set_placeholder_text(_('Search documents'))
+        self.search_entry.connect('search-changed', self._on_search_changed)
+        self.append(self.search_entry)
+
+        self._filter = Gtk.CustomFilter.new(self._matches)
+        model = Gtk.FilterListModel(model=Gtk.StringList.new(list(names)),
+                                    filter=self._filter)
+        self.selection = Gtk.SingleSelection(model=model, autoselect=False,
+                                             can_unselect=True)
+        # With nothing to suggest, choosing is left to the user.
+        self.selection.set_selected(
+            0 if self._suggested else Gtk.INVALID_LIST_POSITION)
+        factory = Gtk.SignalListItemFactory()
+        factory.connect('setup', self._on_setup)
+        factory.connect('bind', self._on_bind)
+        view = Gtk.ListView(model=self.selection, factory=factory)
+        view.add_css_class('navigation-sidebar')
+        scroll = Gtk.ScrolledWindow(hexpand=True, vexpand=True)
+        scroll.set_child(view)
+        self.append(scroll)
+
+    def _matches(self, item) -> bool:
+        name = item.get_string().lower()
+        return all(word in name for word in self._words)
+
+    def _on_search_changed(self, entry):
+        self._words = entry.get_text().lower().split()
+        self._filter.changed(Gtk.FilterChange.DIFFERENT)
+
+    @staticmethod
+    def _on_setup(_factory, list_item):
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        name = Gtk.Label(xalign=0.0)
+        name.set_ellipsize(Pango.EllipsizeMode.MIDDLE)
+        box.append(name)
+        hint = Gtk.Label(label=_('Similar name'), xalign=0.0)
+        hint.add_css_class('caption')
+        hint.add_css_class('dim-label')
+        box.append(hint)
+        list_item.set_child(box)
+
+    def _on_bind(self, _factory, list_item):
+        value = list_item.get_item().get_string()
+        box = list_item.get_child()
+        box.get_first_child().set_label(value)
+        box.get_first_child().set_tooltip_text(value)
+        box.get_last_child().set_visible(value in self._suggested)
+
+    def get_document(self) -> Optional[str]:
+        item = self.selection.get_selected_item()
+        return item.get_string() if item is not None else None

@@ -14,7 +14,7 @@ from gi.repository import Adw
 from gi.repository import GObject
 from gi.repository import Gtk
 
-from MiAZ.frontend.desktop.widgets.notesmodel import CATEGORIES, PRIORITIES, STATUSES
+from MiAZ.frontend.desktop.widgets.notesmodel import CATEGORIES, PRIORITIES, STATUSES, label_of
 from MiAZ.frontend.desktop.widgets.markdownview import MiAZMarkdownView
 
 
@@ -85,11 +85,11 @@ class NoteEditor(Gtk.Box):
         self.details_expander.add_row(self.row_category_other)
 
         self.row_priority = Adw.ComboRow(title=_('Priority'))
-        self.row_priority.set_model(Gtk.StringList.new(self._priorities))
+        self.row_priority.set_model(Gtk.StringList.new([label_of(item) for item in self._priorities]))
         self.details_expander.add_row(self.row_priority)
 
         self.row_status = Adw.ComboRow(title=_('Status'))
-        self.row_status.set_model(Gtk.StringList.new(self._statuses))
+        self.row_status.set_model(Gtk.StringList.new([label_of(item) for item in self._statuses]))
         self.details_expander.add_row(self.row_status)
 
         self.append(group)
@@ -245,6 +245,10 @@ class NoteEditor(Gtk.Box):
         return ''
 
     # Category dropdown / Other... / delete custom
+    def set_category_store(self, category_store) -> None:
+        self._category_store = category_store
+        self._reload_category_items()
+
     def _custom_categories(self) -> List[str]:
         if self._category_store is None:
             return []
@@ -258,7 +262,8 @@ class NoteEditor(Gtk.Box):
                   if c not in self._builtin_categories]
         items = list(self._builtin_categories) + custom + [OTHER_LABEL]
         self._category_items = items
-        self.row_category.set_model(Gtk.StringList.new(items))
+        self.row_category.set_model(Gtk.StringList.new(
+            [label_of(item) for item in items]))
         if prefer_value is not None:
             self._set_category(prefer_value)
         self._update_delete_category_sensitivity()

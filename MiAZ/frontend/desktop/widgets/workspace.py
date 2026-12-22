@@ -2485,6 +2485,37 @@ class MiAZWorkspace(Gtk.Box):
         self.show_view('details')
         self.update()
 
+    def reveal_documents(self, ids, label=''):
+        """Go to the Documents page with these documents selected.
+
+        When the list already shows them all it is left as it is and scrolled
+        to the first; otherwise the list becomes these documents, under a
+        removable tag.
+        """
+        ids = frozenset(ids)
+        if not ids:
+            return
+        self.show_stack_page('workspace-default')
+        model = self.view.get_model_filter()
+        positions = [position for position in range(len(model))
+                     if model.get_item(position).id in ids]
+        if len(positions) < len(ids):
+            self.show_documents(ids, label, select=True)
+            return
+        self.show_view('details')
+        selection = self.view.get_selection()
+        selection.unselect_all()
+        for position in positions:
+            selection.select_item(position, False)
+        # The action of the list inside the column view: ColumnView.scroll_to
+        # needs GTK 4.12.
+        child = self.view.cv.get_first_child()
+        while child is not None and not isinstance(child, Gtk.ListView):
+            child = child.get_next_sibling()
+        if child is not None:
+            child.activate_action('list.scroll-to-item',
+                                  GLib.Variant('u', positions[0]))
+
     def _apply_pending_select(self):
         """Select the rows show_documents(select=True) asked for."""
         ids = getattr(self, '_pending_select', None)

@@ -1,48 +1,21 @@
 # pylint: disable=E1101
 
 """
-# File: model.py
+# File: notesmodel.py
 # Author: Tomás Vírseda
 # License: GPL v3
-# Description: Note model for MiAZNotes plugin
+# Description: A note as the list views show it, read from the notes store
 """
-
-from gettext import gettext as _
 
 from gi.repository import GObject
 
-
-CATEGORIES = [
-    _('General'),
-    _('Personal'),
-    _('Work'),
-    _('Finance'),
-    _('Legal'),
-    _('Health'),
-    _('Reference'),
-]
-
-PRIORITIES = [
-    _('Low'),
-    _('Medium'),
-    _('High'),
-    _('Critical'),
-]
-
-STATUSES = [
-    _('Draft'),
-    _('In Progress'),
-    _('Review'),
-    _('Done'),
-    _('Archived'),
-]
-
-DEFAULT_CATEGORY = 'General'
-DEFAULT_PRIORITY = 'Medium'
-DEFAULT_STATUS = 'Draft'
+from MiAZ.backend.notes import (CATEGORIES, PRIORITIES, STATUSES,  # noqa: F401
+                                label_of)
 
 
 class Note(GObject.GObject):
+    """One row of a notes list. Values are the stored ones, not translated."""
+
     __gtype_name__ = 'MiAZNotesNote'
 
     path = GObject.Property(type=str)
@@ -53,6 +26,8 @@ class Note(GObject.GObject):
     priority = GObject.Property(type=str)
     status = GObject.Property(type=str)
     summary = GObject.Property(type=str)
+    # Lower-case text of the whole note, for the search box.
+    haystack = GObject.Property(type=str)
 
     def __init__(self, **kwargs):
         super().__init__()
@@ -60,3 +35,22 @@ class Note(GObject.GObject):
             if value is None:
                 continue
             self.set_property(key.replace('_', '-'), value)
+
+
+def load_note(store, note_path: str) -> Note:
+    """Read one note file into a row."""
+    header, body = store.read(note_path)
+    document_id = store.document_id_of(note_path)
+    shown = [label_of(header.get(key, ''))
+             for key in ('Category', 'Priority', 'Status')]
+    return Note(
+        path=note_path,
+        document_id=document_id,
+        author=header.get('Author', ''),
+        category=header.get('Category', ''),
+        date=header.get('Date', ''),
+        priority=header.get('Priority', ''),
+        status=header.get('Status', ''),
+        summary=store.summary_of(body),
+        haystack='\n'.join([document_id, *header.values(), *shown, body]).lower(),
+    )

@@ -197,12 +197,11 @@ class MiAZNotes(GObject.GObject):
         # All notes workspace page.
         self._all_notes = NotesAllView(
             self.app, self.store, self.backup, self.log,
-            on_open_document=self._open_doc_window,
-            existing_document_ids=self._existing_document_ids(),
+            category_store=self.categories,
+            on_changed=self._on_page_changed,
             compute_existing_document_ids=self._existing_document_ids,
             compute_visible_document_ids=self._visible_document_ids,
         )
-        self._all_notes.refresh()
         self.workspace.add_stack_page(
             self._all_notes, 'notes-all', _('Notes'),
             'accessories-text-editor-symbolic')
@@ -550,6 +549,11 @@ class MiAZNotes(GObject.GObject):
         if self._all_notes is not None:
             self._all_notes.refresh()
 
+    def _on_page_changed(self):
+        """The Notes page changed a note and has re-read its own list."""
+        self._update_indicator()
+        self._refresh_notes_filter()
+
     def _refresh_notes_filter(self):
         """Recompute the documents-with-notes set and refresh the workspace so
         both the optional 'only with notes' filter and the row highlight track
@@ -585,7 +589,6 @@ class MiAZNotes(GObject.GObject):
 
     def _on_open_all_notes(self, *_args):
         if self._all_notes is not None:
-            self._all_notes.set_existing_document_ids(self._existing_document_ids())
             self._all_notes.refresh()
         self.workspace.show_stack_page('notes-all')
 
@@ -655,7 +658,7 @@ class MiAZNotes(GObject.GObject):
             except Exception as error:
                 self.log.debug(f"Refresh per-doc after rename: {error}")
         if self._all_notes is not None:
-            self._all_notes.refresh()
+            self._all_notes.follow_rename(old_id, new_id)
         self._refresh_notes_filter()
 
     def move_notes(self, old_id: str, new_id: str) -> int:
@@ -665,6 +668,19 @@ class MiAZNotes(GObject.GObject):
             self._all_notes.refresh()
         self._refresh_notes_filter()
         return len(moves)
+
+    def count_notes(self, document_ids) -> int:
+        """How many notes these documents have between them."""
+        return sum(self.store.count_for_document(doc) for doc in document_ids)
+
+    def delete_notes(self, document_ids) -> int:
+        """Delete every note of these documents. Returns how many went."""
+        paths = [path for doc in document_ids
+                 for path in self.store.list_for_document(doc)]
+        for path in paths:
+            self.store.delete(path)
+        self._notes_changed()
+        return len(paths)
 
     def _on_deleted(self, _util, _filepaths):
         if self._all_notes is not None:
@@ -690,9 +706,7 @@ class MiAZNotes(GObject.GObject):
         self.backup = NotesBackup(data_dir, self.log)
         self.categories = CategoryStore(data_dir, self.log)
         if self._all_notes is not None:
-            self._all_notes.store = self.store
-            self._all_notes.backup = self.backup
-            self._all_notes.set_existing_document_ids(self._existing_document_ids())
+            self._all_notes.set_stores(self.store, self.backup, self.categories)
             GLib.idle_add(self._all_notes.refresh)
         # Recompute the "only with notes" set against the new repository.
         GLib.idle_add(self._refresh_notes_filter)

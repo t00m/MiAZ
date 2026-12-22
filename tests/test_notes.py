@@ -23,8 +23,9 @@ import zipfile
 
 import pytest
 
+from MiAZ.backend import notes as notes_module
 from MiAZ.backend.notes import (CategoryStore, NotesBackup, NotesStore,
-                                notes_dir)
+                                follow_renames, notes_dir, suggest_documents)
 
 
 class QuietLog:
@@ -670,3 +671,98 @@ def test_the_newest_note_of_a_category_is_found(store):
     store.create('DOC-1.pdf', {'Category': 'OCR'}, 'second reading')
     assert store.latest_body('DOC-1.pdf', 'OCR').strip() == 'second reading'
     assert store.latest_body('DOC-2.pdf', 'OCR') == ''
+
+
+# Following renames, orphans and bulk changes
+
+
+def _repo(tmp_path, *documents):
+    from MiAZ.backend.renames import RenameJournal
+    docs = tmp_path / 'repo'
+    (docs / '.conf').mkdir(parents=True)
+    for name in documents:
+        (docs / name).write_text('x')
+    return str(docs), RenameJournal(str(docs / '.conf'))
+
+
+def test_notes_follow_a_rename_nobody_was_listening_to(tmp_path):
+    """`miaz rename` has no Notes service, so its notes used to be orphaned."""
+    docs, journal = _repo(tmp_path, 'NEW.pdf')
+    store = NotesStore(notes_dir(docs), QuietLog())
+    store.create('OLD.pdf', {}, 'kept')
+    journal.append('OLD.pdf', 'NEW.pdf')
+
+    assert follow_renames(docs, journal, QuietLog()) == 1
+    assert store.count_for_document('NEW.pdf') == 1
+    assert store.orphans(['NEW.pdf']) == []
+
+
+def test_a_rename_is_followed_once(tmp_path):
+    """A later document may take the old name, and its notes are its own."""
+    docs, journal = _repo(tmp_path, 'NEW.pdf')
+    store = NotesStore(notes_dir(docs), QuietLog())
+    journal.append('OLD.pdf', 'NEW.pdf')
+    follow_renames(docs, journal, QuietLog())
+    store.create('OLD.pdf', {}, 'of a later document')
+
+    assert follow_renames(docs, journal, QuietLog()) == 0
+    assert store.count_for_document('OLD.pdf') == 1
+
+
+def test_a_name_in_use_again_keeps_its_notes(tmp_path):
+    docs, journal = _repo(tmp_path, 'OLD.pdf', 'NEW.pdf')
+    store = NotesStore(notes_dir(docs), QuietLog())
+    store.create('OLD.pdf', {}, 'mine')
+    journal.append('OLD.pdf', 'NEW.pdf')
+
+    assert follow_renames(docs, journal, QuietLog()) == 0
+    assert store.count_for_document('OLD.pdf') == 1
+
+
+def test_changing_the_status_keeps_the_date_and_the_text(store):
+    path = store.create('DOC.pdf', {}, 'the body')
+    header, _body = store.read(path)
+    header['Date'] = '2020-01-01 10:00:00'
+    store._write(path, header, 'the body')
+
+    assert store.set_fields(path, Status='Done')
+    header, body = store.read(path)
+    assert (header['Status'], header['Date']) == ('Done', '2020-01-01 10:00:00')
+    assert body == 'the body'
+    assert not store.set_fields(path, Status='Done')
+
+
+def test_attaching_a_note_files_it_against_the_other_document(store):
+    kept = store.create('OLD.pdf', {}, 'one')
+    moved = store.create('OLD.pdf', {}, 'two')
+
+    target = store.attach(moved, 'NEW.pdf')
+    assert store.document_id_of(target) == 'NEW.pdf'
+    assert store.read(target)[1] == 'two'
+    assert store.list_for_document('OLD.pdf') == [kept]
+
+
+def test_orphans_are_the_notes_without_their_document(store):
+    store.create('HERE.pdf', {}, 'a')
+    lost = store.create('GONE.pdf', {}, 'b')
+    assert store.orphans({'HERE.pdf'}) == [lost]
+
+
+def test_suggestions_put_the_renamed_document_first():
+    names = ['20240101-ES-FIN-BANK-INV-mortgage_2024-JOHN.pdf',
+             '20190505-DE-CAR-SHOP-TIC-tyres-ANNA.pdf']
+    found = suggest_documents('20240101-ES-FIN-BANK-INV-mortgage-JOHN.pdf', names)
+    assert found == names[:1]
+
+
+def test_a_value_stored_translated_reads_as_the_stored_one(store, monkeypatch):
+    """The editor used to store the translated word, so a filter in Spanish
+    missed every note that still had the English default."""
+    words = {'Done': 'Hecho', 'Critical': 'Crítica'}
+    monkeypatch.setattr(notes_module, '_', lambda text: words.get(text, text))
+    path = store.create('DOC.pdf', {'Status': 'Hecho', 'Category': 'Casa'}, 'x')
+
+    header, _body = store.read(path)
+    assert header['Status'] == 'Done'
+    assert header['Category'] == 'Casa'
+    assert len(store.search(status='hecho')) == len(store.search(status='done')) == 1

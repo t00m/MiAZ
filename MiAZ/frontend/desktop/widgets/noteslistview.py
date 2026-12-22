@@ -16,7 +16,7 @@ from gi.repository import Gio
 from gi.repository import Gtk
 
 from MiAZ.frontend.desktop.widgets.noteeditor import NoteEditor
-from MiAZ.frontend.desktop.widgets.notesmodel import Note
+from MiAZ.frontend.desktop.widgets.notesmodel import Note, label_of, load_note
 
 
 class NotesListView(Adw.Window):
@@ -186,15 +186,15 @@ class NotesListView(Adw.Window):
         note = list_item.get_item()
         label = list_item.get_child()
         value = note.get_property(prop) if note is not None else ''
+        if prop in ('category', 'priority', 'status'):
+            value = label_of(value)
         label.set_label(value or '')
 
     # Data
     def refresh(self):
         self.list_store.remove_all()
         for note_path in self.store.list_for_document(self.document_id):
-            note = self._note_from_path(note_path)
-            if note is not None:
-                self.list_store.append(note)
+            self.list_store.append(load_note(self.store, note_path))
         self.left_stack.set_visible_child_name(
             'list' if self.list_store.get_n_items() > 0 else 'empty')
         self._draft_path = None
@@ -207,23 +207,6 @@ class NotesListView(Adw.Window):
                 self._on_changed()
             except Exception as error:
                 self.log.debug(f"on_changed callback failed: {error}")
-
-    def _note_from_path(self, note_path: str) -> Optional[Note]:
-        try:
-            header, body = self.store.read(note_path)
-        except Exception as error:
-            self.log.warning(f"Failed to load '{note_path}': {error}")
-            return None
-        return Note(
-            path=note_path,
-            document_id=self.store.document_id_of(note_path),
-            author=header.get('Author', ''),
-            category=header.get('Category', ''),
-            date=header.get('Date', ''),
-            priority=header.get('Priority', ''),
-            status=header.get('Status', ''),
-            summary=self.store.summary_of(body),
-        )
 
     def _selected_notes(self) -> List[Note]:
         result = []
