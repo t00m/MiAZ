@@ -39,23 +39,27 @@ def _recycle(view, *items):
     return list_item.get_child().get_first_child()
 
 
-def test_a_row_that_showed_an_inactive_document_does_not_stay_destructive(miaz):
+def test_a_row_that_showed_an_inactive_document_does_not_stay_marked(miaz):
     view = miaz.widget('workspace-view')
     inactive = MiAZItem(id='inactive.pdf', subtitle='inactive', active=False)
     active = MiAZItem(id='active.pdf', subtitle='active', active=True)
 
     label = _recycle(view, inactive, active)
 
-    assert not label.has_css_class('destructive-action')
+    assert not label.has_css_class('error')
+    assert label.get_tooltip_text() == 'active'
 
 
-def test_an_inactive_document_is_still_marked_destructive(miaz):
+def test_an_inactive_document_is_still_marked_for_review(miaz):
+    """Marked by a sign, a colour and a tooltip, not the colour alone (F-12)."""
     view = miaz.widget('workspace-view')
     inactive = MiAZItem(id='inactive.pdf', subtitle='inactive', active=False)
 
     label = _recycle(view, inactive)
 
-    assert label.has_css_class('destructive-action')
+    assert label.has_css_class('error')
+    assert '⚠' in label.get_label()
+    assert 'Needs review' in label.get_tooltip_text()
 
 
 def _count_chips(monkeypatch):

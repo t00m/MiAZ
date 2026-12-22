@@ -58,7 +58,9 @@ one exchange. Case and underscores in the Concept do not matter.
 
 ## Preview {#preview}
 
-<kbd>F8</kbd> opens or closes a preview of the selected document.
+<kbd>F8</kbd> opens or closes a preview of the selected document. In a narrow
+window the preview button is hidden, since the preview would cover the list;
+<kbd>F8</kbd> still opens it.
 
 ## Remote repositories {#remote}
 

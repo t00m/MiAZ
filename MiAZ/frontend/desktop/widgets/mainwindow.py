@@ -438,6 +438,15 @@ class MiAZMainWindow(Gtk.Box):
             if isinstance(content, Adw.ButtonContent):
                 content.set_label('' if narrow else _('Add'))
 
+        # The preview comes up as a bottom sheet over the list, which at phone
+        # width leaves no list to preview from, and its toggle was the 44px
+        # that kept the window from reaching 360px. It is closed and hidden.
+        btn_preview = self.app.get_widget('headerbar-button-preview')
+        if btn_preview is not None:
+            if narrow and btn_preview.get_active():
+                btn_preview.set_active(False)
+            btn_preview.set_visible(not narrow)
+
         # The repository button keeps its icon.
         if getattr(self, '_repository_action', None) is not None:
             self.update_repository_button()

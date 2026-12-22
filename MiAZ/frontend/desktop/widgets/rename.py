@@ -246,7 +246,7 @@ class MiAZRenameDialog(Gtk.Box):
         view.update(items)
 
         button = self.factory.create_button(icon_name='io.github.t00m.MiAZ-edit-paste-symbolic',
-                                            tooltip='Reuse a concept for this document'
+                                            tooltip=_('Reuse a concept for this document')
                                             )
         button.connect('clicked', choose_concept, widget, self)
         return button
@@ -258,7 +258,8 @@ class MiAZRenameDialog(Gtk.Box):
         boxValue = self.__create_box_value()
         btn_add = self.factory.create_button(
             icon_name='list-add-symbolic',
-            tooltip=_('Add a new {title} to this repository').format(title=i_title.lower()),
+            # The row title, not the plural config name ("Add a new countries", F-20).
+            tooltip=_('Add a new value for {field} to this repository').format(field=title),
             css_classes=['flat'],
         )
         if conf_obj is not None:

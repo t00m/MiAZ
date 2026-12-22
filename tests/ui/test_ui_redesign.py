@@ -177,6 +177,23 @@ def test_a_narrow_window_moves_the_page_switcher_to_the_bottom(clean_view):
     assert bar.get_reveal() is False
 
 
+def test_a_narrow_window_hides_the_preview_toggle(clean_view):
+    """Its 44px kept the window from reaching 360px; F8 still works."""
+    miaz = clean_view
+    mainwindow = miaz.widget('mainwindow')
+    button = miaz.widget('headerbar-button-preview')
+    assert button.get_visible() is True
+    mainwindow.set_property('narrow', True)
+    miaz.pump(0.3)
+    try:
+        assert button.get_visible() is False
+        assert button.get_active() is False
+    finally:
+        mainwindow.set_property('narrow', False)
+        miaz.pump(0.3)
+    assert button.get_visible() is True
+
+
 # -- Step 5: a date that cannot be read is not destroyed (F-05) ----------------
 
 def test_mass_rename_keeps_a_date_it_cannot_read(clean_view):
