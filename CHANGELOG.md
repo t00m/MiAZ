@@ -10,13 +10,41 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **A repository button in the header bar.** It names the repository on screen; its menu switches to another one and opens Repository settings and Repository management. Switching from it does not change the repository MiAZ opens at start.
+
+- **Fill from document.** A button beside **Suggest** in the rename dialog reads every field it can from the document in one go. It was two levels down in the menu.
+
+### Changed
+
+- **MiAZ opens on all documents, and Clear filters shows them all.** The date filter used to start on the nearest recent period, and clearing went back to it, so documents stayed hidden. The calendar years now sit before **All documents** in the list.
+
+- **Rename applies at once, with Undo.** The "Are you sure?" question is gone. The message that follows has an **Undo** button, which refuses when the old name has been taken or the document has moved again.
+
+- **Add is one click.** The main part of the button opens the file chooser; the arrow opens the menu with the folder entry and the Import plugins. A folder with no subfolders is added without a question.
+
+- **Added documents stay on screen.** The list shows what was just added, selected, under a **Just added** tag. A new document usually waits for review, so it used to vanish from the list. After adding one, the message has a **Rename** button.
+
+- **A flatter right-click menu.** Notes are at the top, and plugin actions are one level down (**Export > Export to CSV**) instead of two. For plugin authors: `install_plugin_menu` still returns the subcategory menu, but the category menu above it is no longer shown.
+
+- **A document to review says why.** Its row starts with a warning sign, and the tooltip explains the problem and what to do. It was red text only.
+
+- **The first-run assistant counts its steps right and needs a country.** It said "Step 1 of 2" and then "Step 3 of 4", and it accepted a repository with no country, which cannot file a document.
+
+### Fixed
+
+- **Mass rename keeps a date it cannot read.** With "Detect date from each file" on, a file whose date could not be read lost a good date to 99991231. It now keeps the one it has, and the dialog counts dates read, kept and unknown.
+
+- **Contrast, target size and keyboard.** Column headers and the assistant's introduction meet the 4.5:1 contrast minimum, filter tags are at least 24 px high and take one Tab press instead of two, and the date field and its calendar button have names for a screen reader.
+
+### Added
+
 - **Calendar view.** A sixth view on the **Show** bar (<kbd>Ctrl</kbd>+<kbd>6</kbd>) counts the shown documents per day. **Month** shows one month, each day with its number, weekday and a badge with the count; **Year** shows the twelve months, smaller, with the same badges, and a month name opens that month. Arrows move a month or a year, **Today** goes back. Clicking a day with documents shows them in Details, under a removable **Showing: Day …** tag; the count beside the month or year ("13 documents") does the same for the whole month or year. The sidebar filters apply, except the date range, since the calendar picks its own period, and except the day list a click left in Details, so going back to the calendar does not empty the other days. It opens on the month of the newest document shown and remembers Month or Year (App config `calendar-mode`). Documents without a date are counted in a line under the calendar. It reads only file names, so it also works on a remote repository. Spanish included.
 
 - **Repository health: a value shows its documents.** In "Values described by nothing but themselves" and "Values used by documents and missing from the vocabulary", clicking a value now narrows the workspace to the documents that use it, with a tag naming the value. Rows of unused values stay inert.
 
 - **Several people for one sender or recipient (MiAZContacts).** A sender is often a company with several people writing for it. The contact editor has a **People** group: each person has a name, a job title, email addresses and phones. The card says how many people a contact has, and deleting a contact says how many go with it. A person with details but no name cannot be saved until it has one; an empty person row is dropped. The people are kept in the same vCard file, after the contact's own card, so files from before still read the same. Import keeps every card of a sender instead of the last one: a card is the sender's own when it says it is an organisation, when its name is its company's or the sender's, or when it is that card already; the rest are people, matched by UID or name so a second import adds no one, and a card without a MiAZ key joins the sender named in its organisation field. Export writes every person. **Send by email** lists each person as "Arwa Mohamed, Enpal", so several people of one company can be ticked. Going back to an earlier MiAZ keeps only the first card of each contact once it is saved there; export the contacts first to keep the people. Spanish included.
 
-- **Send by email (MiAZSendMail, new plugin).** Select documents and press **Send by email** in the Actions bar, or choose **Documents > Export > Send by email…**: the desktop's default mail client opens a new message with them attached, the concept (or "3 documents") as subject and the file names as body. MiAZ sends nothing itself and stores no password; it runs `xdg-email` from `xdg-utils`, and says how to install it when it is missing. With MiAZContacts on, it first lists the email addresses of the senders and recipients of the selection, to tick one or several, or none to choose in the mail client. Above 25 MB it asks before going on. A missing file or a mail client that does not start is reported. Spanish included.
+- **Send by email (MiAZSendMail, new plugin).** Select documents and press **Send by email** in the Actions bar, or choose **Export > Send by email…**: the desktop's default mail client opens a new message with them attached, the concept (or "3 documents") as subject and the file names as body. MiAZ sends nothing itself and stores no password; it runs `xdg-email` from `xdg-utils`, and says how to install it when it is missing. With MiAZContacts on, it first lists the email addresses of the senders and recipients of the selection, to tick one or several, or none to choose in the mail client. Above 25 MB it asks before going on. A missing file or a mail client that does not start is reported. Spanish included.
 
 - **Icon size and colour settings.** Preferences > User Interface has **List icons** (16, 24 or 32 px; the Type column, 16 by default), **Card icons** (32, 48 or 64 px; the file type icon shown instead of a preview in Grid, Timeline and Conversations, 48 by default) and **Colour file type icons** (off by default), which gives PDFs, images, text, documents, spreadsheets, presentations and archives a colour each, with a light and a dark shade of at least 3:1 contrast. Changes apply at once, without reopening a view. Spanish included.
 

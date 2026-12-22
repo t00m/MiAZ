@@ -27,7 +27,7 @@ Plugins are enabled per repository.
 ## Choose your currencies {#currencies}
 
 1. Open **Repository settings > Currencies**, or right-click a
-   document and open **Documents > Annotation > Manage currencies**.
+   document and open **Annotation > Manage currencies**.
 2. Enable the currencies you use.
 3. In **Repository settings > Documents**, pick the **Default currency** new
    records start with.
@@ -44,7 +44,7 @@ To remove a record, choose **Neither**. **Cancel** changes nothing.
 ## Record many documents {#many}
 
 1. Select the documents.
-2. Right-click the selection and open **Documents > Annotation > Set income
+2. Right-click the selection and open **Annotation > Set income
    or expense…**.
 3. Choose the type and the currency.
 4. Keep **Same amount for all documents** for one shared amount, or untick it
@@ -63,7 +63,7 @@ Type amounts without a thousands separator: `1500,50` or `1500.50`.
 1. Narrow the documents with the sidebar filters, for example the year
    **2025** in the date filter and **Expense**.
 2. Switch to the **Income and expenses** view, or right-click and open
-   **Documents > Annotation > Show income and expenses**.
+   **Annotation > Show income and expenses**.
 3. To count only some of the documents shown, select them first.
 
 The totals follow the filters while the view is open.

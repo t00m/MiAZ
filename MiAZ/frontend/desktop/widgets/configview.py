@@ -237,7 +237,8 @@ class MiAZRepositories(MiAZConfigView):
         this_repo = MiAZDialogAddRepo(self.app)
         dialog = this_repo.create(title=title, key1=key1, key2=key2, action_label=_('Add'))
         this_repo.set_value1('')
-        this_repo.set_value2(GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DOCUMENTS))
+        this_repo.set_value2(GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DOCUMENTS)
+                             or GLib.get_home_dir())
         dialog.connect('response', self._on_response_item_available_add, this_repo, window)
         dialog.present(window)
 

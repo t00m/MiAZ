@@ -217,6 +217,10 @@ def _rules(t):
 # Rules with no colour of their own: named libadwaita colours, which follow
 # the theme already.
 _NAMED = [
+    # Column headers: Adwaita dims them to about 2.2:1 against the list, below
+    # the 4.5:1 WCAG asks for text.
+    "columnview > header > button, columnview > header > button label"
+    " { color: alpha(@view_fg_color, 0.85); opacity: 1; }",
     "button.miaz-review:hover { background-image: image(alpha(currentColor, 0.08)); }",
 ]
 

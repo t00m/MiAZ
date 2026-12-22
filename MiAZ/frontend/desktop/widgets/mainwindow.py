@@ -196,10 +196,88 @@ class MiAZMainWindow(Gtk.Box):
         headerbar.pack_start(sidebar_toggle)
         self.update_sidebar_button()
 
+        # The repository on screen, and the way to another one. Switching used
+        # to live in Application settings only (finding F-11), and nothing in
+        # the window said which repository was open but a subtitle.
+        headerbar.pack_start(self._setup_repository_button())
+
         # Plugin/workspace controls box (plugins append their buttons here)
         hbox = factory.create_box_horizontal(margin=0, spacing=6)
         self.app.add_widget('headerbar-left-box', hbox)
         headerbar.pack_start(hbox)
+
+    def _setup_repository_button(self):
+        """Build the header bar button that names and switches repository."""
+        button = Gtk.MenuButton()
+        button.set_child(Adw.ButtonContent(icon_name='folder-symbolic', label=''))
+        button.set_tooltip_text(_('Switch repository'))
+        button.set_always_show_arrow(True)
+        self._repository_menu = Gio.Menu.new()
+        button.set_menu_model(self._repository_menu)
+        self.app.add_widget('headerbar-button-repository', button)
+
+        action = Gio.SimpleAction.new_stateful(
+            'switch-repository', GLib.VariantType.new('s'), GLib.Variant('s', ''))
+        action.connect('activate', self._on_switch_repository)
+        self.app.add_action(action)
+        self._repository_action = action
+
+        # Rebuilt when it is about to be shown, so a repository added in
+        # Repository management appears without any signal plumbing.
+        button.connect('notify::active', lambda b, _p: b.get_active()
+                       and self.update_repository_button())
+        workflow = self.app.get_service('workflow')
+        if workflow is not None:
+            workflow.connect('repository-switch-finished',
+                             lambda *_a: self.update_repository_button())
+        self.update_repository_button()
+        return button
+
+    def update_repository_button(self):
+        """Name the repository on screen and list the others."""
+        button = self.app.get_widget('headerbar-button-repository')
+        if button is None:
+            return
+        repo_id = self.app.get_service('repo').get_active_id() or ''
+        name = repo_id.replace('_', ' ')
+        content = button.get_child()
+        narrow = self.get_property('narrow')
+        if isinstance(content, Adw.ButtonContent):
+            content.set_label('' if narrow or not name else name)
+        button.set_tooltip_text(
+            _('Repository: {name}. Switch repository').format(name=name)
+            if name else _('Switch repository'))
+        self._repository_action.set_state(GLib.Variant('s', repo_id))
+
+        menu = self._repository_menu
+        menu.remove_all()
+        section = Gio.Menu.new()
+        config = self.app.get_config('Repository')
+        repos = config.load_used() if config is not None else {}
+        for key in sorted(repos, key=lambda k: k.casefold()):
+            item = Gio.MenuItem.new(key.replace('_', ' '), None)
+            item.set_action_and_target_value(
+                'app.switch-repository', GLib.Variant('s', key))
+            section.append_item(item)
+        if section.get_n_items() > 0:
+            menu.append_section(None, section)
+        manage = Gio.Menu.new()
+        manage.append(_('Repository settings…'), 'app.repo-settings')
+        manage.append(_('Manage repositories…'), 'app.repo-management')
+        menu.append_section(None, manage)
+
+    def _on_switch_repository(self, action, parameter):
+        repo_id = parameter.get_string()
+        if repo_id == (self.app.get_service('repo').get_active_id() or ''):
+            return
+        srvdlg = self.app.get_service('dialogs')
+        workflow = self.app.get_service('workflow')
+        name = repo_id.replace('_', ' ')
+        if workflow.switch_start(repo_id=repo_id):
+            srvdlg.show_toast(_('Switched to {repository}').format(repository=name))
+        else:
+            srvdlg.show_toast(_('{repository} could not be loaded').format(repository=name))
+        self.update_repository_button()
 
     def _setup_headerbar_center(self):
         """Build the workspace document-count menu and the pending-docs
@@ -242,11 +320,15 @@ class MiAZMainWindow(Gtk.Box):
 
         # "Add" menu. Aggregates every Import-category plugin actions
         add_menu = self.app.add_widget('headerbar-add-menu', Gio.Menu.new())
-        btn_add = Gtk.MenuButton()
-        self._set_tooltip(btn_add, _('Add or import documents'),
-                          ('import-doc', _('files')), ('import-dir', _('folder')))
+        # A split button: the main part adds files straight away, which is
+        # what Add nearly always means; the arrow keeps the menu with the
+        # folder entry and every Import plugin.
+        btn_add = Adw.SplitButton()
+        self._set_tooltip(btn_add, _('Add documents'), 'import-doc')
+        btn_add.set_dropdown_tooltip(_('More ways to add documents'))
         btn_add.set_child(Adw.ButtonContent(icon_name='list-add-symbolic', label=_('Add')))
         btn_add.set_menu_model(add_menu)
+        btn_add.connect('clicked', self._on_add_clicked)
         btn_add.set_visible(False)
         self.app.add_widget('headerbar-button-add', btn_add)
 
@@ -364,6 +446,22 @@ class MiAZMainWindow(Gtk.Box):
             configured = True
         button.set_visible(bool(self.get_property('narrow') or configured))
 
+    def _update_switcher_bar(self, *args):
+        """Show the bottom page switcher when the header bar cannot.
+
+        It follows the header bar switcher's visibility, which belongs to the
+        repository switch (no pages to switch between on the welcome page).
+        """
+        bar = self.app.get_widget('window-view-switcher-bar')
+        switcher = self.app.get_widget('workspace-view-switcher')
+        if bar is None or switcher is None:
+            return
+        if not getattr(self, '_switcher_bar_watched', False):
+            switcher.connect('notify::visible', self._update_switcher_bar)
+            self._switcher_bar_watched = True
+        bar.set_reveal(bool(self.get_property('narrow')) and switcher.get_visible()
+                       and bar.get_stack() is not None)
+
     def _on_narrow_changed(self, *args):
         """Strip the header bar down to what fits when the window is narrow.
 
@@ -376,6 +474,10 @@ class MiAZMainWindow(Gtk.Box):
 
         # Narrow, Add keeps its icon and drops the word next to it.
         self.apply_actions_bar_style()
+
+        # The repository button keeps its icon.
+        if getattr(self, '_repository_action', None) is not None:
+            self.update_repository_button()
 
         # The Review toggle carries a word and a count; narrow it keeps the
         # count. The workspace owns that string, so it does the relabelling.
@@ -393,6 +495,7 @@ class MiAZMainWindow(Gtk.Box):
         center = getattr(self, '_headerbar_center', None)
         if headerbar is not None and center is not None:
             headerbar.set_title_widget(Adw.WindowTitle() if narrow else center)
+        self._update_switcher_bar()
 
         # A phone shell draws the window controls itself, and 108px of them is
         # a third of the screen. Quit stays on Ctrl+Q and in the primary menu.
@@ -401,9 +504,6 @@ class MiAZMainWindow(Gtk.Box):
             headerbar.set_show_start_title_buttons(not narrow)
 
         self.update_sidebar_button()
-        switcher_bar = self.app.get_widget('window-view-switcher-bar')
-        if switcher_bar is not None:
-            switcher_bar.set_reveal(bool(narrow and switcher_bar.get_stack() is not None))
 
         self._update_selection_widgets()
 
@@ -560,7 +660,7 @@ class MiAZMainWindow(Gtk.Box):
             switcher_bar = self.app.get_widget('window-view-switcher-bar')
             if switcher_bar is not None:
                 switcher_bar.set_stack(widget_workspace.get_stack())
-                switcher_bar.set_reveal(bool(self.get_property('narrow')))
+                self._update_switcher_bar()
         return widget_workspace
 
     def _move_document_actions_to_toolbar(self):
@@ -606,8 +706,6 @@ class MiAZMainWindow(Gtk.Box):
     def _append_footer_menu_deferred(self):
         menu = self.app.get_widget('workspace-menu-selection')
         if menu is not None and menu is not self._footer_menu_appended_to:
-            self._prepend_repo_title_section(menu)
-            self._append_repo_management_section(menu)
             self._footer_menu_appended_to = menu
         # Import plugins have registered their entries by now; build the
         # headerbar Add menu from them.
@@ -645,6 +743,11 @@ class MiAZMainWindow(Gtk.Box):
                     add_menu.append_item(menuitem)
         self._update_add_button_visibility()
 
+    def _on_add_clicked(self, *args):
+        importdoc = self.app.get_service('importdoc')
+        if importdoc is not None:
+            importdoc.import_files()
+
     def _update_add_button_visibility(self):
         """Show the headerbar Add button only when an Import plugin registered."""
         btn_add = self.app.get_widget('headerbar-button-add')
@@ -680,12 +783,8 @@ class MiAZMainWindow(Gtk.Box):
 
         self.app.remove_widgets_with_prefix('workspace-menu-plugins-')
 
-        # Notes sit in the plugins section now, so they are appended after the
-        # line above: it clears the register of category and subcategory
-        # submenus, and anything added before it ends up in a submenu the
-        # replay no longer knows about. Before the replay rather than after,
-        # so Notes reads above the OCR action in Annotation.
-        self._append_notes_submenu()
+        # Notes are a section of their own at the top of the menu.
+        self._prepend_notes_section(new_main_menu)
 
         # Put back what each loaded plugin contributed. This used to clear the
         # plugin's started flag and call startup() again, so every plugin ran
@@ -703,8 +802,6 @@ class MiAZMainWindow(Gtk.Box):
             except Exception as error:
                 self.log.error(f"Error rebuilding menu for plugin {plugin_name}: {error}")
 
-        self._prepend_repo_title_section(new_main_menu)
-        self._append_repo_management_section(new_main_menu)
         self._footer_menu_appended_to = new_main_menu
         self._populate_add_menu()
 
@@ -795,27 +892,20 @@ class MiAZMainWindow(Gtk.Box):
         menu.append_section(None, plugins_section)
         self._append_massrename_submenu(menu)
         self._append_clipboard_item(menu)
-        self._append_notes_submenu()
+        self._prepend_notes_section(menu)
         return menu
 
-    def _append_notes_submenu(self):
-        """Add the core Notes submenu under Documents > Annotation.
+    def _prepend_notes_section(self, menu):
+        """Put the core Notes entries in a section at the top of the menu.
 
-        Notes were a plugin until 0.3 and sat in the plugins section. They are
-        core now, and they go back into that section by way of the same helper
-        the plugins use, because the vocabulary already describes where they
-        belong: Annotation is "write and read text alongside a document". It
-        also puts them next to the OCR action, which saves what it extracts as
-        a note, so the two things that write notes are in one place.
-
-        The submenu is built rather than installed, because the workspace
-        selection menu is thrown away and rebuilt whenever plugins load or
-        unload; a menu rebuild calls this again.
+        They sat at Documents > Annotation > Notes, three levels down, which
+        is a long way to go for the most used entry of the menu (finding F-08
+        of the 2026 UI redesign). The menu is thrown away and rebuilt when
+        plugins load or unload, and both paths call this.
         """
         notes = self.app.get_service('notes')
         if notes is not None:
-            annotation = self.app.install_plugin_menu('Documents', 'Annotation')
-            annotation.append_submenu(_('Notes'), notes.menu())
+            menu.prepend_section(None, notes.menu())
 
     def _append_massrename_submenu(self, menu):
         """Add the core 'Mass renaming' submenu (built by the massrename
@@ -835,24 +925,6 @@ class MiAZMainWindow(Gtk.Box):
         menuitem = getattr(actions, 'menuitem_copy_names', None)
         if menuitem is not None:
             menu.append_item(menuitem)
-
-    def _prepend_repo_title_section(self, menu):
-        """Prepend the current repository name as the first section of menu."""
-        actions = self.app.get_service('actions')
-        factory = self.app.get_service('factory')
-        repo_id = self.app.get_service('repo').get_active_id() or 'MiAZ'
-        repo_name = repo_id.replace('_', ' ')
-        section = Gio.Menu.new()
-        section.append_item(factory.create_menuitem(
-            'show-repo-title',
-            _('Repository {name}').format(name=repo_name),
-            actions.show_repository_settings,
-            None, []))
-        menu.prepend_section(None, section)
-
-    def _append_repo_management_section(self, menu):
-        """Append a separator + Repository Management entry at the bottom of menu."""
-        pass
 
     def _setup_menu_system(self):
         actions = self.app.get_service('actions')

@@ -399,7 +399,7 @@ class MiAZRenameDialog(Gtk.Box):
         view.update(items)
 
         button = self.factory.create_button(icon_name='io.github.t00m.MiAZ-edit-paste-symbolic',
-                                            tooltip='Reuse a concept for this document'
+                                            tooltip=_('Reuse a concept for this document')
                                             )
         button.connect('clicked', choose_concept, widget, self)
         return button

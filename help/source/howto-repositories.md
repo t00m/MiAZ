@@ -28,10 +28,16 @@ MiAZ](getting-started.md#create-repository).
 
 ## Switch to another repository {#switch}
 
+The button at the left of the header bar names the repository on screen.
+Press it and pick another repository from the list. The menu also opens
+**Repository settings…** and **Manage repositories…**.
+
+Switching from that button does not change which repository MiAZ opens at
+start. To change that too:
+
 1. Open **Settings** (<kbd>Ctrl</kbd>+<kbd>,</kbd>).
 2. In **Active repository**, pick the repository.
-3. Confirm. Tick **Set as the default repository** to open it the next time
-   MiAZ starts too.
+3. Confirm with **Set as the default repository** ticked.
 
 The documents, vocabularies and plugins of the new repository replace the ones
 on screen. MiAZ does not restart.

@@ -17,14 +17,15 @@ def date_presets(driver):
     return [model.get_item(position).preset for position in range(len(model))]
 
 
+# The calendar years the repository uses come between Future and All
+# documents, newest first (the 2026 redesign, finding F-07).
+YEAR_ENTRIES = ['year:2026', 'year:2024']
+
+
 def test_the_date_dropdown_lists_eleven_entries(clean_view):
-    """3.3: the entries the sidebar has always had, in the same order, then
-    one entry per calendar year the repository holds."""
-    presets = date_presets(clean_view)
-    assert presets[:len(DATE_ENTRIES)] == DATE_ENTRIES
-    years = presets[len(DATE_ENTRIES):]
-    assert years and all(token.startswith('year:') for token in years), years
-    assert years == sorted(years, reverse=True), 'newest year first'
+    """3.3: the entries the sidebar has always had, in the same order, with
+    the years in use before All documents."""
+    assert date_presets(clean_view) == DATE_ENTRIES[:-1] + YEAR_ENTRIES + DATE_ENTRIES[-1:]
 
 
 def test_a_field_filter_narrows_the_view(clean_view):

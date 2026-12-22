@@ -26,11 +26,14 @@ every one.
 
 The date filter shows recent periods first: **This month**, **Since past
 month**, **Since last 3 months** and so on up to **Since ten years ago**, then
-**Future** and **All documents**. Pick **All documents** to see everything.
+**Future**. Each calendar year your documents use comes next, newest first
+(for example **2026**, **2025**), and **All documents** is last. Pick a year to
+see that year from January to December; pick **All documents** to see
+everything.
 
-After them comes one entry per calendar year your documents cover, newest
-first, such as **2025**: every document dated from 1 January to 31 December of
-that year. Documents with the unknown date `99991231` are in no year.
+MiAZ opens showing **All documents**.
+
+Documents with the unknown date `99991231` are in no year.
 
 ## Filter by field {#fields}
 
@@ -58,7 +61,9 @@ Repository health, has no sidebar control. Its tag, **Showing: …**, sits in
 the **Show** bar next to the views; click it to see every document again.
 
 To remove every filter, press **Clear all filters** in the header bar, or
-<kbd>F8</kbd>.
+<kbd>F8</kbd>. Clearing puts every filter back to its start, the date
+included, so all documents show again. When nothing matches, the empty page
+has a **Clear filters** button too.
 
 The bottom of the sidebar says how many documents are shown out of the
 repository total, such as **1,291 of 1,322 documents**, and how many are

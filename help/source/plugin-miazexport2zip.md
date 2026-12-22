@@ -11,7 +11,7 @@ Summary: Put copies of the selected documents into one ZIP file.
 # Create a ZIP file
 
 1. Select the documents.
-2. Right-click and open **Documents > Export > Create a ZIP file**.
+2. Right-click and open **Export > Create a ZIP file**.
 3. Choose the folder for the ZIP file.
 
 The file chooser opens in the folder you chose last in any MiAZ file chooser; the first time, in your Downloads folder.

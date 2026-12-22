@@ -11,7 +11,7 @@ Summary: Open the selected documents as a table in your spreadsheet application.
 # Export to CSV
 
 1. Select the documents.
-2. Right-click and open **Documents > Export > Export to CSV**.
+2. Right-click and open **Export > Export to CSV**.
 
 3. Choose where to save the file. MiAZ suggests `miaz-<today>.csv`.
 

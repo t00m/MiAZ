@@ -209,8 +209,8 @@ class MiAZFactory:
         Create a new FileDialog for selecting multiple files
         """
         # Set default values
-        if len(initial_folder) == 0:
-            dirpath = GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DOWNLOAD)
+        if not initial_folder:
+            dirpath = default_directory()
             initial_folder = Gio.File.new_for_path(dirpath)
         # ~ if parent is None:
             # ~ parent = self.app.get_widget('window')

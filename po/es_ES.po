@@ -8109,6 +8109,66 @@ msgstr[1] "También se eliminan sus {count} personas."
 msgid "{person}, {organisation}"
 msgstr "{person}, {organisation}"
 
+msgid "Fill from document"
+msgstr "Rellenar desde el documento"
+
+msgid "Read the date, country, sender and recipient from the document"
+msgstr "Leer la fecha, el país, el remitente y el destinatario del documento"
+
+msgid "The rename could not be undone"
+msgstr "No se pudo deshacer el cambio de nombre"
+
+msgid "Document renamed"
+msgstr "Documento renombrado"
+
+#, python-brace-format
+msgid "{count} document added"
+msgid_plural "{count} documents added"
+msgstr[0] "{count} documento añadido"
+msgstr[1] "{count} documentos añadidos"
+
+#, python-brace-format
+msgid "Date read from {read} of {total} files. {kept} keep their date, {unknown} set to unknown ({date})"
+msgstr "Fecha leída de {read} de {total} ficheros. {kept} conservan su fecha, {unknown} quedan como desconocida ({date})"
+
+msgid "Enable at least one country first"
+msgstr "Habilita antes al menos un país"
+
+msgid "Switch repository"
+msgstr "Cambiar de repositorio"
+
+#, python-brace-format
+msgid "Repository: {name}. Switch repository"
+msgstr "Repositorio: {name}. Cambiar de repositorio"
+
+msgid "Repository settings…"
+msgstr "Ajustes del repositorio…"
+
+msgid "Manage repositories…"
+msgstr "Gestionar repositorios…"
+
+msgid "More ways to add documents"
+msgstr "Más formas de añadir documentos"
+
+msgid "Try a different search, clear the filters or add new documents"
+msgstr "Prueba otra búsqueda, quita los filtros o añade nuevos documentos"
+
+msgid "Clear filters"
+msgstr "Quitar filtros"
+
+msgid "Reuse a concept for this document"
+msgstr "Reutilizar un concepto para este documento"
+
+msgid "Just added"
+msgstr "Recién añadidos"
+
+msgid "Pick the date in a calendar"
+msgstr "Elegir la fecha en un calendario"
+
+#, python-brace-format
+msgid "{concept}\nNeeds review: a field holds a value this repository does not know. Rename the document to pick another value, or add the value in Repository settings."
+msgstr "{concept}\nPendiente de revisión: un campo tiene un valor que este repositorio no conoce. Renombra el documento para elegir otro valor, o añade el valor en los ajustes del repositorio."
+
 #~ msgid ""
 #~ "Show or hide the sidebar.\n"
 #~ "Press F9 to toggle it.\n"

@@ -16,7 +16,7 @@ send it there. MiAZ stores no password and talks to no mail server.
 
 1. Select the documents.
 2. Press **Send by email** in the Actions bar, or right-click and open
-   **Documents > Export > Send by email…**.
+   **Export > Send by email…**.
 3. If MiAZ knows an email address for the sender or the recipient of the
    documents, tick everyone the message goes to, one or several, and press
    **Open**. Leave them all unticked to choose in the mail client.

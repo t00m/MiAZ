@@ -6,7 +6,7 @@
 import dataclasses
 import os
 from collections import namedtuple
-from datetime import datetime
+from datetime import datetime, timedelta
 from gettext import gettext as _
 from gettext import ngettext
 
@@ -185,7 +185,7 @@ class MiAZWorkspace(Gtk.Box):
         # rebuild them on rollover) and _sid_date_selected lets the rebuild block
         # re-entry via the selection signal.
         self._date_presets_day = None
-        # The calendar years listed after "All documents", newest first.
+        # The calendar years listed before "All documents", newest first.
         self._date_years = []
         self._sid_date_selected = None
         # Armed at load / repo switch / rollover so _apply_parse_results picks the
@@ -272,8 +272,10 @@ class MiAZWorkspace(Gtk.Box):
         ## Date dropdown
         i_type = Date.__gtype_name__
         dd_date = dropdowns[i_type]
+        # _update_dropdown_date selects All documents on the first build.
+        # This used to force the first entry ("This month") straight after,
+        # which is what opened MiAZ on one document of 62 (F-02).
         self._update_dropdown_date()
-        dd_date.set_selected(0)
         self._sid_date_selected = dd_date.connect("notify::selected-item", self.update)
 
         ## Rest of dropdowns
@@ -645,10 +647,6 @@ class MiAZWorkspace(Gtk.Box):
             model.append(Date(id=f"{dt2str(ll)}-{dt2str(ul)}", title=title,
                               preset=token))
 
-        ## All documents
-        model.append(Date(id="All-All", title=_('All documents'),
-                          preset=DATE_PRESET_ALL))
-
         # One entry per calendar year the repository holds: "everything from
         # 2025" for the tax advisor, which the relative presets cannot say.
         for year in self._date_years:
@@ -657,11 +655,19 @@ class MiAZWorkspace(Gtk.Box):
             model.append(Date(id=f"{dt2str(ll)}-{dt2str(ul)}", title=str(year),
                               preset=token))
 
+        ## All documents
+        model.append(Date(id="All-All", title=_('All documents'),
+                          preset=DATE_PRESET_ALL))
+
         self._date_presets_day = now
 
-        # Reselect the same preset by title (default to the first one), then
-        # unblock update().
-        target = 0
+        # Reselect the same preset by title, then unblock update(). With
+        # nothing selected yet (the first load) the default is every document:
+        # opening on "this month" showed one document of 62 in the UX baseline
+        # (design/ui-redesign/baseline.md, F-02), with the reason hidden in a
+        # closed sidebar. The list is sorted newest first, so the recent ones
+        # are still at the top.
+        target = self._date_all_position(dd_date)
         if selected_title is not None:
             for i in range(model.get_n_items()):
                 if model.get_item(i).title == selected_title:
@@ -675,6 +681,17 @@ class MiAZWorkspace(Gtk.Box):
         # the next parse pick the nearest non-empty preset if the default is now
         # empty.
         self._auto_date_pending = True
+
+    @staticmethod
+    def _date_all_position(dropdown):
+        """Where "All documents" is in the Date dropdown (0 if it is not)."""
+        model = dropdown.get_model() if dropdown is not None else None
+        if model is None:
+            return 0
+        for pos in range(model.get_n_items()):
+            if getattr(model.get_item(pos), 'preset', None) == DATE_PRESET_ALL:
+                return pos
+        return 0
 
     def _setup_columnview(self):
         frame = Gtk.Frame()
@@ -1499,7 +1516,7 @@ class MiAZWorkspace(Gtk.Box):
     def _create_filter_tag(self, dropdown_key, field_title, value_title):
         field = GLib.markup_escape_text(field_title)
         value = GLib.markup_escape_text(value_title)
-        chip = MiAZChip(markup=f"<span alpha='65%'>{field}:</span> {value}",
+        chip = MiAZChip(markup=f"<span alpha='80%'>{field}:</span> {value}",
                         style=dropdown_key)
         chip.set_tooltip_text(_('Remove filter: {field}').format(field=field_title))
         chip.connect('closed', self._on_filter_tag_clicked, dropdown_key)
@@ -1511,7 +1528,10 @@ class MiAZWorkspace(Gtk.Box):
         dropdowns = self.app.get_widget('ws-dropdowns') or {}
         dropdown = dropdowns.get(dropdown_key)
         if dropdown is not None:
-            dropdown.set_selected(0)
+            if dropdown_key == Date.__gtype_name__:
+                dropdown.set_selected(self._date_all_position(dropdown))
+            else:
+                dropdown.set_selected(0)
 
     def _update_filter_tags(self, *args):
         """Ask for one rebuild of the filter tags banner, on idle.
@@ -1598,7 +1618,7 @@ class MiAZWorkspace(Gtk.Box):
             label = self._only_label or _('{count} documents').format(
                 count=len(self._only_ids))
             chip = MiAZChip(
-                markup=f"<span alpha='65%'>{GLib.markup_escape_text(_('Showing'))}:</span> "
+                markup=f"<span alpha='80%'>{GLib.markup_escape_text(_('Showing'))}:</span> "
                        f"{GLib.markup_escape_text(label)}",
                 style='Concept')
             chip.set_tooltip_text(_('Show every document again'))
@@ -1615,6 +1635,10 @@ class MiAZWorkspace(Gtk.Box):
             if dropdown is None:
                 continue
             if item_type is not Date and dropdown.get_selected() == 0:
+                continue
+            # "All documents" restricts nothing, so it is not an active filter
+            # and gets no chip, the same as "Any country".
+            if item_type is Date and dropdown.get_selected() == self._date_all_position(dropdown):
                 continue
             item = dropdown.get_selected_item()
             if item is None:
@@ -1650,6 +1674,12 @@ class MiAZWorkspace(Gtk.Box):
             chip.connect('closed', lambda *_a, d=dropdown: d.set_selected(0))
             flowbox.append(chip)
             count += 1
+        # Each Gtk.FlowBoxChild is a focus stop of its own, so every chip cost
+        # two Tab presses. Tab goes to the chip itself.
+        row = flowbox.get_first_child()
+        while row is not None:
+            row.set_focusable(False)
+            row = row.get_next_sibling()
         self._highlight_sidebar_filters()
         # The sidebar says the same thing when it is on screen, with each
         # active control in its field colour, so the banner only takes room
@@ -1883,7 +1913,11 @@ class MiAZWorkspace(Gtk.Box):
             if concept_entry is not None:
                 concept_entry.set_text('')
             for name, dd in dropdowns.items():
-                if name == Date.__gtype_name__ and not date:
+                if name == Date.__gtype_name__:
+                    if date:
+                        # "Everything" for a date is every date, not the first
+                        # preset, which is the narrowest one.
+                        dd.set_selected(self._date_all_position(dd))
                     continue
                 dd.set_selected(0)
             for dd in plugin_dropdowns:
@@ -1903,9 +1937,10 @@ class MiAZWorkspace(Gtk.Box):
         self._only_ids = None
         self._only_label = ''
 
-        # The first date preset is usually empty (the last two days), the same
-        # as on load: move to the nearest preset that has documents.
-        self._auto_select_date_preset(list(self.view.store))
+        # Clearing used to move the date on to the narrowest preset holding a
+        # document, so "clear all filters" showed 1 document of 62 (F-01 in
+        # design/ui-redesign/baseline.md). It now means what it says: the reset
+        # above selected "All documents".
 
         self._refresh_filter_cache()
         self.view.refilter()
@@ -2166,6 +2201,7 @@ class MiAZWorkspace(Gtk.Box):
         self._num_selected_items = len(self.selected_items)
         self._num_displayed_items = len(model)
         self._update_duplicate_column()
+        self._apply_pending_select()
         dt = datetime.now() - ds
         self.log.debug(f"Workspace updated in {dt}s ({self._num_displayed_items} documents displayed)")
         self.emit('workspace-view-updated')
@@ -2421,7 +2457,7 @@ class MiAZWorkspace(Gtk.Box):
                 return True
         return False
 
-    def show_documents(self, ids, label=''):
+    def show_documents(self, ids, label='', select=False):
         """Show these documents and nothing else, whatever the filters say.
 
         The date range and the pending check are lifted: a list worth putting
@@ -2440,8 +2476,29 @@ class MiAZWorkspace(Gtk.Box):
         self._reset_filter_controls(date=False, review=True)
         self._only_ids = frozenset(ids)
         self._only_label = label
+        # With select, the rows are selected once a refresh has put them in
+        # the view: they are not in the model yet. The watcher usually sends
+        # a second refresh a moment later, which rebuilds the rows and drops
+        # the selection, so the request stands for a few seconds.
+        self._pending_select = frozenset(ids) if select else None
+        self._pending_select_until = datetime.now() + timedelta(seconds=5)
         self.show_view('details')
         self.update()
+
+    def _apply_pending_select(self):
+        """Select the rows show_documents(select=True) asked for."""
+        ids = getattr(self, '_pending_select', None)
+        if not ids:
+            return
+        if datetime.now() > self._pending_select_until:
+            self._pending_select = None
+            return
+        model = self.view.get_model_filter()
+        selection = self.view.get_selection()
+        selection.unselect_all()
+        for position in range(len(model)):
+            if model.get_item(position).id in ids:
+                selection.select_item(position, False)
 
     def clear_documents(self):
         """Drop the explicit list and go back to what the filters say."""
@@ -2449,6 +2506,7 @@ class MiAZWorkspace(Gtk.Box):
             return
         self._only_ids = None
         self._only_label = ''
+        self._pending_select = None
         self.update()
 
     def get_shown_documents(self):

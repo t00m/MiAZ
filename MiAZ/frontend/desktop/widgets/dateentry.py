@@ -54,6 +54,12 @@ class MiAZDateEntry(Gtk.Box):
         popover.set_child(popover_box)
         self.popover = popover
         self.button.set_popover(popover)
+        # Names for a screen reader: the placeholder is not one, and the
+        # button holds only an icon (redesign baseline, accessibility).
+        self.entry.update_property([Gtk.AccessibleProperty.LABEL], [_('Date')])
+        self.button.set_tooltip_text(_('Pick the date in a calendar'))
+        self.button.update_property([Gtk.AccessibleProperty.LABEL],
+                                    [_('Pick the date in a calendar')])
         self.append(self.label)
         self.append(self.entry)
         self.append(self.button)

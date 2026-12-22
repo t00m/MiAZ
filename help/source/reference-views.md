@@ -25,6 +25,13 @@ same filtered documents and share one selection.
 Plugins can add more views, for example **Income and expenses** and
 **Contacts**.
 
+## Pages {#pages}
+
+The switcher in the middle of the header bar moves between the pages of the
+workspace: **Documents**, **Browser**, **Notes** and any page a plugin adds.
+In a narrow window the header bar has no room for it, so the same switcher
+appears along the bottom of the window instead.
+
 ## Details {#details}
 
 - Click a column header to sort by it.

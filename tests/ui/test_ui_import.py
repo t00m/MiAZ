@@ -25,6 +25,8 @@ def _cleanup(driver, marker):
     docs = driver.service('repo').docs
     for name in _imported(driver, marker):
         os.unlink(os.path.join(docs, name))
+    # An import leaves the view on what it added ("Just added").
+    driver.workspace.clear_documents()
     driver.pump(0.4)
 
 

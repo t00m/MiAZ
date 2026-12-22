@@ -38,8 +38,9 @@ MenuEntry-hello=Say hello
 ```
 
 `Category` and `Subcategory` must be a pair defined in `plugin_categories`
-(`MiAZ/backend/plugins.py`); they become the menu path, here
-**Documents > Annotation > Say hello**. A bundled plugin has no `Version=`: it
+(`MiAZ/backend/plugins.py`). The subcategory becomes the submenu of the
+right-click menu, here **Annotation > Say hello**; the category groups the
+plugin in Repository settings. A bundled plugin has no `Version=`: it
 takes the application's.
 
 ## The module {#module}

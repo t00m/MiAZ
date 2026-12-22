@@ -85,3 +85,14 @@ def test_the_batch_import_asks_for_the_lane_and_names_itself():
     source = inspect.getsource(m.MiAZImportDoc._import_batch)
     assert 'queued=True' in source, 'the batch import does not ask for the lane'
     assert 'label=' in source, 'the batch import has no label for the indicator'
+
+
+def test_has_subfolders(tmp_path):
+    from MiAZ.frontend.desktop.services.importdoc import has_subfolders
+    flat = tmp_path / 'flat'
+    flat.mkdir()
+    (flat / 'a.pdf').write_text('x')
+    assert has_subfolders(str(flat)) is False
+    (flat / 'sub').mkdir()
+    assert has_subfolders(str(flat)) is True
+    assert has_subfolders(str(tmp_path / 'missing')) is False

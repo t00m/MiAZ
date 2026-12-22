@@ -200,7 +200,7 @@ class MiAZSidebar(Adw.Bin):
         factory = self.app.get_service('factory')
         button = factory.create_button(
             icon_name='io.github.t00m.MiAZ-emblem-system-symbolic',
-            tooltip=_('Repository management'),
+            tooltip=_('Repository settings'),
             css_classes=['flat'],
             callback=actions.show_repository_settings)
         self.app.add_widget('headerbar-button-repo-settings', button)

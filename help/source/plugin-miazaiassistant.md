@@ -34,11 +34,11 @@ answer to suggest filename fields, or to chat about the document.
 - In the rename dialog (<kbd>F2</kbd>), open **Suggest** and choose **Ask the
   model**. The suggestion fills the fields; nothing is renamed until you press
   **Rename**.
-- Or right-click and open **Documents > Assistants > Suggest filename…**.
+- Or right-click and open **Assistants > Suggest filename…**.
 
 A model can be wrong. Check each field before pressing **Rename**.
 
 ## Chat about a document {#chat}
 
-Right-click and open **Documents > Assistants > Chat with document…**, then ask
+Right-click and open **Assistants > Chat with document…**, then ask
 your questions. An answer can be saved as a note on the document.

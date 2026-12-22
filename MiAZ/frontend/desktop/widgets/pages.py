@@ -63,7 +63,7 @@ class MiAZPageNotFound(Gtk.Box):
 
         self.status_page = Adw.StatusPage(
             title=_("No documents found"),
-            description=_("Try a different search, reset filters or add new documents"),
+            description=_("Try a different search, clear the filters or add new documents"),
             icon_name="io.github.t00m.MiAZ-edit-find-symbolic",
             vexpand=True,
         )
@@ -71,16 +71,17 @@ class MiAZPageNotFound(Gtk.Box):
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
         box.set_halign(Gtk.Align.CENTER)
 
-        # The same menu as the toolbar Add button, so every enabled Import
-        # plugin (scanner, ZIP file) has its entry here too.
         # When filters hide everything, clearing them is the way back.
-        self.button_clear = Gtk.Button(label=_('Clear Filters'))
+        self.button_clear = Gtk.Button(label=_('Clear filters'))
         self.button_clear.add_css_class('suggested-action')
         self.button_clear.add_css_class('pill')
         self.button_clear.connect('clicked', self._on_clear_clicked)
         self.button_clear.set_visible(False)
+        self.app.add_widget('workspace-empty-button-clear', self.button_clear)
         box.append(self.button_clear)
 
+        # The same menu as the toolbar Add button, so every enabled Import
+        # plugin (scanner, ZIP file) has its entry here too.
         self.button_add = Gtk.MenuButton()
         self.button_add.set_child(Adw.ButtonContent(
             icon_name='list-add-symbolic', label=_('Add documents')))
@@ -135,7 +136,7 @@ class MiAZPageNotFound(Gtk.Box):
             self.status_page.set_description(GLib.markup_escape_text(hidden))
         self.status_page.set_icon_name('io.github.t00m.MiAZ-edit-find-symbolic')
         self.button_clear.set_visible(True)
-        # One suggested button at a time: here it is Clear Filters.
+        # One suggested button at a time: here it is Clear filters.
         self.button_add.remove_css_class('suggested-action')
 
     def _on_clear_clicked(self, *args):

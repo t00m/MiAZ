@@ -14,7 +14,7 @@ Summary: Check the whole repository for problems in one pass, and repair its voc
 ## Run the check {#run}
 
 1. Enable the plugin in **Repository settings > Turn plugins on and off**.
-2. Right-click and open **Repository > Health > Run repository health
+2. Right-click and open **Health > Run repository health
    check**.
 
 To run it every time the repository opens, turn on **Check the repository

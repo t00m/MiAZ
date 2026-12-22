@@ -21,8 +21,9 @@ start MiAZ, an assistant helps you create one.
 1. On **Welcome**, read how documents are named and press **Next**.
 2. On **Create a repository**, type a **Repository name** and choose a
    **Location**. MiAZ derives a short key from the name.
-3. On **Countries**, enable the countries you exchange documents with. You can
-   change this list later.
+3. On **Countries**, enable the countries you exchange documents with. At
+   least one is needed: **Next** stays off until there is one. You can change
+   this list later.
 4. On **Summary**, check what was set up and press **Finish**.
 
 Groups, purposes, senders and recipients already have a starting list, so you
@@ -37,11 +38,12 @@ MiAZ copies the file into the repository. Your original stays where it was.
 
 ## Give it a proper name {#rename}
 
-A new document usually needs a better name. Select it and press
-<kbd>F2</kbd> to open the rename dialog.
+A new document usually needs a better name. Right after adding it, the list
+shows it selected under a **Just added** tag: press **Rename** on the message
+at the bottom of the window, or <kbd>F2</kbd>, to open the rename dialog.
 
-Fill in the seven fields, or use **Suggest > From this document** to let MiAZ read the date, country,
-sender and recipient from the document itself. The line at the top of the
+Fill in the seven fields, or press **Fill from document** to let MiAZ read the
+date, country, sender and recipient from the document itself. The line at the top of the
 dialog shows the new name as you go. Press **Rename** when it is right.
 
 Two bars sit above the list. While the sidebar is hidden and a filter is on,

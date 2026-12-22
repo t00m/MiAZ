@@ -20,7 +20,7 @@ apt install ocrmypdf poppler-utils`).
 
 1. Select one or more PDF documents. A fresh scan still waiting in Review
    works too: OCR adds a note and leaves the name alone.
-2. Right-click and open **Documents > Annotation > Extract text (OCR)…**.
+2. Right-click and open **Annotation > Extract text (OCR)…**.
 3. Pick the **Document language**, and tick **Force OCR** to read every page
    even when the PDF already has a text layer.
 

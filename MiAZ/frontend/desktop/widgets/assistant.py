@@ -207,7 +207,8 @@ class MiAZRepoAssistant(Adw.Window):
             'choose the countries you exchange documents with. Groups, '
             'purposes, senders and recipients start enabled, and everything '
             'can be changed later in Settings.'))
-        steps.add_css_class('dim-label')
+        # Not dim-label: dimmed, this paragraph measured 3.2:1 against the
+        # window, under the 4.5:1 WCAG asks for body text.
         body.append(steps)
 
         row.append(body)
@@ -225,7 +226,6 @@ class MiAZRepoAssistant(Adw.Window):
         subtitle = Gtk.Label()
         subtitle.set_xalign(0.0)
         subtitle.set_wrap(True)
-        subtitle.add_css_class('dim-label')
         subtitle.set_markup(_(
             'A repository is the folder where your documents live. Give it a '
             'name and choose the folder that will hold the files. The name can '
@@ -344,7 +344,11 @@ class MiAZRepoAssistant(Adw.Window):
 
     def _update_nav(self):
         i = self._index
-        total = len(self._order)
+        # The pages after Create are built only once the repository exists,
+        # so counting the stack said "Step 1 of 2" and then "Step 3 of 4"
+        # (finding F-09). The plan is known from the start: welcome, create,
+        # one page per property, summary.
+        total = max(len(self._order), 3 + len(PROPERTY_PAGES))
         name = self._order[i]
         last = (i == total - 1)
 
@@ -354,8 +358,18 @@ class MiAZRepoAssistant(Adw.Window):
         if name == 'create' and not self._repo_created:
             valid = len(self._clean_name()) >= 2
             self.btn_next.set_sensitive(valid)
+        elif name == 'Country':
+            # A repository with no country cannot file a document, and
+            # accepting none used to open Repository settings at the end to
+            # ask again (finding F-10).
+            config = self.app.get_config('Country')
+            has_country = config is not None and len(config.load_used()) > 0
+            self.btn_next.set_sensitive(has_country)
+            self.btn_next.set_tooltip_text(
+                None if has_country else _('Enable at least one country first'))
         else:
             self.btn_next.set_sensitive(True)
+            self.btn_next.set_tooltip_text(None)
 
         self.title.set_title(self._titles[name])
         self.title.set_subtitle(_('Step {x} of {y}').format(x=i + 1, y=total))
@@ -460,6 +474,9 @@ class MiAZRepoAssistant(Adw.Window):
         """Build the property selectors and the summary once the repository (and
         therefore its per-property config objects) exists."""
         for name, viewcls, model in PROPERTY_PAGES:
+            config = self.app.get_config(name)
+            if config is not None:
+                config.connect('used-updated', lambda *_a: self._update_nav())
             view = viewcls(self.app)
             page = self._make_property_page(name, model, view)
             self._add_page(name, page, _(model.__title_plural__))

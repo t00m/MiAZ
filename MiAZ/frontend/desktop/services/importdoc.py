@@ -41,6 +41,16 @@ def needs_batch(count: int, total_bytes: int = 0) -> bool:
     return count > BATCH_THRESHOLD or total_bytes > BATCH_BYTES
 
 
+def has_subfolders(folder: str) -> bool:
+    """Whether a folder holds another folder, not counting symlinks, which
+    the import does not follow."""
+    try:
+        with os.scandir(folder) as entries:
+            return any(entry.is_dir(follow_symlinks=False) for entry in entries)
+    except OSError:
+        return False
+
+
 def total_size(paths) -> int:
     """Bytes an import will copy, as far as they can be counted.
 
@@ -162,9 +172,9 @@ class MiAZImportDoc(GObject.GObject):
         if needs_batch(len(paths), total_size(paths)):
             self._import_batch(paths)
             return None
-        imported, failed = self._copy_all(paths)
-        self._report(imported, failed)
-        return imported, failed
+        names, failed = self._copy_all(paths)
+        self._report(names, failed)
+        return len(names), failed
 
     def _copy_all(self, paths, report=None):
         """Copy every path, counting what worked and naming what did not.
@@ -175,14 +185,32 @@ class MiAZImportDoc(GObject.GObject):
         """
         imported, failed = importer.import_paths(
             self.util, self.repository.docs, paths, report=report)
-        return len(imported), failed
+        return [os.path.basename(name) for name in imported], failed
 
-    def _report(self, imported, failed):
-        if imported > 0:
-            self.srvdlg.show_toast(
-                ngettext('{count} document imported successfully',
-                         '{count} documents imported successfully',
-                         imported).format(count=imported))
+    def _report(self, names, failed):
+        """Say what arrived and keep it in front of the user.
+
+        A new document usually still needs naming, so it is pending, and the
+        ordinary view hides pending documents. Without this it seemed to
+        vanish the moment it was added (finding F-03 of the redesign
+        baseline). The workspace shows the documents just added, selected,
+        behind a removable "Just added" tag; a single document gets a Rename
+        button on the toast, since naming it is nearly always the next step.
+        """
+        count = len(names)
+        if count > 0:
+            message = ngettext('{count} document added',
+                               '{count} documents added', count).format(count=count)
+            workspace = self.app.get_widget('workspace')
+            if workspace is not None:
+                workspace.show_documents(names, label=_('Just added'), select=True)
+            if count == 1:
+                actions = self.app.get_service('actions')
+                self.srvdlg.show_toast(
+                    message, timeout=6, button_label=_('Rename'),
+                    on_button=lambda: actions.document_rename_name(names[0]))
+            else:
+                self.srvdlg.show_toast(message)
         if failed:
             self.srvdlg.show_error(
                 title=_('Some documents could not be imported'),
@@ -213,8 +241,8 @@ class MiAZImportDoc(GObject.GObject):
 
     def _copy_batch(self, paths, suspend, watcher, report=None):
         try:
-            imported, failed = self._copy_all(paths, report=report)
-            GLib.idle_add(self._report, imported, failed)
+            names, failed = self._copy_all(paths, report=report)
+            GLib.idle_add(self._report, names, failed)
         finally:
             workspace = self.app.get_widget('workspace')
             if watcher is not None:
@@ -252,6 +280,11 @@ class MiAZImportDoc(GObject.GObject):
         folders = [path for path in paths if os.path.isdir(path)]
         if not folders:
             self.import_paths(paths)
+            return None
+        if not any(has_subfolders(folder) for folder in folders):
+            # Both answers would import the same files, so there is nothing
+            # to ask (task 3 of the 2026 UI redesign).
+            self.import_paths(importer.expand_paths(paths, recursive=False))
             return None
         return self._ask_recursive(paths, folders)
 

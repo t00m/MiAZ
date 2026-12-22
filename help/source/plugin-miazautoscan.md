@@ -25,7 +25,7 @@ tools (`sane-backends`); without it the plugin says so and how to install it.
 
 ## Scan {#scan}
 
-1. Press **Add** in the **Actions** bar above the document list, or right-click, and choose **Scan and
+1. Press the arrow next to **Add** in the **Actions** bar, or right-click, and choose **Scan and
    import (auto)**.
 2. Pick the source when the scanner offers more than one. A feeder scans every
    page in it.

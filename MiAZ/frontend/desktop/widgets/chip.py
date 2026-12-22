@@ -52,7 +52,7 @@ class MiAZChip(Gtk.Button):
         palette.install_css(display)
         css = (
             ".miaz-chip {"
-            " min-height: 0;"
+            " min-height: 24px;"  # WCAG 2.5.8: a 24 px target, not 20
             " padding: 2px 4px 2px 12px;"
             " border-radius: 999px; }"
             ".miaz-chip:hover {"
