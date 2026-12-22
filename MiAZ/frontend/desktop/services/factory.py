@@ -31,6 +31,16 @@ def get_children(obj: Gtk.Widget) -> list[Gtk.Widget]:
 from typing import Callable
 
 
+
+def default_folder(kind=GLib.UserDirectory.DIRECTORY_DOCUMENTS) -> str:
+    """The XDG folder of that kind, or the home folder when there is none.
+
+    GLib answers None for a folder xdg-user-dirs never set up: a minimal
+    install, or a fresh HOME. Gio.File.new_for_path(None) raises, which is
+    what made Add crash before the file chooser opened.
+    """
+    return GLib.get_user_special_dir(kind) or GLib.get_home_dir()
+
 class MiAZBox(Gtk.Box):
     def __init__(self, children: list[Gtk.Widget], **kwargs) -> None:
         super().__init__(**kwargs)
@@ -93,8 +103,8 @@ class MiAZFactory:
         """
         # FIXME: Integrate this widget in service dialogs
         # Set default values
-        if len(dirpath) == 0:
-            dirpath = GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DOCUMENTS)
+        if not dirpath:
+            dirpath = default_folder()
         initial_folder = Gio.File.new_for_path(dirpath)
         if parent is None:
             parent = self.app.get_widget('window')
@@ -119,8 +129,8 @@ class MiAZFactory:
         """
         # FIXME: Integrate this widget in service dialogs
         # Set default values
-        if len(dirpath) == 0:
-            dirpath = GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DOCUMENTS)
+        if not dirpath:
+            dirpath = default_folder()
         initial_folder = Gio.File.new_for_path(dirpath)
         if parent is None:
             parent = self.app.get_widget('window')
@@ -143,8 +153,8 @@ class MiAZFactory:
         Create a new FileDialog for selecting multiple files
         """
         # Set default values
-        if len(initial_folder) == 0:
-            dirpath = GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DOWNLOAD)
+        if not initial_folder:
+            dirpath = default_folder(GLib.UserDirectory.DIRECTORY_DOWNLOAD)
             initial_folder = Gio.File.new_for_path(dirpath)
         # ~ if parent is None:
             # ~ parent = self.app.get_widget('window')

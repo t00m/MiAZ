@@ -64,7 +64,8 @@ class MiAZImportFromZipPlugin(MiAZExtension):
 
     def select_zip_file(self, *args):
         parent = self.app.get_widget('window')
-        dirpath = GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DOCUMENTS)
+        dirpath = (GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DOCUMENTS)
+                   or GLib.get_home_dir())
         initial_folder = Gio.File.new_for_path(dirpath)
         dialog = Gtk.FileDialog.new()
         dialog.set_title(_('Select a ZIP file'))
