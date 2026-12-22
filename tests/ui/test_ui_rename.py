@@ -329,7 +329,10 @@ def test_a_sender_enabled_as_recipient_reaches_the_list(rename_dialog):
     driver, _dialog, widget = rename_dialog
     sentto = driver.app.get_config('SentTo')
     assert not sentto.exists_used('BANKX')
-    ids = lambda: [item.id for item in widget.dpdSentTo.get_model()]
+
+    def ids():
+        return [item.id for item in widget.dpdSentTo.get_model()]
+
     assert 'BANKX' not in ids()
     try:
         sentto.add_used('BANKX', 'Bank X')
