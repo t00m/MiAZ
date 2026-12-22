@@ -41,6 +41,16 @@ def needs_batch(count: int, total_bytes: int = 0) -> bool:
     return count > BATCH_THRESHOLD or total_bytes > BATCH_BYTES
 
 
+def has_subfolders(folder: str) -> bool:
+    """Whether a folder holds another folder, not counting symlinks, which
+    the import does not follow."""
+    try:
+        with os.scandir(folder) as entries:
+            return any(entry.is_dir(follow_symlinks=False) for entry in entries)
+    except OSError:
+        return False
+
+
 def total_size(paths) -> int:
     """Bytes an import will copy, as far as they can be counted.
 
@@ -267,6 +277,11 @@ class MiAZImportDoc(GObject.GObject):
         folders = [path for path in paths if os.path.isdir(path)]
         if not folders:
             self.import_paths(paths)
+            return None
+        if not any(has_subfolders(folder) for folder in folders):
+            # Both answers would import the same files, so there is nothing
+            # to ask (task 3 of the 2026 UI redesign).
+            self.import_paths(importer.expand_paths(paths, recursive=False))
             return None
         return self._ask_recursive(paths, folders)
 

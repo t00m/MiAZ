@@ -235,8 +235,10 @@ class MiAZWorkspace(Gtk.Box):
         ## Date dropdown
         i_type = Date.__gtype_name__
         dd_date = dropdowns[i_type]
+        # _update_dropdown_date selects All documents on the first build.
+        # This used to force the first entry ("This month") straight after,
+        # which is what opened MiAZ on one document of 62 (F-02).
         self._update_dropdown_date()
-        dd_date.set_selected(0)
         self._sid_date_selected = dd_date.connect("notify::selected-item", self.update)
 
         ## Rest of dropdowns

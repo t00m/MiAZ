@@ -110,7 +110,7 @@ def test_dropping_a_folder_asks_first(miaz, tmp_path):
 def test_answering_no_imports_nothing(miaz, tmp_path):
     """Cancelling the question cancels the whole drop."""
     root = str(tmp_path)
-    os.makedirs(os.path.join(root, 'folder'))
+    os.makedirs(os.path.join(root, 'folder', 'sub'))
     _write(os.path.join(root, 'folder', 'droppedsix.pdf'))
 
     importdoc = miaz.service('importdoc')
@@ -119,6 +119,20 @@ def test_answering_no_imports_nothing(miaz, tmp_path):
     dialog.close()
     miaz.pump(0.4)
     assert _imported(miaz, 'droppedsix') == []
+
+
+def test_a_folder_without_subfolders_asks_nothing(miaz, tmp_path):
+    """Both answers would import the same files, so there is no question."""
+    root = str(tmp_path)
+    os.makedirs(os.path.join(root, 'flat'))
+    _write(os.path.join(root, 'flat', 'droppedflat.pdf'))
+    try:
+        assert miaz.service('importdoc').import_dropped(
+            [os.path.join(root, 'flat')]) is None
+        miaz.pump(0.5)
+        assert len(_imported(miaz, 'droppedflat')) == 1
+    finally:
+        _cleanup(miaz, 'droppedflat')
 
 
 def test_the_answer_decides_how_deep_the_import_goes(miaz, tmp_path):

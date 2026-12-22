@@ -24,13 +24,14 @@ moved or changed.
    directory**, or press
    <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>I</kbd>.
 2. Pick the folder.
-3. MiAZ asks whether to **Include subfolders** and shows how many files each
-   choice would add. Choose and confirm.
+3. If the folder holds other folders, MiAZ asks whether to
+   **Include subfolders** and shows how many files each choice would add.
+   Choose and confirm. A folder with no subfolders is added straight away.
 
 ## Drag and drop {#drop}
 
 Drag files or folders from your file manager onto the document list. Dropping a
-folder asks the same question about subfolders.
+folder that holds other folders asks the same question about subfolders.
 
 ## After adding {#after}
 
