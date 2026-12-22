@@ -326,3 +326,20 @@ def test_the_repository_button_names_and_switches(clean_view):
                         message='the switch back to Alpha')
         miaz.wait_until(lambda: miaz.workspace.is_loaded(), message='the reload')
         miaz.pump(0.5)
+
+
+# -- Step 9: the selection verbs say what they do (F-06) -----------------------
+
+def test_the_selection_buttons_carry_words(clean_view):
+    from gi.repository import Adw
+    miaz = clean_view
+    expected = {
+        'headerbar-button-view': 'Open',
+        'headerbar-button-rename': 'Rename',
+        'headerbar-button-massrename': 'Rename…',
+        'headerbar-button-delete': 'Delete',
+    }
+    for key, label in expected.items():
+        content = miaz.widget(key).get_child()
+        assert isinstance(content, Adw.ButtonContent), key
+        assert content.get_label() == label

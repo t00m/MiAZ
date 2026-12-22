@@ -10,7 +10,8 @@ Summary: Rename a single document with the rename dialog, and let MiAZ detect fi
 
 # Rename a document
 
-1. Select the document and press <kbd>F2</kbd>.
+1. Select the document and press **Rename** above the document list, or
+   <kbd>F2</kbd>.
 2. Fill in or correct the seven fields. **Fill from document** fills in what
    MiAZ can read from the document itself (see below).
 3. Press **Preview** if you want to see the document page while you work.

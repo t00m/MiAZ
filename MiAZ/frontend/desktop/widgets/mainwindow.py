@@ -361,6 +361,10 @@ class MiAZMainWindow(Gtk.Box):
             callback=actions.document_display_selected,
             css_classes=['flat'])
         btn_view.set_visible(False)
+        # A word as well as the icon (F-06): the two rename icons were
+        # identical and the verbs had to be guessed from glyphs. Narrow
+        # windows fold these buttons into one menu anyway.
+        btn_view.set_child(Adw.ButtonContent(icon_name='io.github.t00m.MiAZ-view-document', label=_('Open')))
         self.app.add_widget('headerbar-button-view', btn_view)
         hbox.append(btn_view)
 
@@ -371,6 +375,7 @@ class MiAZMainWindow(Gtk.Box):
             callback=actions.document_rename,
             css_classes=['flat'])
         btn_rename.set_visible(False)
+        btn_rename.set_child(Adw.ButtonContent(icon_name='io.github.t00m.MiAZ-rename', label=_('Rename')))
         self.app.add_widget('headerbar-button-rename', btn_rename)
         hbox.append(btn_rename)
 
@@ -385,6 +390,7 @@ class MiAZMainWindow(Gtk.Box):
         if massrename_menu is not None:
             btn_massrename.set_menu_model(massrename_menu)
         btn_massrename.set_visible(False)
+        btn_massrename.set_child(Adw.ButtonContent(icon_name='io.github.t00m.MiAZ-rename', label=_('Rename…')))
         self.app.add_widget('headerbar-button-massrename', btn_massrename)
         hbox.append(btn_massrename)
 
@@ -396,6 +402,7 @@ class MiAZMainWindow(Gtk.Box):
         btn_delete.add_css_class('destructive-action')
         btn_delete.add_css_class('flat')
         btn_delete.set_visible(False)
+        btn_delete.set_child(Adw.ButtonContent(icon_name='io.github.t00m.MiAZ-edit-delete-symbolic', label=_('Delete')))
         self.app.add_widget('headerbar-button-delete', btn_delete)
         hbox.append(btn_delete)
 
