@@ -238,10 +238,16 @@ class MiAZMainWindow(Gtk.Box):
 
         # "Add" menu. Aggregates every Import-category plugin actions
         add_menu = self.app.add_widget('headerbar-add-menu', Gio.Menu.new())
-        btn_add = Gtk.MenuButton()
-        btn_add.set_tooltip_text(_('Add or import documents'))
+        # A split button: the main part adds files straight away, which is
+        # what Add nearly always means; the arrow keeps the menu with the
+        # folder entry and every Import plugin. It used to be a menu button,
+        # so the commonest task in MiAZ began with a menu.
+        btn_add = Adw.SplitButton()
+        btn_add.set_tooltip_text(_('Add documents'))
+        btn_add.set_dropdown_tooltip(_('More ways to add documents'))
         btn_add.set_child(Adw.ButtonContent(icon_name='list-add-symbolic', label=_('Add')))
         btn_add.set_menu_model(add_menu)
+        btn_add.connect('clicked', self._on_add_clicked)
         btn_add.set_visible(False)
         self.app.add_widget('headerbar-button-add', btn_add)
         pack(btn_add)
@@ -539,6 +545,11 @@ class MiAZMainWindow(Gtk.Box):
                 if menuitem is not None:
                     add_menu.append_item(menuitem)
         self._update_add_button_visibility()
+
+    def _on_add_clicked(self, *args):
+        importdoc = self.app.get_service('importdoc')
+        if importdoc is not None:
+            importdoc.import_files()
 
     def _update_add_button_visibility(self):
         """Show the headerbar Add button only when an Import plugin registered."""

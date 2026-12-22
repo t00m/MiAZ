@@ -260,3 +260,25 @@ def test_rename_applies_at_once_and_can_be_undone(clean_view):
         assert not any('UNDOAFTER' in n.upper() for n in present)
     finally:
         _cleanup(miaz, 'undo')
+
+
+# -- Step 7: Add is one click (task 2) ----------------------------------------
+
+def test_add_is_a_split_button_that_adds_files(clean_view):
+    from gi.repository import Adw
+    miaz = clean_view
+    button = miaz.widget('headerbar-button-add')
+    assert isinstance(button, Adw.SplitButton)
+    menu = button.get_menu_model()
+    assert menu is miaz.widget('headerbar-add-menu')
+    assert menu.get_n_items() >= 2, 'the folder entry stays in the menu'
+    importdoc = miaz.service('importdoc')
+    called = []
+    original = importdoc.import_files
+    importdoc.import_files = lambda *a: called.append(True)
+    try:
+        button.emit('clicked')
+        miaz.pump(0.2)
+    finally:
+        importdoc.import_files = original
+    assert called, 'the main part opens the file chooser'

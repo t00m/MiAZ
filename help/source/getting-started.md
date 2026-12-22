@@ -30,7 +30,7 @@ can file a document straight away.
 
 ## Add a document {#add-document}
 
-Press **Add** in the header bar, or <kbd>Ctrl</kbd>+<kbd>I</kbd>, and pick a
+Press **Add** above the document list, or <kbd>Ctrl</kbd>+<kbd>I</kbd>, and pick a
 file. You can also drag files from your file manager onto the document list.
 
 MiAZ copies the file into the repository. Your original stays where it was.

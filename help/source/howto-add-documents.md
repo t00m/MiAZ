@@ -15,13 +15,13 @@ moved or changed.
 
 ## Add one or more files {#files}
 
-1. Press **Add** in the header bar and choose **Add new document(s)**, or press
-   <kbd>Ctrl</kbd>+<kbd>I</kbd>.
+1. Press **Add** above the document list, or <kbd>Ctrl</kbd>+<kbd>I</kbd>.
 2. Select the files and confirm.
 
 ## Add a folder {#folder}
 
-1. Press **Add** and choose **Add documents from a directory**, or press
+1. Press the arrow next to **Add** and choose **Add documents from a
+   directory**, or press
    <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>I</kbd>.
 2. Pick the folder.
 3. MiAZ asks whether to **Include subfolders** and shows how many files each
