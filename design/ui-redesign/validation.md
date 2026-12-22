@@ -27,7 +27,7 @@ manager are still open; see "Not verified".
 | AT-SPI names | 0 unnamed focusable controls in the main window and the mass-rename dialog (the baseline had 2) |
 | Contrast | Every failure in the baseline now passes, in light and dark styles (table 4) |
 | Adaptive | 360, 720 and 1280 px: every page reachable, Add visible, no overflow |
-| Tests | Full suite on the final tree: see section 7 |
+| Tests | 406 UI tests pass (382 in the baseline); unit tests unchanged apart from the known OCR ones |
 
 ## 2. Task paths
 
@@ -153,7 +153,9 @@ Validation found five problems, and each was fixed before this report:
 - New UI tests for the targets live in `tests/ui/test_ui_redesign.py`,
   covering paths, names, the chip height, the narrow layout and the
   assistant gate.
-- Full UI suite on the final tree: RESULT_PLACEHOLDER
+- Full UI suite on the final tree: **406 passed, 29 skipped**, 0 failed (baseline
+  before any change: 382 passed, 29 skipped). Unit suite: 1516 passed, 5
+  failed (the OCR tests above).
 
 ## 8. Not verified
 
