@@ -28,6 +28,19 @@ check is visible rather than assumed. `tests/test_help.py` catches the
 mechanical part (page metadata, the shortcut table, plugin help ids); whether a
 page still tells the truth is the judgement this rule asks for.
 
+## Git workflow
+
+This applies to every session, local or online.
+
+- Commit when a piece of work is done, and push the current branch to `origin`.
+- Commit messages are one line, in Conventional Commits form:
+  `type(scope): description`. No body and no trailers.
+- Do not create branches on your own. An online session that is given its own
+  branch works on that one.
+- Never force push or delete remote branches without asking.
+- Tags, packages and releases wait until the user asks for them.
+- Never commit `.claude/`.
+
 ## What MiAZ does
 
 GTK4/Libadwaita desktop app that organises personal documents by enforcing a strict 7-field filename convention:
