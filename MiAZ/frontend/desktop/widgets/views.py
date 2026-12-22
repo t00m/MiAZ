@@ -18,6 +18,12 @@ from MiAZ.frontend.desktop.widgets.columnview import ColIcon, ColLabel, ColCheck
 from MiAZ.backend.models import MiAZItem, Country, Group, Person, Purpose, File, Repository, Plugin, Concept
 
 
+
+# What the warning sign on a document to review means, and what to do about it.
+REVIEW_TOOLTIP = _('{concept}\nNeeds review: a field holds a value this repository '
+                   'does not know. Rename the document to pick another value, or '
+                   'add the value in Repository settings.')
+
 class MiAZColumnViewWorkspace(MiAZColumnView):
     """ Custom ColumnView widget for MiAZ """
     __gtype_name__ = 'MiAZColumnViewWorkspace'
@@ -180,13 +186,20 @@ class MiAZColumnViewWorkspace(MiAZColumnView):
         # scrolls into the slot, so the class an inactive item adds has to come
         # off again for the next one. Without this, one inactive document makes
         # every later document in that row render destructive.
+        #
+        # A document to review used to be red text and nothing else (finding
+        # F-12): no word for a screen reader or a colour-blind user, and no
+        # hint of what to do. It now leads with a warning sign, says why in
+        # the tooltip, and takes Adwaita's 'error' colour, which keeps its
+        # contrast in the dark style too; the hard-coded red was 3.6:1.
         if item.active:
-            label.remove_css_class('destructive-action')
+            label.remove_css_class('error')
             label.set_markup(f"<b>{GLib.markup_escape_text(item.subtitle)}</b>")
         else:
             label.set_markup(
-                f"<span color='red'><b>{GLib.markup_escape_text(item.subtitle)}</b></span>")
-            label.add_css_class('destructive-action')
+                f"⚠ <b>{GLib.markup_escape_text(item.subtitle)}</b>")
+            label.add_css_class('error')
+            label.set_tooltip_text(REVIEW_TOOLTIP.format(concept=item.subtitle))
 
     def _on_factory_setup_active(self, factory, list_item):
         box = ColCheck()

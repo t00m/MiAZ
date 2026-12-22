@@ -206,7 +206,8 @@ class MiAZRepoAssistant(Adw.Window):
             'choose the countries you exchange documents with. Groups, '
             'purposes, senders and recipients start enabled, and everything '
             'can be changed later in Settings.'))
-        steps.add_css_class('dim-label')
+        # Not dim-label: dimmed, this paragraph measured 3.2:1 against the
+        # window, under the 4.5:1 WCAG asks for body text.
         body.append(steps)
 
         row.append(body)
@@ -224,7 +225,6 @@ class MiAZRepoAssistant(Adw.Window):
         subtitle = Gtk.Label()
         subtitle.set_xalign(0.0)
         subtitle.set_wrap(True)
-        subtitle.add_css_class('dim-label')
         subtitle.set_markup(_(
             'A repository is the folder where your documents live. Give it a '
             'name and choose the folder that will hold the files. The name can '

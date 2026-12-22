@@ -20,7 +20,8 @@ why.
 
 1. Press **Review** in the toolbar above the documents. It appears only when
    there is something to review.
-2. The list now holds only those documents.
+2. The list now holds only those documents. Each one starts with a warning
+   sign (⚠); point at it to read what is wrong and what to do.
 
 ## Fix a name {#rename}
 

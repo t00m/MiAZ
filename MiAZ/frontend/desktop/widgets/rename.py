@@ -649,7 +649,8 @@ class MiAZRenameDialog(Gtk.Box):
         title = _('Current filename')
         self.lblFilenameCur = Gtk.Label()
         self.lblFilenameCur.add_css_class('monospace')
-        self.lblFilenameCur.add_css_class('error')
+        # Plain, not red: the current name is not an error, and the row
+        # titles already tell the two names apart (finding F-12, SC 1.4.1).
         self.row_cur_filename = self.factory.create_actionrow(title=title, suffix=self.lblFilenameCur)
         listbox.append(self.row_cur_filename)
         self.lblFilenameCur.set_ellipsize(True)

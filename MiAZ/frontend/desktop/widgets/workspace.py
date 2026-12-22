@@ -1328,6 +1328,11 @@ class MiAZWorkspace(Gtk.Box):
         parts = []
         for key, color in self._FILTER_TAG_COLORS.items():
             parts.append(f".miaz-chip-{key} {{ background-color: {color}; }}")
+        # Column headers: Adwaita dims them to about 2.2:1 against the list,
+        # below the 4.5:1 WCAG asks for text (redesign baseline).
+        parts.append("columnview > header > button,"
+                     " columnview > header > button label"
+                     " { color: alpha(@view_fg_color, 0.85); opacity: 1; }")
         css = "".join(parts)
         provider = Gtk.CssProvider()
         provider.load_from_data(css.encode('utf-8'))
@@ -1335,10 +1340,21 @@ class MiAZWorkspace(Gtk.Box):
             display, provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
         MiAZWorkspace._filter_tag_css_installed = True
 
+    @staticmethod
+    def _unfocus_flowbox_child(widget):
+        """Let Tab reach the chip itself, not the FlowBox row around it.
+
+        Each Gtk.FlowBoxChild is a focus stop of its own, so every chip cost
+        two Tab presses and the row read as a trap (finding F-19).
+        """
+        parent = widget.get_parent()
+        if isinstance(parent, Gtk.FlowBoxChild):
+            parent.set_focusable(False)
+
     def _create_filter_tag(self, dropdown_key, field_title, value_title):
         field = GLib.markup_escape_text(field_title)
         value = GLib.markup_escape_text(value_title)
-        chip = MiAZChip(markup=f"<span alpha='65%'>{field}:</span> {value}",
+        chip = MiAZChip(markup=f"<span alpha='80%'>{field}:</span> {value}",
                         style=dropdown_key)
         chip.set_tooltip_text(_('Remove filter: {field}').format(field=field_title))
         chip.connect('closed', self._on_filter_tag_clicked, dropdown_key)
@@ -1393,12 +1409,13 @@ class MiAZWorkspace(Gtk.Box):
             label = self._only_label or _('{count} documents').format(
                 count=len(self._only_ids))
             chip = MiAZChip(
-                markup=f"<span alpha='65%'>{GLib.markup_escape_text(_('Showing'))}:</span> "
+                markup=f"<span alpha='80%'>{GLib.markup_escape_text(_('Showing'))}:</span> "
                        f"{GLib.markup_escape_text(label)}",
                 style='Concept')
             chip.set_tooltip_text(_('Show every document again'))
             chip.connect('closed', lambda *_a: self.clear_documents())
             flowbox.append(chip)
+            self._unfocus_flowbox_child(chip)
             count += 1
         for item_type in [Date, Country, Group, SentBy, Purpose, SentTo]:
             i_type = item_type.__gtype_name__
@@ -1415,7 +1432,9 @@ class MiAZWorkspace(Gtk.Box):
             if item is None:
                 continue
             field_title = _(item_type.__title__)
-            flowbox.append(self._create_filter_tag(i_type, field_title, item.title))
+            tag = self._create_filter_tag(i_type, field_title, item.title)
+            flowbox.append(tag)
+            self._unfocus_flowbox_child(tag)
             count += 1
         self._filter_tags_revealer.set_reveal_child(count > 0)
 

@@ -369,3 +369,25 @@ def test_the_assistant_counts_every_step_from_the_start(clean_view):
     finally:
         assistant.close()
         miaz.pump(0.3)
+
+
+# -- Step 12: Review says why, chips are big enough, Tab is not trapped --------
+
+def test_a_document_to_review_says_why(clean_view):
+    from MiAZ.frontend.desktop.widgets.views import REVIEW_TOOLTIP
+    assert 'Needs review' in REVIEW_TOOLTIP
+    assert '{concept}' in REVIEW_TOOLTIP
+
+
+def test_filter_chips_are_24_pixels_and_skip_the_flowbox_stop(clean_view):
+    from gi.repository import Gtk
+    miaz = clean_view
+    miaz.select_dropdown_value('Country', 'ES')
+    miaz.pump(0.5)
+    flowbox = miaz.widget('workspace-filter-tags')
+    child = flowbox.get_first_child()
+    assert child is not None, 'no filter chip shown'
+    assert isinstance(child, Gtk.FlowBoxChild)
+    assert child.get_focusable() is False
+    chip = child.get_child()
+    assert chip.measure(Gtk.Orientation.VERTICAL, -1)[0] >= 24
