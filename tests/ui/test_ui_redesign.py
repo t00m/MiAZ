@@ -8,6 +8,8 @@ design/ui-redesign/baseline.md; the steps are those of plan.md.
 
 import os
 
+from gi.repository import GLib
+
 from conftest import ALPHA_DOCS
 
 
@@ -282,3 +284,45 @@ def test_add_is_a_split_button_that_adds_files(clean_view):
     finally:
         importdoc.import_files = original
     assert called, 'the main part opens the file chooser'
+
+
+# -- Step 8: the repository button (F-11, task 9) ------------------------------
+
+def _menu_labels(menu):
+    labels = []
+    for i in range(menu.get_n_items()):
+        section = menu.get_item_link(i, 'section')
+        target = section if section is not None else None
+        if target is None:
+            labels.append(menu.get_item_attribute_value(i, 'label', None).get_string())
+            continue
+        for j in range(target.get_n_items()):
+            labels.append(target.get_item_attribute_value(j, 'label', None).get_string())
+    return labels
+
+
+def test_the_repository_button_names_and_switches(clean_view):
+    miaz = clean_view
+    button = miaz.widget('headerbar-button-repository')
+    assert button is not None and button.get_visible()
+    assert button.get_child().get_label() == 'Alpha'
+    labels = _menu_labels(button.get_menu_model())
+    assert 'Alpha' in labels and 'Beta' in labels
+    assert 'Repository settings…' in labels
+    assert 'Manage repositories…' in labels
+    current = miaz.app.get_config('App').get('current')
+    try:
+        miaz.app.activate_action('switch-repository', GLib.Variant('s', 'Beta'))
+        miaz.wait_until(lambda: miaz.service('repo').docs.endswith('Beta'),
+                        message='the switch to Beta')
+        miaz.wait_until(lambda: miaz.workspace.is_loaded(), message='the reload')
+        miaz.pump(0.5)
+        assert button.get_child().get_label() == 'Beta'
+        # Switching from the button does not change the default.
+        assert miaz.app.get_config('App').get('current') == current
+    finally:
+        miaz.app.activate_action('switch-repository', GLib.Variant('s', 'Alpha'))
+        miaz.wait_until(lambda: miaz.service('repo').docs.endswith('Alpha'),
+                        message='the switch back to Alpha')
+        miaz.wait_until(lambda: miaz.workspace.is_loaded(), message='the reload')
+        miaz.pump(0.5)

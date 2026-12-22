@@ -186,10 +186,88 @@ class MiAZMainWindow(Gtk.Box):
         self.app.add_widget('headerbar-button-sidebar-toggle', sidebar_toggle)
         headerbar.pack_start(sidebar_toggle)
 
+        # The repository on screen, and the way to another one. Switching used
+        # to live in Application settings only (finding F-11), and nothing in
+        # the window said which repository was open but a subtitle.
+        headerbar.pack_start(self._setup_repository_button())
+
         # Plugin/workspace controls box (plugins append their buttons here)
         hbox = factory.create_box_horizontal(margin=0, spacing=6)
         self.app.add_widget('headerbar-left-box', hbox)
         headerbar.pack_start(hbox)
+
+    def _setup_repository_button(self):
+        """Build the header bar button that names and switches repository."""
+        button = Gtk.MenuButton()
+        button.set_child(Adw.ButtonContent(icon_name='folder-symbolic', label=''))
+        button.set_tooltip_text(_('Switch repository'))
+        button.set_always_show_arrow(True)
+        self._repository_menu = Gio.Menu.new()
+        button.set_menu_model(self._repository_menu)
+        self.app.add_widget('headerbar-button-repository', button)
+
+        action = Gio.SimpleAction.new_stateful(
+            'switch-repository', GLib.VariantType.new('s'), GLib.Variant('s', ''))
+        action.connect('activate', self._on_switch_repository)
+        self.app.add_action(action)
+        self._repository_action = action
+
+        # Rebuilt when it is about to be shown, so a repository added in
+        # Repository management appears without any signal plumbing.
+        button.connect('notify::active', lambda b, _p: b.get_active()
+                       and self.update_repository_button())
+        workflow = self.app.get_service('workflow')
+        if workflow is not None:
+            workflow.connect('repository-switch-finished',
+                             lambda *_a: self.update_repository_button())
+        self.update_repository_button()
+        return button
+
+    def update_repository_button(self):
+        """Name the repository on screen and list the others."""
+        button = self.app.get_widget('headerbar-button-repository')
+        if button is None:
+            return
+        repo_id = self.app.get_service('repo').get_active_id() or ''
+        name = repo_id.replace('_', ' ')
+        content = button.get_child()
+        narrow = self.get_property('narrow')
+        if isinstance(content, Adw.ButtonContent):
+            content.set_label('' if narrow or not name else name)
+        button.set_tooltip_text(
+            _('Repository: {name}. Switch repository').format(name=name)
+            if name else _('Switch repository'))
+        self._repository_action.set_state(GLib.Variant('s', repo_id))
+
+        menu = self._repository_menu
+        menu.remove_all()
+        section = Gio.Menu.new()
+        config = self.app.get_config('Repository')
+        repos = config.load_used() if config is not None else {}
+        for key in sorted(repos, key=lambda k: k.casefold()):
+            item = Gio.MenuItem.new(key.replace('_', ' '), None)
+            item.set_action_and_target_value(
+                'app.switch-repository', GLib.Variant('s', key))
+            section.append_item(item)
+        if section.get_n_items() > 0:
+            menu.append_section(None, section)
+        manage = Gio.Menu.new()
+        manage.append(_('Repository settings…'), 'app.repo-settings')
+        manage.append(_('Manage repositories…'), 'app.repo-management')
+        menu.append_section(None, manage)
+
+    def _on_switch_repository(self, action, parameter):
+        repo_id = parameter.get_string()
+        if repo_id == (self.app.get_service('repo').get_active_id() or ''):
+            return
+        srvdlg = self.app.get_service('dialogs')
+        workflow = self.app.get_service('workflow')
+        name = repo_id.replace('_', ' ')
+        if workflow.switch_start(repo_id=repo_id):
+            srvdlg.show_toast(_('Switched to {repository}').format(repository=name))
+        else:
+            srvdlg.show_toast(_('{repository} could not be loaded').format(repository=name))
+        self.update_repository_button()
 
     def _setup_headerbar_center(self):
         """Build the workspace document-count menu and the pending-docs
@@ -352,6 +430,10 @@ class MiAZMainWindow(Gtk.Box):
             content = btn_add.get_child()
             if isinstance(content, Adw.ButtonContent):
                 content.set_label('' if narrow else _('Add'))
+
+        # The repository button keeps its icon.
+        if getattr(self, '_repository_action', None) is not None:
+            self.update_repository_button()
 
         # The Review toggle carries a word and a count; narrow it keeps the
         # count. The workspace owns that string, so it does the relabelling.
