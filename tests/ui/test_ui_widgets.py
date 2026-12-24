@@ -999,18 +999,18 @@ def test_the_column_chooser_agrees_with_the_table_from_the_start(clean_view):
 
 
 def test_columns_give_way_in_order_as_the_table_narrows():
-    """Amount and Notes go first, Date last; Concept never goes."""
+    """Amount, Notes and Projects go first, Date last; Concept never goes."""
     order = [keys for _width, keys in COLUMN_FIT_STEPS]
     assert order == [
-        ('extra-oikos-amount', 'extra-notes'), ('column_sentby',),
-        ('column_sentto',), ('column_icon_type',),
+        ('extra-oikos-amount', 'extra-notes', 'extra-projects'),
+        ('column_sentby',), ('column_sentto',), ('column_icon_type',),
         ('column_flag', 'column_country'), ('column_group',),
         ('column_purpose',), ('column_date',)]
     widths = [width for width, _keys in COLUMN_FIT_STEPS]
     assert widths == sorted(widths, reverse=True)
     assert columns_fitted_out(0) == set()
     assert columns_fitted_out(2) == {'extra-oikos-amount', 'extra-notes',
-                                     'column_sentby'}
+                                     'extra-projects', 'column_sentby'}
     everything = columns_fitted_out(len(COLUMN_FIT_STEPS))
     assert 'column_subtitle' not in everything
 

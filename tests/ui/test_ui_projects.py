@@ -618,3 +618,161 @@ def test_a_note_is_attached_to_a_project(projects, notes, clean_view):
     picker = clean_view.widget('notes-attach-picker')
     assert not any(row.project for row in picker.selection)
     clean_view.widget('notes-attach-dialog').force_close()
+
+
+# Dates, arrivals and the next one
+
+def day(offset):
+    from datetime import datetime, timedelta
+    return (datetime.now() + timedelta(days=offset)).strftime('%Y%m%d')
+
+
+def row_of(page, key):
+    return page._rows[key].get_subtitle()
+
+
+@pytest.fixture
+def toasts(projects, monkeypatch):
+    said = []
+    monkeypatch.setattr(
+        projects.srvdlg, 'show_toast',
+        lambda text, **more: said.append((text, more.get('on_button'))))
+    return said
+
+
+def test_an_expected_document_that_arrives_is_announced(
+        projects, clean_view, toasts):
+    from MiAZ.backend.projects import Expected
+    projects.store.create('Home & car', expected=[
+        Expected('bank', 'Bank certificate', [{'sentby': sender(FIRST)}])])
+    projects._on_filename_added(None, FIRST)
+    clean_view.wait_until(lambda: toasts, message='the document is announced')
+    clean_view.pump(0.6)
+    (text, show), = toasts
+    assert 'Bank certificate' in text and 'Home & car' in text
+    show()
+    clean_view.pump(0.3)
+    assert clean_view.workspace.get_stack().get_visible_child_name() == 'projects'
+    assert projects.page.get_key() == 'HOMECAR'
+    assert '1 to confirm' in row_of(projects.page, 'HOMECAR')
+    # A new name for a document already announced says nothing.
+    toasts.clear()
+    projects._on_filename_renamed(None, FIRST, FIRST.replace('-INV-', '-INV-new_'))
+    clean_view.pump(0.8)
+    assert toasts == []
+
+
+def test_a_toast_shows_an_ampersand(projects, clean_view):
+    toast = projects.srvdlg.show_toast('Home & car')
+    assert toast.get_title() == 'Home & car' and not toast.get_use_markup()
+    toast.dismiss()
+
+
+def test_near_and_late_dates_are_counted_on_the_button(page, projects, clean_view):
+    from MiAZ.backend.projects import Expected
+    button = projects._stack_page
+    projects.store.create('Far', deadline=day(200))
+    assert (button.get_badge_number(), button.get_needs_attention()) == (0, False)
+    projects.store.create('Soon', deadline=day(200), expected=[
+        Expected('bank', 'Bank', due=day(3))])
+    assert (button.get_badge_number(), button.get_needs_attention()) == (1, False)
+    late = projects.store.create('Late', deadline=day(-2))
+    assert (button.get_badge_number(), button.get_needs_attention()) == (2, True)
+    clean_view.pump(0.2)
+    assert titles(page.listbox) == ['Late', 'Soon', 'Far']
+    assert 'Bank: 3 days left' in row_of(page, 'SOON')
+    late.status = 'done'
+    projects.store.save(late)
+    assert (button.get_badge_number(), button.get_needs_attention()) == (1, False)
+
+
+def test_the_calendar_shows_the_dates(projects, clean_view):
+    from MiAZ.backend.projects import Expected
+    projects.store.create('Taxes', deadline='20260520', expected=[
+        Expected('bank', 'Bank', due='20260505')])
+    workspace = clean_view.workspace
+    workspace.show_stack_page('workspace-default')
+    workspace.show_view('calendar')
+    clean_view.pump(0.4)
+    view = clean_view.widget('workspace-calendar')
+    try:
+        for mode, month in (('year', None), ('month', 5)):
+            view.set_mode(mode)
+            view.set_period(2026, month)
+            clean_view.pump(0.3)
+            assert view.due_box.get_visible()
+            assert [text for _day, _key, text in view._due_shown] == [
+                'Bank, for Taxes', 'Deadline of Taxes']
+        view.set_period(2026, 6)
+        assert not view.due_box.get_visible()
+        view.set_period(2026, 5)
+        view.due_box.get_first_child().emit('clicked')
+        clean_view.pump(0.3)
+        assert workspace.get_stack().get_visible_child_name() == 'projects'
+    finally:
+        workspace.show_stack_page('workspace-default')
+        workspace.show_view('details')
+        clean_view.pump(0.2)
+
+
+def test_the_projects_column(projects, clean_view, monkeypatch):
+    workspace = clean_view.workspace
+    monkeypatch.setattr(workspace, 'get_column_fit_level', lambda: 0)
+    column = projects._column
+    assert not column.get_visible()
+    column.set_visible(True)
+    clean_view.pump(0.3)
+    try:
+        projects.store.create('House', members=[FIRST])
+        projects.store.create('Taxes', members=[FIRST])
+        clean_view.pump(0.3)
+        _factory, cells = workspace._extra_cells['projects']
+        shown = {cell.get_item().id: cell.get_child().get_text() for cell in cells}
+        assert shown[FIRST] == 'House, Taxes'
+        assert shown[SECOND] == ''
+        workspace.view.cv.sort_by_column(column, 1)
+        clean_view.pump(0.2)
+        assert clean_view.displayed()[0] == FIRST
+    finally:
+        workspace.view.cv.sort_by_column(None, 0)
+        column.set_visible(False)
+        clean_view.pump(0.2)
+
+
+def test_an_expected_document_has_a_date_of_its_own(page, projects, clean_view):
+    projects.store.create('Taxes')
+    page.select('TAXES')
+    act(page, 'add-expected')
+    clean_view.pump(0.3)
+    dialog = clean_view.widget('project-expected-dialog')
+    dialog.row.set_text('Bank certificate')
+    dialog.due.entry.set_text(day(5))
+    dialog._respond('apply')
+    clean_view.pump(0.3)
+    assert projects.get('TAXES').expected[0].due == day(5)
+    assert '5 days left' in page.view.expected_list.get_row_at_index(0).get_subtitle()
+
+
+def test_a_project_that_repeats_offers_the_next_one(page, projects, clean_view):
+    project = projects.store.create('Taxes 2025', deadline='20260630')
+    page.select('TAXES2025')
+    act(page, 'edit')
+    clean_view.pump(0.3)
+    dialog = clean_view.widget('project-details-dialog')
+    dialog.form.row_repeat.set_selected(1)
+    dialog._respond('apply')
+    clean_view.pump(0.2)
+    assert project.repeat == 12
+    assert not page.view.banner_next.get_revealed()
+    page.view.status.set_selected(2)
+    clean_view.pump(0.2)
+    assert page.view.banner_next.get_revealed()
+    page.view.banner_next.emit('button-clicked')
+    clean_view.pump(0.3)
+    answer(clean_view, 'project-copy-dialog')
+    clean_view.pump(0.3)
+    copy = projects.get('TAXES2026')
+    assert (copy.deadline, copy.repeat) == ('20270630', 12)
+    page.select('TAXES2025')
+    clean_view.pump(0.2)
+    assert not page.view.banner_next.get_revealed()

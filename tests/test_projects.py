@@ -438,3 +438,56 @@ def test_two_documents_never_share_a_name():
     twin = SimpleNamespace(**dict(vars(BANK), id='other.pdf'))
     names = [name for _item, name in projectexport.package_names([BANK, twin])]
     assert len(set(names)) == 2
+
+
+# Dates to meet, and projects that come back
+
+def test_the_dates_still_to_meet_come_nearest_first(taxes):
+    taxes.deadline = '20260630'
+    taxes.get_expected('bank').due = '20260301'
+    taxes.get_expected('car').due = '20260201'
+    taxes.get_expected('free').due = '20260231'  # no such day
+    taxes.get_expected('car').state = prj.RECEIVED
+    assert [(value, item and item.id) for value, item in taxes.due_dates()] == [
+        ('20260301', 'bank'), ('20260630', None)]
+    taxes.status = prj.DONE
+    assert taxes.due_dates() == []
+
+
+def test_a_document_says_what_it_may_be(store, taxes):
+    assert [item.id for item in taxes.fits(BANK)] == ['bank']
+    # Dated outside the period.
+    assert taxes.fits(CAR) == []
+    store.link(taxes.key, 'bank', BANK.id)
+    assert taxes.fits(BANK) == []
+
+
+def test_due_and_repeat_are_kept_and_copied(store, conf, taxes):
+    taxes.get_expected('bank').due = '20260301'
+    taxes.repeat, taxes.successor = 12, 'OTHER'
+    store.save(taxes)
+    again = prj.Project.from_dict(taxes.to_dict())
+    assert (again.repeat, again.successor) == (12, 'OTHER')
+    assert again.get_expected('bank').due == '20260301'
+    new = prj.new_from(taxes, 'T26', 'T', 12)
+    assert (new.repeat, new.successor) == (12, '')
+    assert new.get_expected('bank').due == '20270301'
+
+
+@pytest.mark.parametrize('value', [None, 'yearly', -1, 1.5])
+def test_a_repeat_that_makes_no_sense_is_never(taxes, value):
+    assert prj.Project.from_dict({**taxes.to_dict(), 'repeat': value}).repeat == 0
+
+
+def test_the_next_one_is_due_once_the_project_is_over(store, taxes):
+    taxes.status = prj.DONE
+    assert not store.next_is_due(taxes)
+    taxes.repeat = 12
+    assert store.next_is_due(taxes)
+    new = store.create('Taxes 2026')
+    taxes.successor = new.key
+    assert not store.next_is_due(taxes)
+    store.delete(new.key)
+    assert store.next_is_due(taxes)
+    taxes.status = prj.OPEN
+    assert not store.next_is_due(taxes)

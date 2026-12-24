@@ -8832,6 +8832,71 @@ msgstr[1] "{count} documentos se quitaron a mano."
 msgid "Remove…"
 msgstr "Quitar…"
 
+#, python-brace-format
+msgid "“{label}” of {project} may have arrived"
+msgstr "Puede que haya llegado «{label}», de {project}"
+
+#, python-brace-format
+msgid "Deadline of {project}"
+msgstr "Fecha límite de {project}"
+
+#, python-brace-format
+msgid "{label}, for {project}"
+msgstr "{label}, para {project}"
+
+msgid "Show the project"
+msgstr "Mostrar el proyecto"
+
+msgid "Never"
+msgstr "Nunca"
+
+msgid "Every year"
+msgstr "Cada año"
+
+msgid "Every six months"
+msgstr "Cada seis meses"
+
+msgid "Every three months"
+msgstr "Cada tres meses"
+
+msgid "Every month"
+msgstr "Cada mes"
+
+#, python-brace-format
+msgid "{label}: {left}"
+msgstr "{label}: {left}"
+
+msgid "Repeats"
+msgstr "Se repite"
+
+msgid "MiAZ offers the next one when this one is done"
+msgstr "MiAZ ofrece el siguiente cuando este está hecho"
+
+msgid "Needed by"
+msgstr "Necesario para el"
+
+msgid "This project is over and it repeats."
+msgstr "Este proyecto ha terminado y se repite."
+
+msgid "Create the next one…"
+msgstr "Crear el siguiente…"
+
+#, python-brace-format
+msgid "{state}, needed by {date}, {left}"
+msgstr "{state}, necesario para el {date}, {left}"
+
+#, python-brace-format
+msgid "{count} document you expect may have arrived"
+msgid_plural "{count} documents you expect may have arrived"
+msgstr[0] "Puede que haya llegado {count} documento que esperas"
+msgstr[1] "Puede que hayan llegado {count} documentos que esperas"
+
+#, python-brace-format
+msgid "{count} to confirm"
+msgid_plural "{count} to confirm"
+msgstr[0] "{count} por confirmar"
+msgstr[1] "{count} por confirmar"
+
 #~ msgid ""
 #~ "Show or hide the sidebar.\n"
 #~ "Press F9 to toggle it.\n"

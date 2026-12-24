@@ -118,7 +118,7 @@ def pick_date_preset(current_index, item_dates, presets):
 # chooser keys: a view attribute, or 'extra-<name>' for a column added with
 # add_column. Concept is never listed, so it always stays.
 COLUMN_FIT_STEPS = (
-    (1000, ('extra-oikos-amount', 'extra-notes')),
+    (1000, ('extra-oikos-amount', 'extra-notes', 'extra-projects')),
     (830, ('column_sentby',)),
     (700, ('column_sentto',)),
     (570, ('column_icon_type',)),

@@ -16,13 +16,13 @@ to several projects, and its name never changes because of them.
 
 Projects are on the **Projects** page, beside Documents and Notes
 (<kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>P</kbd>). The list shows the nearest
-deadline first. **Show archived projects** brings back the ones you put away.
+date first. **Show archived projects** brings back the ones you put away.
 
 ## Create a project {#create}
 
 1. On the Projects page press **+**, or **New project…** when there is none.
-2. Give it a title. An icon, a period, a deadline and a description are
-   optional.
+2. Give it a title. An icon, a period, a deadline, how often it
+   [repeats](#copy) and a description are optional.
 3. Choose **Create**.
 
 **Edit…** in the menu of the project changes all of it later. The status
@@ -40,6 +40,9 @@ project leaves the sidebar filter and keeps its documents.
 
 **Remove from all projects…** (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd>)
 names the projects and asks first.
+
+To see the projects of each document in **Details**, turn on the **Projects**
+column in **Choose the columns to show**. It leaves archived projects out.
 
 ## Let documents join by themselves {#rule}
 
@@ -61,8 +64,29 @@ example "Bank certificate". Describe how it looks and MiAZ suggests the
 document when it arrives; press **Accept** to confirm. MiAZ never decides that
 on its own.
 
+When you add or rename a document that fits, a message says so and **Show**
+opens the project. Until you confirm it, the list of projects says
+**1 to confirm**.
+
+**Needed by** gives one document a date of its own, for example a certificate
+you need in March for a return due in June.
+
 The menu of each line has **Choose document…**, **Not needed…** (with a reason)
 and **Mark as missing**. The bar and the list of projects count what is missing.
+
+## See what is due {#dates}
+
+The dates that count are the deadline of a project and the **Needed by** date of
+each document still missing. Projects that are Done or Archived have none.
+
+- The number on the **Projects** button says how many projects have a date in the
+  next 14 days or already past.
+- The list of projects names the nearest date of each, with a warning sign in the
+  same cases, red when it is late.
+- The [Calendar view](reference-views.md#calendar) marks the days and lists the
+  dates of the month or year above it. Press one to open its project.
+
+MiAZ shows these while it is open. It sends no reminders.
 
 ## Write notes on it {#notes}
 
@@ -97,7 +121,13 @@ also the ones waiting for review.
 
 **Copy as new project…** moves the year in the title, the period, the deadline
 and the dates of the rule, and marks every expected document as missing. The
-documents and the notes stay in the old project.
+documents and the notes stay in the old project. The dates of the expected
+documents move too.
+
+For a project that comes back, choose how often under **Repeats** in **Edit…**.
+When you set its status to Done or Archived, its page offers **Create the next
+one…**, with the dates already moved by that time. Nothing is created until you
+confirm.
 
 **Save as template…** keeps the rule and the expected documents under a name.
 **New project** then offers it, in every repository.

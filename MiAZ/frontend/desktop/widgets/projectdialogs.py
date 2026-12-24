@@ -62,7 +62,27 @@ SHIFTS = (
     (0, _('The same dates')),
 )
 
+# The same steps, as how often a project comes back.
+REPEATS = (
+    (0, _('Never')),
+    (12, _('Every year')),
+    (6, _('Every six months')),
+    (3, _('Every three months')),
+    (1, _('Every month')),
+)
+
+# From this many days before, a date asks for attention.
+SOON_DAYS = 14
+
 WIDTH = 480
+
+
+def due_text(expected, days) -> str:
+    """A date to meet: the deadline, or an expected document by its name."""
+    left = deadline_text(days)
+    if expected is None:
+        return left
+    return _('{label}: {left}').format(label=expected.label, left=left)
 
 
 def show_date(service, value) -> str:
@@ -123,6 +143,12 @@ def _scrolled(*children, footer=None):
     return outer
 
 
+def _position(choices, months) -> int:
+    """Where a number of months is in a list of (months, label)."""
+    return next((index for index, (value, _label) in enumerate(choices)
+                 if value == months), 0)
+
+
 class DateRow(Adw.ActionRow):
     """A date that may be left empty."""
 
@@ -151,7 +177,7 @@ class DateRow(Adw.ActionRow):
 
 
 class DetailsForm(Gtk.Box):
-    """Title, icon, period, deadline and description."""
+    """Title, icon, period, deadline, how often it comes back, description."""
 
     def __init__(self, service, project, on_changed, start_from=None):
         super().__init__(orientation=Gtk.Orientation.VERTICAL, vexpand=True)
@@ -180,6 +206,14 @@ class DetailsForm(Gtk.Box):
         self.row_deadline = DateRow(service, _('Deadline'), project.deadline, self._changed)
         for row in (self.row_from, self.row_to, self.row_deadline):
             dates.add(row)
+        self.row_repeat = Adw.ComboRow(
+            title=_('Repeats'),
+            subtitle=_('MiAZ offers the next one when this one is done'),
+            model=Gtk.StringList.new([label for _months, label in REPEATS]))
+        self._repeat = project.repeat
+        self.row_repeat.set_selected(_position(REPEATS, project.repeat))
+        self.row_repeat.connect('notify::selected', self._on_repeat)
+        dates.add(self.row_repeat)
 
         # `notes` in the file, from before a project could have real ones.
         text = Adw.PreferencesGroup(title=_('Description'))
@@ -214,6 +248,10 @@ class DetailsForm(Gtk.Box):
         self.icon_button.set_icon_name(name)
         popover.popdown()
 
+    def _on_repeat(self, row, _pspec):
+        self._repeat = REPEATS[row.get_selected()][0]
+        self._changed()
+
     def _changed(self, *_args):
         self._on_changed()
 
@@ -228,7 +266,7 @@ class DetailsForm(Gtk.Box):
         buffer = self.description.get_buffer()
         return {'title': self.row_title.get_text().strip(), 'icon': self.icon,
                 'period_from': self.row_from.get(), 'period_to': self.row_to.get(),
-                'deadline': self.row_deadline.get(),
+                'deadline': self.row_deadline.get(), 'repeat': self._repeat,
                 'notes': buffer.get_text(*buffer.get_bounds(), False).strip()}
 
 
@@ -255,7 +293,7 @@ def ask_new(service, on_created=None):
             fields['rule'], fields['expected'] = template.rule, template.expected
             if fields['icon'] == PROJECT_ICONS[0]:
                 fields['icon'] = template.icon
-            for name in ('period_from', 'period_to', 'deadline'):
+            for name in ('period_from', 'period_to', 'deadline', 'repeat'):
                 fields[name] = fields[name] or getattr(template, name)
         project = service.store.create(**fields)
         if project is None:
@@ -531,21 +569,24 @@ def ask_expected(service, project, expected=None):
     row = Adw.EntryRow(title=_('What it is'), text=expected.label if expected else '')
     row.set_activates_default(True)
     group.add(row)
+    due = DateRow(service, _('Needed by'), expected.due if expected else '',
+                  lambda: sync())
+    group.add(due)
     count = Gtk.Label(xalign=0.0, wrap=True)
     form = None
 
     def sync(*_args):
         if form is None:
             return
-        dialog.set_response_enabled('apply', bool(row.get_text().strip()))
+        dialog.set_response_enabled(
+            'apply', bool(row.get_text().strip()) and due.is_valid())
         clause = form.get()
         if not clause:
             count.set_text(_('Without a description MiAZ suggests nothing, and '
                              'you choose the document yourself.'))
             return
-        probe = Expected('', '', [clause])
-        found = sum(1 for item in service.index.documents()
-                    if project.expected_matches(probe, item))
+        fits = project.expected_matcher(Expected('', '', [clause]))
+        found = sum(1 for item in service.index.documents() if fits(item))
         count.set_text(ngettext('{count} document looks like this.',
                                 '{count} documents look like this.',
                                 found).format(count=found))
@@ -566,6 +607,7 @@ def ask_expected(service, project, expected=None):
     holder.append(form)
     dialog.form = form
     dialog.row = row
+    dialog.due = due
 
     def on_response(_dialog, response):
         if response != 'apply':
@@ -577,9 +619,10 @@ def ask_expected(service, project, expected=None):
         label = row.get_text().strip()
         if expected is None:
             used = [item.id for item in project.expected]
-            project.expected.append(Expected(expected_id(label, used), label, rule))
+            project.expected.append(Expected(expected_id(label, used), label,
+                                             rule, due=due.get()))
         else:
-            expected.label, expected.rule = label, rule
+            expected.label, expected.rule, expected.due = label, rule, due.get()
         service.store.save(project)
     dialog.connect('response', on_response)
     sync()
@@ -638,11 +681,13 @@ def ask_copy(service, project, on_created=None):
     """The next one like this: same rule and expected documents, dates moved."""
     items = service.documents(project)
     group = Adw.PreferencesGroup()
-    title = Adw.EntryRow(title=_('Title'), text=shift_title(project.title, SHIFTS[0][0]))
+    first = _position(SHIFTS, project.repeat) if project.repeat else 0
+    title = Adw.EntryRow(title=_('Title'), text=shift_title(project.title, SHIFTS[first][0]))
     title.set_activates_default(True)
     shift = Adw.ComboRow(title=_('Dates'),
                          subtitle=_('Period, deadline and the dates of its rule'),
                          model=Gtk.StringList.new([label for _months, label in SHIFTS]))
+    shift.set_selected(first)
     linked = {expected.document for expected in project.expected}
     loose = [item for item in items if item.id not in linked]
     expect = Adw.SwitchRow(
@@ -672,15 +717,20 @@ def ask_copy(service, project, on_created=None):
         if response != 'apply':
             return
         again = loose if expect.get_visible() and expect.get_active() else ()
-        copy = new_from(project, '', '', SHIFTS[shift.get_selected()][0],
-                        expect_members=again)
+        months = SHIFTS[shift.get_selected()][0]
+        copy = new_from(project, '', '', months, expect_members=again)
         created = service.store.create(
             title.get_text().strip(), icon=copy.icon, period_from=copy.period_from,
             period_to=copy.period_to, deadline=copy.deadline, rule=copy.rule,
-            expected=copy.expected)
+            expected=copy.expected, repeat=copy.repeat)
         if created is None:
             _not_saved(service)
-        elif on_created is not None:
+            return
+        if months:
+            # The next one exists, so it is not offered again.
+            project.successor = created.key
+            service.store.save(project)
+        if on_created is not None:
             on_created(created.key)
     dialog.connect('response', on_response)
     return _present(service, dialog, 'project-copy-dialog')

@@ -16,6 +16,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Documents join a project by themselves.** A rule such as "sent by the bank, in 2025" takes the documents that fit, the ones added later too. The filters of the sidebar can be used as the rule. A document taken out by hand stays out.
 
+- **MiAZ says when a document you expect may have arrived.** Adding or renaming a document that fits shows a message with a **Show** button, and the list of projects counts what is waiting for your confirmation.
+
+- **Project dates are visible outside the Projects page.** The Projects button counts the projects with a date in the next 14 days or already past, and the Calendar view marks the dates and lists them, each a way to its project. An expected document can have a date of its own, **Needed by**.
+
+- **A Projects column in Details.** It names the projects of each document. Hidden until chosen in the column chooser.
+
+- **Projects that repeat.** Say how often a project comes back, and once it is Done its page offers to create the next one, with the dates moved.
+
 - **Work on a project.** Shows its documents, and every document added meanwhile joins it, until you press **Stop**.
 
 - **Next year in one step.** **Copy as new project…** moves the year, the dates and the deadline and expects the same documents again. **Save as template…** offers a project as a starting point in every repository.
@@ -55,6 +63,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The first-run assistant counts its steps right and needs a country.** It said "Step 1 of 2" and then "Step 3 of 4", and it accepted a repository with no country, which cannot file a document.
 
 ### Fixed
+
+- **A message naming something with an "&" is shown.** A project called "Home & car" gave an empty message at the bottom of the window.
 
 - **`miaz rename` and `miaz delete` keep projects right.** Only the window did it, so a document renamed from a terminal left its project until the window was opened.
 

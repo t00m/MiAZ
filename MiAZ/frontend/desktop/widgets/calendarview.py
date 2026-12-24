@@ -25,6 +25,9 @@ MODE_YEAR = 'year'
 # App config key holding the mode last chosen. App scope, like the columns.
 MODE_CONFIG_KEY = 'calendar-mode'
 
+# Dates of projects listed above the calendar. The days show the rest.
+MAX_DUE = 12
+
 # A Monday, so date(2024, 1, 1 + n) is weekday n (0 is Monday).
 _A_MONDAY = date(2024, 1, 1)
 
@@ -32,6 +35,10 @@ _A_MONDAY = date(2024, 1, 1)
 def _weekday_name(weekday):
     """The locale's short name of a weekday, 0 being Monday."""
     return _A_MONDAY.replace(day=1 + weekday).strftime('%a')
+
+
+def _day(key):
+    return date(int(key[:4]), int(key[4:6]), int(key[6:]))
 
 
 def _month_name(month):
@@ -88,7 +95,18 @@ class MiAZCalendarView(Gtk.Box):
         self.model = model
         self.model.connect('items-changed', self._on_items_changed)
 
+        self._due = {}
+        self._due_shown = []
+        self._projects = self.app.get_service('projects')
+        if self._projects is not None:
+            self._projects.connect('projects-changed', self._on_items_changed)
+
         self.append(self._build_header())
+        # What is due in the period on screen, each a way to its project.
+        self.due_box = Adw.WrapBox(child_spacing=6, line_spacing=6,
+                                   margin_start=12, margin_end=12,
+                                   margin_bottom=6, visible=False)
+        self.append(self.due_box)
         self.body = Gtk.ScrolledWindow()
         self.body.set_hexpand(True)
         self.body.set_vexpand(True)
@@ -287,6 +305,7 @@ class MiAZCalendarView(Gtk.Box):
     def render(self):
         """Rebuild what is on screen from the current counts."""
         self._recount_if_stale()
+        self._read_due()
         if self._mode == MODE_YEAR:
             total = count_in_year(self._days, self._year)
             heading = str(self._year)
@@ -311,6 +330,42 @@ class MiAZCalendarView(Gtk.Box):
                 '{n} documents without a date are not shown',
                 self._undated).format(n=self._undated))
         self.undated_label.set_visible(self._undated > 0)
+
+    def _read_due(self):
+        """The dates of the projects, and a button for each in this period."""
+        self._due = {}
+        for value, project, expected in (
+                self._projects.due_dates() if self._projects is not None else ()):
+            text = (_('Deadline of {project}').format(project=project.title)
+                    if expected is None else
+                    _('{label}, for {project}').format(label=expected.label,
+                                                       project=project.title))
+            self._due.setdefault(value, []).append((project.key, text))
+        prefix = f'{self._year:04d}'
+        if self._mode == MODE_MONTH:
+            prefix += f'{self._month:02d}'
+        shown = [(value, key, text) for value, entries in self._due.items()
+                 if value.startswith(prefix) for key, text in entries]
+        if shown == self._due_shown:
+            return
+        self._due_shown = shown
+        while (child := self.due_box.get_first_child()) is not None:
+            self.due_box.remove(child)
+        for value, key, text in shown[:MAX_DUE]:
+            when = _day(value).strftime('%x')
+            label = Gtk.Label(label=f'{when}: {text}',
+                              ellipsize=Pango.EllipsizeMode.END)
+            button = Gtk.Button(child=label, tooltip_text=_('Show the project'))
+            button.connect('clicked', self._on_due_clicked, key)
+            self.due_box.append(button)
+        more = len(shown) - MAX_DUE
+        if more > 0:
+            self.due_box.append(Gtk.Label(label=ngettext(
+                'and {count} more', 'and {count} more', more).format(count=more)))
+        self.due_box.set_visible(bool(shown))
+
+    def _on_due_clicked(self, _button, key):
+        self._projects.show_page(key=key)
 
     def _build_month(self):
         grid = Gtk.Grid()
@@ -395,6 +450,9 @@ class MiAZCalendarView(Gtk.Box):
             button.add_css_class('miaz-calendar-today')
         if ids:
             button.add_css_class('miaz-calendar-busy')
+        due = self._due.get(key, [])
+        if due:
+            button.add_css_class('miaz-calendar-due')
 
         number = Gtk.Label(label=str(day), xalign=0)
         number.add_css_class('miaz-calendar-num')
@@ -410,6 +468,10 @@ class MiAZCalendarView(Gtk.Box):
             top = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=4)
             number.set_hexpand(True)
             top.append(number)
+            if due:
+                mark = Gtk.Image.new_from_icon_name('io.github.t00m.MiAZ-project-symbolic')
+                mark.add_css_class('warning')
+                top.append(mark)
             top.append(badge)
             weekday = Gtk.Label(label=the_day.strftime('%a'), xalign=0)
             weekday.add_css_class('dim-label')
@@ -426,12 +488,12 @@ class MiAZCalendarView(Gtk.Box):
 
         when = the_day.strftime('%x')
         if ids:
-            button.set_tooltip_text(ngettext(
-                '{day}: {n} document', '{day}: {n} documents',
-                len(ids)).format(day=when, n=len(ids)))
+            when = ngettext('{day}: {n} document', '{day}: {n} documents',
+                            len(ids)).format(day=when, n=len(ids))
             button.connect('clicked', self._on_day_clicked, key)
-        else:
-            button.set_tooltip_text(when)
+        elif due:
+            button.connect('clicked', self._on_due_clicked, due[0][0])
+        button.set_tooltip_text('\n'.join([when, *(text for _key, text in due)]))
         return button
 
     def _on_day_clicked(self, _button, key):
@@ -443,7 +505,7 @@ class MiAZCalendarView(Gtk.Box):
         workspace = self.app.get_widget('workspace')
         if not ids or workspace is None:
             return
-        when = date(int(key[:4]), int(key[4:6]), int(key[6:])).strftime('%x')
+        when = _day(key).strftime('%x')
         self._show_list(workspace, ids, _('Day {day}').format(day=when))
 
     def show_period(self):
@@ -492,6 +554,8 @@ class MiAZCalendarView(Gtk.Box):
             " box-shadow: inset 0 0 0 2px @accent_color; }"
             ".miaz-calendar-mini .miaz-calendar-today {"
             " box-shadow: inset 0 0 0 1px @accent_color; }"
+            ".miaz-calendar-mini .miaz-calendar-due .miaz-calendar-num {"
+            " border-bottom: 2px solid @warning_color; }"
             ".miaz-calendar-month .miaz-calendar-num { font-size: 1.15em; }"
             ".miaz-calendar-weekday { font-size: 0.8em; }"
             ".miaz-calendar-badge {"

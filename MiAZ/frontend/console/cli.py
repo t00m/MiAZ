@@ -297,7 +297,8 @@ def _project_show(args, project, items, documents, stdout):
     code 1 when there is nothing to print, which is what a reminder tests."""
     if args.missing:
         suggested = project.suggestions(documents)
-        rows = [{'label': expected.label, 'suggested': suggested.get(expected.id)}
+        rows = [{'label': expected.label, 'suggested': suggested.get(expected.id),
+                 'due': expected.due}
                 for expected in project.expected
                 if expected.state not in (RECEIVED, NOT_NEEDED)]
         if args.json:
@@ -305,8 +306,9 @@ def _project_show(args, project, items, documents, stdout):
             stdout.write('\n')
         else:
             for row in rows:
-                stdout.write(row['label'] + (f"  ({row['suggested']}?)"
-                                             if row['suggested'] else '') + '\n')
+                stdout.write('  '.join(filter(None, (
+                    row['label'], row['due'],
+                    f"({row['suggested']}?)" if row['suggested'] else ''))) + '\n')
         return 0 if rows else 1
     if args.json or items:
         render(items, args, stdout)

@@ -202,7 +202,9 @@ class MiAZDialog:
         overlay = self.app.get_widget('toast-overlay')
         if overlay is None:
             return None
-        toast = Adw.Toast(title=message)
+        # Plain text: a title such as "Home & car" is not valid markup, and a
+        # toast given that shows nothing.
+        toast = Adw.Toast(title=message, use_markup=False)
         toast.set_timeout(timeout)
         if button_label:
             toast.set_button_label(button_label)

@@ -89,7 +89,7 @@ not be deleted.
 | Command | Does |
 |---|---|
 | `miaz project list` | every project, its deadline and how much of what it expects is there; `--all` adds the archived ones |
-| `miaz project show PROJECT` | its documents; `--missing` prints what is still missing |
+| `miaz project show PROJECT` | its documents; `--missing` prints what is still missing, with the date each is needed by |
 | `miaz project export PROJECT --zip FILE` | its documents and an index; `--dir FOLDER` writes a folder, `--original-names` keeps the filenames, `--notes` puts the notes in the index |
 
 `PROJECT` is the key, or part of the title when only one project has it.

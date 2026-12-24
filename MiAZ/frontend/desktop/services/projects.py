@@ -12,17 +12,21 @@ service asks for it every time instead of keeping one.
 """
 
 import os
+from datetime import datetime
 from gettext import gettext as _
 from gettext import ngettext
 
 from gi.repository import Gio
 from gi.repository import GLib
 from gi.repository import GObject
+from gi.repository import Gtk
+from gi.repository import Pango
 
 from MiAZ.backend.log import MiAZLog
 from MiAZ.backend.models import Project
 from MiAZ.backend.projects import (ARCHIVED, BY_RULE, NO_PROJECT, OPEN,
-                                   WAITING, TemplateStore)
+                                   WAITING, TemplateStore, days_until)
+from MiAZ.frontend.desktop.widgets.projectdialogs import SOON_DAYS
 from MiAZ.frontend.desktop.widgets.projectspage import MiAZProjectsPage
 from MiAZ.frontend.desktop.widgets.projectticks import (MiAZProjectTab,
                                                         MiAZProjectTicks)
@@ -31,6 +35,12 @@ PAGE = 'projects'
 PAGE_ICON = 'io.github.t00m.MiAZ-project-symbolic'
 FILTER = 'projects'
 ANY = 'Any'
+COLUMN = 'projects'
+
+# Documents arrive in bursts. One message says what a burst may have brought.
+ARRIVAL_DELAY_MS = 500
+# Dates get nearer with nothing else happening.
+CLOCK_SECONDS = 600
 
 
 class MiAZProjects(GObject.GObject):
@@ -59,12 +69,20 @@ class MiAZProjects(GObject.GObject):
         self.srvdlg = app.get_service('dialogs')
         self.workspace = None
         self.page = None
+        self._stack_page = None
         self.dropdown = None
         # The project being worked on: documents added join it.
         self.active_key = None
         self._templates = None
         self._filter_cache = (None, None)
         self._populating = False
+        # {name: ids of the expected documents its earlier name fitted}
+        self._arrived = {}
+        self._arrival_id = None
+        self._today = datetime.now().date()
+        self._column = None
+        # What the column reads: (store state, matchers, {document: text})
+        self._column_cache = (None, (), {})
 
         app.get_service('document-tabs').register(
             owner='core', name='projects', title=_('Projects'),
@@ -103,6 +121,7 @@ class MiAZProjects(GObject.GObject):
     # Following the repository
     def _on_repository_switched(self, *_args):
         self.active_key = None
+        self._arrived.clear()
         if self.store is not None:
             self.store.on_changed = self._on_store_changed
         self._on_store_changed()
@@ -113,9 +132,14 @@ class MiAZProjects(GObject.GObject):
             self.active_key = None
         self._populate_dropdown()
         self._update_banner()
+        self._update_badge()
         self.emit('projects-changed')
-        if self.workspace is not None and self._selected_key() is not None:
-            self.workspace.filters_changed()
+        if self.workspace is not None:
+            if self._selected_key() is not None:
+                self.workspace.filters_changed()
+            if self._column.get_visible():
+                self._column.get_sorter().changed(Gtk.SorterChange.DIFFERENT)
+                self.workspace.refresh_rows()
 
     def _on_index_loaded(self, *_args):
         # A full scan is also what follows an undo or a sync, and both can
@@ -133,9 +157,115 @@ class MiAZProjects(GObject.GObject):
         if project is not None:
             self.store.add(project.key, [name])
         self._say_joined(name)
+        self._note_arrival(name)
 
     def _on_filename_renamed(self, _util, source, target):
-        self._say_joined(os.path.basename(target), os.path.basename(source))
+        name, before = os.path.basename(target), os.path.basename(source)
+        self._say_joined(name, before)
+        # One already announced is not news under a better name.
+        seen = self._arrived.pop(before, None)
+        self._note_arrival(name, self._fits(before) if seen is None else seen)
+
+    # Expected documents that may have arrived
+    def _fits(self, name) -> dict:
+        """{(project key, expected id): expected} this document may be."""
+        item = self.index.build_item(name)
+        return {(project.key, expected.id): expected
+                for project in self.all() if project.active
+                for expected in project.fits(item)}
+
+    def _note_arrival(self, name, seen=()):
+        self._arrived[name] = seen
+        if self._arrival_id is None:
+            self._arrival_id = GLib.timeout_add(ARRIVAL_DELAY_MS, self._say_arrived)
+
+    def _say_arrived(self):
+        self._arrival_id = None
+        arrived, self._arrived = self._arrived, {}
+        found = {}
+        for name, seen in arrived.items():
+            found.update((key, expected) for key, expected in self._fits(name).items()
+                         if key not in seen)
+        if not found:
+            return GLib.SOURCE_REMOVE
+        (key, _expected_id), expected = next(iter(found.items()))
+        if len(found) == 1:
+            text = _('“{label}” of {project} may have arrived').format(
+                label=expected.label, project=self.get(key).title)
+        else:
+            text = ngettext('{count} document you expect may have arrived',
+                            '{count} documents you expect may have arrived',
+                            len(found)).format(count=len(found))
+        self.srvdlg.show_toast(text, timeout=8, button_label=_('Show'),
+                               on_button=lambda: self.show_page(key=key))
+        return GLib.SOURCE_REMOVE
+
+    # Dates to meet
+    def due_dates(self):
+        """[(YYYYMMDD, project, expected document or None for the deadline)]
+        of every project with work to do, the nearest first."""
+        return sorted(((value, project, expected) for project in self.all()
+                       for value, expected in project.due_dates()),
+                      key=lambda due: due[0])
+
+    def _update_badge(self):
+        """Say on the Projects button how many projects need attention."""
+        if self._stack_page is None:
+            return
+        nearest = [days_until(project.due_dates()[0][0])
+                   for project in self.all() if project.due_dates()]
+        self._stack_page.set_badge_number(
+            sum(1 for days in nearest if days <= SOON_DAYS))
+        self._stack_page.set_needs_attention(any(days < 0 for days in nearest))
+
+    def _on_clock(self):
+        today = datetime.now().date()
+        if today != self._today:
+            self._today = today
+            self._update_badge()
+            self.emit('projects-changed')
+        return GLib.SOURCE_CONTINUE
+
+    # The column of the document table
+    def _install_column(self):
+        """Projects in the table, for who asks for it in the column chooser."""
+        factory = Gtk.SignalListItemFactory()
+        factory.connect('setup', lambda _factory, cell: cell.set_child(
+            Gtk.Label(xalign=0.0, ellipsize=Pango.EllipsizeMode.END)))
+        factory.connect('bind', self._on_cell_bind)
+        column = Gtk.ColumnViewColumn.new(_('Projects'), factory)
+        column.set_resizable(True)
+        column.set_fixed_width(160)
+        column.set_visible(False)
+        column.set_sorter(Gtk.CustomSorter.new(self._compare_projects))
+        self.workspace.add_column(COLUMN, _('Projects'), column)
+        self._column = column
+
+    def _projects_text(self, item) -> str:
+        if self.store is None:
+            return ''
+        # Rows on screen are many and projects change seldom.
+        state = (self.store, self.store.revision)
+        if self._column_cache[0] != state:
+            self._column_cache = (state, [
+                (project.title, project.matcher())
+                for project in self.all(archived=False)], {})
+        _state, matchers, texts = self._column_cache
+        if item.id not in texts:
+            texts[item.id] = ', '.join(title for title, reasons in matchers
+                                       if reasons(item))
+        return texts[item.id]
+
+    def _on_cell_bind(self, _factory, cell):
+        item = cell.get_item()
+        text = self._projects_text(item) if item is not None else ''
+        cell.get_child().set_text(text)
+        cell.get_child().set_tooltip_text(text or None)
+
+    def _compare_projects(self, first, second, _data=None):
+        one, other = (self._projects_text(item).casefold()
+                      for item in (first, second))
+        return (one > other) - (one < other)
 
     def _say_joined(self, name, before=None):
         """Tell the user a rule took a document, since nobody put it there."""
@@ -178,13 +308,17 @@ class MiAZProjects(GObject.GObject):
         self.workspace = workspace
         self.page = MiAZProjectsPage(self)
         self.app.add_widget('workspace-projects', self.page)
-        workspace.add_stack_page(self.page, PAGE, _('Projects'), PAGE_ICON)
+        self._stack_page = workspace.add_stack_page(
+            self.page, PAGE, _('Projects'), PAGE_ICON)
+        self._install_column()
         self._setup_dropdown()
         workspace.register_filter_view(FILTER, self._matches_filter)
         workspace.register_query_hook(FILTER, self._adjust_query)
         self.banner = self.app.get_widget('workspace-project-banner')
         self.banner.connect('button-clicked', lambda *_a: self.stop_working())
         self._update_banner()
+        self._update_badge()
+        GLib.timeout_add_seconds(CLOCK_SECONDS, self._on_clock)
 
     def show_page(self, *_args, key=None):
         if self.workspace is None:

@@ -358,6 +358,11 @@ automated UI suite, **[K]** needs a paid API key (skip unless you have one).
       document each is on; Show … OCR texts appears only when there is some.
 - [ ] **10.18c [A]** Notes page, a note on a project: Attach to… lists the
       projects as well as the documents, and moves the note to the one chosen.
+- [ ] **10.18d [A]** Projects: an expected document with Needed by in three days
+      puts a number on the Projects button and a mark in the Calendar view.
+      Adding a document that fits shows a message, and Show opens the project.
+- [ ] **10.18e [A]** Projects: set Repeats to Every year and the status to Done.
+      The page offers Create the next one…, and stops once it exists.
 - [ ] **10.19** MiAZPeriodicity: set a periodicity and filter by it. Set, Unset
       and Manage sit directly under Documents > Periodicity.
 - [ ] **10.20** MiAZColumnVisibility: hide and show columns. The choice survives

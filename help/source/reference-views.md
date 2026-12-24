@@ -28,7 +28,7 @@ Plugins can add more views, for example **Income and expenses** and
 ## Pages {#pages}
 
 The switcher in the middle of the header bar moves between the pages of the
-workspace: **Documents**, **Browser**, **Notes** and any page a plugin adds.
+workspace: **Documents**, **Browser**, **Notes**, **Projects** and any page a plugin adds.
 In a narrow window the header bar has no room for it, so the same switcher
 appears along the bottom of the window instead.
 
@@ -37,8 +37,8 @@ appears along the bottom of the window instead.
 - Click a column header to sort by it.
 - **Choose the columns to show** (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>K</kbd>)
   hides or shows columns. MiAZ remembers the choice, for every repository.
-- When the table gets narrow, columns give way in this order: **Amount** and
-  **Notes**, **Sent by**, **Sent to**, **Type**, **Country**, **Group**,
+- When the table gets narrow, columns give way in this order: **Amount**,
+  **Notes** and **Projects**, **Sent by**, **Sent to**, **Type**, **Country**, **Group**,
   **Purpose** and last **Date**. **Concept** always stays. They come back as
   the table widens. Meanwhile their entries in the column chooser are greyed
   out; your choice is kept.
@@ -50,6 +50,8 @@ appears along the bottom of the window instead.
   icons** in [Preferences](reference-settings.md) sets their size, and
   **Colour file type icons** gives each kind of file its own colour.
 - **Notes** column, first: a pin and how many notes a document has.
+- **Projects** column: the projects each document is in, archived ones left out.
+  It is hidden until you choose it.
 - **Copy** column: appears after a duplicate check finds documents with the
   same content.
 
@@ -91,7 +93,11 @@ tinted and carries a badge with the count; today has an outline.
   remove it to go back. Back in the calendar that tag is left out, so the
   other days keep their counts.
 
-The sidebar filters apply, so choosing a sender counts only that sender's
+- Days with a [project date](howto-projects.md#dates) carry a mark, and the dates
+  of the month or year are listed above the calendar. Press one to open its
+  project. The sidebar filters do not change them.
+
+The sidebar filters apply to the documents, so choosing a sender counts only that sender's
 documents. The date range does not: the calendar chooses its own month or
 year, and a range would only leave the others empty. The calendar first opens on the month of the newest document shown,
 and remembers whether you last used Month or Year. Documents without a date

@@ -19,7 +19,8 @@ from MiAZ.backend.icons import filetype_family, filetype_icon
 from MiAZ.backend.notes import label_of, suggest_documents
 from MiAZ.backend.projectnotes import without_ocr
 from MiAZ.backend.projects import (BY_HAND, BY_RULE, EXPECTED_OPEN, MISSING,
-                                   NOT_NEEDED, RECEIVED, STATUSES, SUGGESTED, rule_matches)
+                                   NOT_NEEDED, RECEIVED, STATUSES, SUGGESTED,
+                                   days_until, rule_matches)
 from MiAZ.frontend.desktop.widgets import projectdialogs as dialogs
 
 # Rows are widgets, not a list view. A project is 10 to 40 documents; a rule
@@ -170,8 +171,8 @@ class MiAZProjectView(Adw.NavigationPage):
         expected = project.get_expected(expected_id)
         if expected is None:
             return
-        fitting = [item.id for item in self.service.index.documents()
-                   if project.expected_matches(expected, item)]
+        fits = project.expected_matcher(expected)
+        fitting = [item.id for item in self.service.index.documents() if fits(item)]
         dialogs.ask_document(
             self.service, expected.label,
             lambda name: self.service.store.link(project.key, expected_id, name),
@@ -257,6 +258,12 @@ class MiAZProjectView(Adw.NavigationPage):
 
         toolbar = Adw.ToolbarView()
         toolbar.add_top_bar(self.header)
+        self.banner_next = Adw.Banner(
+            title=_('This project is over and it repeats.'),
+            button_label=_('Create the next one…'))
+        self.banner_next.connect('button-clicked', lambda *_a: (
+            self.actions.activate_action('copy', None)))
+        toolbar.add_top_bar(self.banner_next)
         toolbar.set_content(self.scroll)
         self.set_child(toolbar)
 
@@ -374,6 +381,7 @@ class MiAZProjectView(Adw.NavigationPage):
                 date=dialogs.show_date(self.service, project.deadline),
                 left=dialogs.deadline_text(project.days_left())))
         self.window_title.set_subtitle(' · '.join(facts))
+        self.banner_next.set_revealed(self.service.store.next_is_due(project))
         self.description.set_text(project.notes)
         self.description.set_visible(bool(project.notes))
 
@@ -436,6 +444,10 @@ class MiAZProjectView(Adw.NavigationPage):
         if state == RECEIVED and expected.document not in present:
             icon, css, label = STATE_ICONS[MISSING]
             label = _('Its document is not in the repository any more')
+        if state in (MISSING, SUGGESTED) and expected.due:
+            label = _('{state}, needed by {date}, {left}').format(
+                state=label, date=dialogs.show_date(self.service, expected.due),
+                left=dialogs.deadline_text(days_until(expected.due)))
         row = self._row(expected.label,
                         f'{label}: {subtitle}' if subtitle else label, icon, css)
 
