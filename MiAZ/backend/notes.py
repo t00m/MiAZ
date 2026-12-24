@@ -407,12 +407,14 @@ class NotesStore:
 
     def attach(self, note_path: str, document_id: str) -> str:
         """File one note against another document. Returns its new path."""
-        if self.document_id_of(note_path) == document_id:
+        if (os.path.dirname(note_path) == self.data_dir
+                and self.document_id_of(note_path) == document_id):
             return note_path
         stamp = os.path.basename(note_path)[:-len(NOTE_EXTENSION)]
         stamp = stamp[stamp.rfind('_') + 1:]
         target = self._free_path(document_id, stamp)
         try:
+            os.makedirs(self.data_dir, exist_ok=True)
             os.rename(note_path, target)
         except OSError as error:
             self.log.error(f"Could not attach note '{note_path}': {error}")

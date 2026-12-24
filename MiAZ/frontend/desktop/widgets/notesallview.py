@@ -16,6 +16,7 @@ from gi.repository import Adw
 from gi.repository import Gdk
 from gi.repository import Gio
 from gi.repository import GLib
+from gi.repository import GObject
 from gi.repository import Graphene
 from gi.repository import Gtk
 from gi.repository import Pango
@@ -142,7 +143,7 @@ class NotesAllView(Gtk.Box):
         menu.append_section(None, section)
         menu.append_section(None, self._build_change_menu())
         section = Gio.Menu()
-        section.append(_('Attach to another document…'), 'allnotes.attach')
+        section.append(_('Attach to…'), 'allnotes.attach')
         section.append(_('Delete…'), 'allnotes.delete')
         menu.append_section(None, section)
         return menu
@@ -858,7 +859,7 @@ class NotesAllView(Gtk.Box):
         dialog.present(self.app.get_dialog_parent(self))
 
     def _on_attach(self, *_args):
-        """Ask which document the selected notes belong to."""
+        """Ask which document or project the selected notes belong to."""
         notes = self.selected_notes()
         if not notes:
             return
@@ -868,37 +869,49 @@ class NotesAllView(Gtk.Box):
         if len(owners) == 1 and '' not in owners:
             suggested = suggest_documents(next(iter(owners)), documents)
         names = suggested + [name for name in documents if name not in suggested]
-        picker = DocumentPicker(names, suggested)
+        # Not the project they are all on already.
+        current = {note.project for note in notes}
+        projects = [(key, title) for key, title in self._projects.items()
+                    if current != {key}]
+        picker = DocumentPicker(names, suggested, projects)
         dialog = self.app.get_service('dialogs').show_action(
-            title=ngettext('Attach {count} note to a document',
-                           'Attach {count} notes to a document',
+            title=ngettext('Attach {count} note',
+                           'Attach {count} notes',
                            len(notes)).format(count=len(notes)),
             widget=picker, width=640, height=480)
         dialog.set_response_label('apply', _('Attach'))
-        dialog.set_response_enabled('apply', picker.get_document() is not None)
+        dialog.set_response_enabled('apply', picker.has_choice())
         picker.selection.connect(
             'notify::selected-item', lambda *_a: dialog.set_response_enabled(
-                'apply', picker.get_document() is not None))
+                'apply', picker.has_choice()))
         paths = [note.path for note in notes]
 
         def on_response(_dialog, response):
-            document = picker.get_document()
-            if response == 'apply' and document:
-                self.attach_notes(paths, document)
+            if response == 'apply' and picker.has_choice():
+                self.attach_notes(paths, picker.get_document(),
+                                  picker.get_project())
 
         dialog.connect('response', on_response)
         self.app.add_widget('notes-attach-dialog', dialog)
         self.app.add_widget('notes-attach-picker', picker)
         dialog.present(self.app.get_dialog_parent(self))
 
-    def attach_notes(self, paths, document):
+    def attach_notes(self, paths, document=None, project=None):
+        """Move notes to a document, or to the project with this key."""
         self._close_editor()
-        moved = [self.store.attach(path, document) for path in paths]
+        if project:
+            moved = [self.project_notes.attach(path, project) for path in paths]
+        elif self.project_notes is not None:
+            moved = [self.project_notes.attach_to_document(
+                path, self.store, document) for path in paths]
+        else:
+            moved = [self.store.attach(path, document) for path in paths]
+        name = self._projects.get(project, project) if project else document
         self._changed(select=moved)
         self._toast(ngettext('{count} note attached to {document}',
                              '{count} notes attached to {document}',
                              len(moved)).format(count=len(moved),
-                                                document=document))
+                                                document=name))
 
     def _on_delete(self, *_args):
         notes = self.selected_notes()
@@ -1031,22 +1044,40 @@ class NotesAllView(Gtk.Box):
             self.log.debug(f"Toast unavailable: {error}")
 
 
-class DocumentPicker(Gtk.Box):
-    """A searchable list of document names, the likely ones first."""
+class PickerRow(GObject.Object):
+    """A document, or a project when it has a key."""
+    __gtype_name__ = 'MiAZNotesPickerRow'
 
-    def __init__(self, names, suggested=()):
+    def __init__(self, name, project=''):
+        super().__init__()
+        self.name = name
+        self.project = project
+
+
+class DocumentPicker(Gtk.Box):
+    """A searchable list of document names, the likely ones first. With
+    `projects`, as (key, title), these come between those and the rest."""
+
+    def __init__(self, names, suggested=(), projects=()):
         super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=6,
                          hexpand=True, vexpand=True)
         self._suggested = set(suggested)
         self._words = []
         self.search_entry = Gtk.SearchEntry()
-        self.search_entry.set_placeholder_text(_('Search documents'))
+        self.search_entry.set_placeholder_text(
+            _('Search documents and projects') if projects
+            else _('Search documents'))
         self.search_entry.connect('search-changed', self._on_search_changed)
         self.append(self.search_entry)
 
         self._filter = Gtk.CustomFilter.new(self._matches)
-        model = Gtk.FilterListModel(model=Gtk.StringList.new(list(names)),
-                                    filter=self._filter)
+        store = Gio.ListStore(item_type=PickerRow)
+        rows = [PickerRow(name) for name in names]
+        first = len(self._suggested)
+        store.splice(0, 0, rows[:first]
+                     + [PickerRow(title, key) for key, title in projects]
+                     + rows[first:])
+        model = Gtk.FilterListModel(model=store, filter=self._filter)
         self.selection = Gtk.SingleSelection(model=model, autoselect=False,
                                              can_unselect=True)
         # With nothing to suggest, choosing is left to the user.
@@ -1062,7 +1093,7 @@ class DocumentPicker(Gtk.Box):
         self.append(scroll)
 
     def _matches(self, item) -> bool:
-        name = item.get_string().lower()
+        name = f'{item.name} {item.project}'.lower()
         return all(word in name for word in self._words)
 
     def _on_search_changed(self, entry):
@@ -1075,19 +1106,33 @@ class DocumentPicker(Gtk.Box):
         name = Gtk.Label(xalign=0.0)
         name.set_ellipsize(Pango.EllipsizeMode.MIDDLE)
         box.append(name)
-        hint = Gtk.Label(label=_('Similar name'), xalign=0.0)
+        hint = Gtk.Label(xalign=0.0)
+        hint.set_ellipsize(Pango.EllipsizeMode.END)
         hint.add_css_class('caption')
         hint.add_css_class('dim-label')
         box.append(hint)
         list_item.set_child(box)
 
     def _on_bind(self, _factory, list_item):
-        value = list_item.get_item().get_string()
-        box = list_item.get_child()
-        box.get_first_child().set_label(value)
-        box.get_first_child().set_tooltip_text(value)
-        box.get_last_child().set_visible(value in self._suggested)
+        row = list_item.get_item()
+        name = list_item.get_child().get_first_child()
+        name.set_label(row.name)
+        name.set_tooltip_text(row.name)
+        hint = list_item.get_child().get_last_child()
+        # The key too: two projects may have the same title.
+        hint.set_label(_('Project {title}').format(title=row.project)
+                       if row.project else _('Similar name'))
+        hint.set_visible(bool(row.project) or row.name in self._suggested)
+
+    def has_choice(self) -> bool:
+        return self.selection.get_selected_item() is not None
 
     def get_document(self) -> Optional[str]:
+        """The document chosen, or None when it is a project or nothing."""
         item = self.selection.get_selected_item()
-        return item.get_string() if item is not None else None
+        return item.name if item is not None and not item.project else None
+
+    def get_project(self) -> Optional[str]:
+        """The key of the project chosen, or None."""
+        item = self.selection.get_selected_item()
+        return item.project or None if item is not None else None

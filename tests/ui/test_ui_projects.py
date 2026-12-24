@@ -583,3 +583,38 @@ def test_a_long_title_does_not_widen_the_notes_page(projects, notes, clean_view)
     view = notes._all_notes
     assert view._selected_project() == key
     assert view.measure(Gtk.Orientation.HORIZONTAL, -1)[0] <= 360
+
+
+def test_a_note_is_attached_to_a_project(projects, notes, clean_view):
+    projects.store.create('House')
+    projects.store.create('Taxes 2025')
+    notes.project_notes.create('HOUSE', {}, 'call the bank')
+    projects.store.delete('HOUSE')
+    notes.show_page()
+    clean_view.pump(0.4)
+    view = notes._all_notes
+    kept, = [note for note in view._all_notes() if note.project]
+    view._select_paths({kept.path})
+    clean_view.pump(0.2)
+    view._actions.activate_action('attach', None)
+    clean_view.pump(0.4)
+    picker = clean_view.widget('notes-attach-picker')
+    assert not picker.has_choice()
+    picker.search_entry.set_text('taxes 2025')
+    clean_view.pump(0.5)
+    assert picker.selection.get_n_items() == 1
+    picker.selection.set_selected(0)
+    assert picker.get_document() is None
+    answer(clean_view, 'notes-attach-dialog')
+    clean_view.pump(0.4)
+    note, = notes.project_notes.notes('TAXES2025')
+    assert note.body == 'call the bank'
+    assert notes.project_notes.keys() == ['TAXES2025']
+    # Already there, so that project is not offered again.
+    view._select_paths({note.path})
+    clean_view.pump(0.2)
+    view._actions.activate_action('attach', None)
+    clean_view.pump(0.4)
+    picker = clean_view.widget('notes-attach-picker')
+    assert not any(row.project for row in picker.selection)
+    clean_view.widget('notes-attach-dialog').force_close()

@@ -78,7 +78,8 @@ made here is a change to the note of the document.
 - **Show … OCR texts** adds the text read by [OCR](plugin-miazocr.md), left out at
   first because it was not written by you.
 - **Show in Notes** opens the [Notes page](howto-notes.md#page) with these notes
-  and no others.
+  and no others. There, **Attach to…** moves a note to another project or to a
+  document, and a note on a document to a project.
 
 The **Description** of a project is a different thing: a few lines at the top of
 its page, changed with **Edit…**.

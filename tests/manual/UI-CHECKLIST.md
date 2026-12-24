@@ -356,6 +356,8 @@ automated UI suite, **[K]** needs a paid API key (skip unless you have one).
 - [ ] **10.18b [A]** Projects page: Add… beside Notes writes a note on the
       project. The notes of its documents are listed under it, with the
       document each is on; Show … OCR texts appears only when there is some.
+- [ ] **10.18c [A]** Notes page, a note on a project: Attach to… lists the
+      projects as well as the documents, and moves the note to the one chosen.
 - [ ] **10.19** MiAZPeriodicity: set a periodicity and filter by it. Set, Unset
       and Manage sit directly under Documents > Periodicity.
 - [ ] **10.20** MiAZColumnVisibility: hide and show columns. The choice survives

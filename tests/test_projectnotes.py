@@ -118,3 +118,28 @@ def test_a_backup_brings_them_back(docs, notes, tmp_path):
     notes.delete('TAX')
     assert backup.restore(target) == 1
     assert bodies(notes.notes('TAX')) == ['one']
+
+
+def test_a_note_moves_between_projects_and_documents(projects, notes, documents):
+    old, new = projects.create('Old').key, projects.create('New').key
+    path = notes.create(old, {'Priority': 'High'}, 'call the bank')
+    projects.delete(old)
+    path = notes.attach(path, new)
+    moved, = notes.notes(new)
+    assert (moved.path, moved.body, moved.priority) == (
+        path, 'call the bank', 'High')
+    # Nothing is left of the deleted project, so its key is free.
+    assert not os.path.exists(notes.folder(old))
+    assert notes.attach(path, new) == path
+    path = notes.attach_to_document(path, documents, BANK)
+    assert documents.list_for_document(BANK) == [path]
+    assert notes.keys() == []
+    path = notes.attach(path, new)
+    assert documents.list_all() == [] and notes.paths(new) == [path]
+
+
+def test_moved_notes_do_not_overwrite_each_other(projects, notes):
+    paths = [notes.create(key, {}, key) for key in ('A', 'B', 'C')]
+    for path in paths:
+        notes.attach(path, 'C')
+    assert sorted(bodies(notes.notes('C'))) == ['A', 'B', 'C']

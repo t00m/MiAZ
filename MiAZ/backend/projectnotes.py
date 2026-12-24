@@ -106,18 +106,37 @@ class ProjectNotes:
         store, paths = self.store(key), self.paths(key)
         for path in paths:
             store.delete(path)
-        left = self.count(key)
-        if not left:
-            folder = self.folder(key)
-            try:
-                if os.path.exists(os.path.join(folder, TITLE_FILE)):
-                    os.unlink(os.path.join(folder, TITLE_FILE))
-                if os.path.isdir(folder):
-                    os.rmdir(folder)
-            except OSError as error:
-                # Something else is in there. It is not ours to remove.
-                self.log.warning(f"Folder '{folder}' stays: {error}")
-        return len(paths) - left
+        self._tidy(key)
+        return len(paths) - self.count(key)
+
+    def attach(self, path: str, key: str) -> str:
+        """Move a note, from a document or another project, to this project.
+        Returns its new path."""
+        return self._move(path, self.store(key), NOTE_NAME)
+
+    def attach_to_document(self, path: str, store: NotesStore, name: str) -> str:
+        """Move a note, wherever it is, to a document. Returns its new path."""
+        return self._move(path, store, name)
+
+    def _move(self, path: str, store: NotesStore, name: str) -> str:
+        origin = self.key_of(path)
+        target = store.attach(path, name)
+        if origin is not None:
+            self._tidy(origin)
+        return target
+
+    def _tidy(self, key: str):
+        """Remove the folder of a project once its last note has gone."""
+        folder = self.folder(key)
+        if self.paths(key) or not os.path.isdir(folder):
+            return
+        try:
+            if os.path.exists(os.path.join(folder, TITLE_FILE)):
+                os.unlink(os.path.join(folder, TITLE_FILE))
+            os.rmdir(folder)
+        except OSError as error:
+            # Something else is in there. It is not ours to remove.
+            self.log.warning(f"Folder '{folder}' stays: {error}")
 
     # Reading
     def notes(self, key: str, title: Optional[str] = None) -> List[Note]:

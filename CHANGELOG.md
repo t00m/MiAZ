@@ -22,7 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Export a project.** A ZIP file or a folder with readable names and an index that also lists what is missing.
 
-- **Notes on projects.** A project has notes of its own, written in the same window as those on documents, and its page also lists the notes of its documents, without copying them. OCR text is left out until asked for. The Notes page lists them too and can be narrowed to one project. Deleting a project offers to delete its notes; by default they are kept. The export can include them.
+- **Notes on projects.** A project has notes of its own, written in the same window as those on documents, and its page also lists the notes of its documents, without copying them. OCR text is left out until asked for. The Notes page lists them too and can be narrowed to one project. Deleting a project offers to delete its notes; by default they are kept. **Attach to…** on the Notes page moves a note to another project, or between a project and a document. The export can include them.
 
 - **Projects on the command line.** `miaz project list`, `show` (with `--missing`) and `export`, `miaz search --project`, and `miaz notes --project`.
 

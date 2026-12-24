@@ -8172,9 +8172,6 @@ msgstr "Mostrar documento"
 msgid "Edit note"
 msgstr "Editar nota"
 
-msgid "Attach to another document…"
-msgstr "Adjuntar a otro documento…"
-
 msgid "Delete…"
 msgstr "Borrar…"
 
@@ -8256,10 +8253,13 @@ msgid "The selected notes are filed under it."
 msgstr "Las notas seleccionadas se archivan en ella."
 
 #, python-brace-format
-msgid "Attach {count} note to a document"
-msgid_plural "Attach {count} notes to a document"
-msgstr[0] "Adjuntar {count} nota a un documento"
-msgstr[1] "Adjuntar {count} notas a un documento"
+msgid "Attach {count} note"
+msgid_plural "Attach {count} notes"
+msgstr[0] "Adjuntar {count} nota"
+msgstr[1] "Adjuntar {count} notas"
+
+msgid "Search documents and projects"
+msgstr "Buscar documentos y proyectos"
 
 msgid "Attach"
 msgstr "Adjuntar"
