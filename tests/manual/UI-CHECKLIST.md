@@ -298,7 +298,7 @@ automated UI suite, **[K]** needs a paid API key (skip unless you have one).
 
 ## 10. Plugins
 
-- [ ] **10.1 [S] [A]** Settings, Plugins. All 17 are listed, each with an icon and a
+- [ ] **10.1 [S] [A]** Settings, Plugins. All 20 are listed, each with an icon and a
       description, and the enabled ones are ticked.
 - [ ] **10.2 [N] [A]** Disable a plugin that adds a page (MiAZInsights). Notes is core since 0.3 and has no toggle.
       Its page disappears from the view switcher.
@@ -370,6 +370,10 @@ automated UI suite, **[K]** needs a paid API key (skip unless you have one).
 - [ ] **10.21** MiAZWSFont: change the workspace font. It applies immediately.
 - [ ] **10.22** MiAZExport2CSV, 2Dir, 2Text, 2Zip: export a selection with each.
       The output is written where promised and contains what was selected.
+- [ ] **10.22b [A]** MiAZWatchFolder: watch a folder holding one file. MiAZ says
+      how many files it holds and that originals go to the Trash. Within 20 seconds the
+      file is in Review and in the Trash, and Show lists it. Copy a second file
+      in: the same happens with nothing pressed.
 - [ ] **10.23** MiAZImportFromScan: reachable from the Add menu and behaves like
       MiAZAutoScan without a scanner.
 

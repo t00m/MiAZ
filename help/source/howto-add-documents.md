@@ -11,7 +11,8 @@ Summary: Add documents from a file, a whole folder, or by dragging them onto the
 # Add documents
 
 MiAZ always copies a document into the repository. The original file is not
-moved or changed.
+moved or changed. The one exception is a [watched
+folder](plugin-miazwatchfolder.md), whose files go to the Trash once added.
 
 ## Add one or more files {#files}
 

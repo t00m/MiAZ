@@ -29,4 +29,5 @@ plugin-periodicity
 plugin-projects
 plugin-related
 plugin-sendmail
+plugin-watchfolder
 plugin-wsfont

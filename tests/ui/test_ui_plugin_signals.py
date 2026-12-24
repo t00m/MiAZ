@@ -27,7 +27,7 @@ PLUGINS = [
     'MiAZExport2Zip', 'MiAZImportFromScan',
     'MiAZImportFromZip', 'MiAZInsights', 'MiAZOCR', 'MiAZOikos',
     'MiAZPeriodicity', 'MiAZWSFont',
-    'MiAZSendMail',
+    'MiAZSendMail', 'MiAZWatchFolder',
 ]
 
 # Signal by signal, the objects a plugin can reach that outlive it.

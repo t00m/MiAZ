@@ -7,7 +7,26 @@
 """
 
 import os
+from collections import namedtuple
 from gettext import gettext as _
+
+from MiAZ.backend import util as util_module
+from MiAZ.backend.duplicates import file_digest
+
+# Files an operating system leaves in folders, never documents.
+JUNK_NAMES = {'thumbs.db', 'desktop.ini', '.ds_store', 'ehthumbs.db'}
+
+
+def is_junk(member):
+    """True for a path that is not a document: a folder, a hidden file, the
+    macOS resource fork folder, or an operating system's index file."""
+    if member.endswith('/'):
+        return True
+    parts = member.replace('\\', '/').split('/')
+    if '__MACOSX' in parts:
+        return True
+    name = parts[-1]
+    return not name or name.startswith('.') or name.lower() in JUNK_NAMES
 
 
 def expand_paths(paths, recursive: bool = False):
@@ -123,3 +142,54 @@ def import_paths(util, docs_dir: str, paths, report=None):
             report(_('{done} of {total}: {name}').format(
                 done=position, total=total, name=name), position / total)
     return imported, failed
+
+
+# What move_into_repository did with one file: `target` is the document made,
+# '' when the repository had that content already; `trashed` whether the
+# original left its folder; `error` why nothing was done, '' when it was.
+Moved = namedtuple('Moved', 'target trashed error')
+
+
+def file_stamp(path):
+    """(size, modification time) of a file, or None when it cannot be read."""
+    try:
+        status = os.stat(path)
+    except OSError:
+        return None
+    return status.st_size, status.st_mtime_ns
+
+
+def move_into_repository(util, docs_dir: str, source: str, content) -> Moved:
+    """Copy a file into the repository and send the original to the Trash.
+
+    The original goes only once the repository is known to hold the same bytes:
+    the copy is read back and compared, and a file that changed meanwhile is
+    left alone, since something is still writing it. `content` is the
+    ContentIndex of the repository.
+
+    Nothing is announced here. The caller emits 'filename-added' for the
+    target, from the main loop.
+    """
+    stamp = file_stamp(source)
+    digest = file_digest(source)
+    if stamp is None or digest is None:
+        return Moved('', False, _('it cannot be read'))
+    target = ''
+    if not content.holds(source, digest):
+        target = free_target(
+            docs_dir, util.filename_upper(util.filename_normalize(source)))
+        copied = util.filename_copy(source, target) and file_digest(target) == digest
+        if not copied or file_stamp(source) != stamp:
+            if os.path.exists(target):
+                os.unlink(target)
+            return Moved('', False, _('it could not be copied') if not copied
+                         else _('it is still being written'))
+        content.add(target)
+    elif file_stamp(source) != stamp:
+        return Moved('', False, _('it is still being written'))
+    try:
+        util_module.trash_file(source)
+    except OSError as error:
+        util.log.warning(f"'{source}' stays in its folder: {error}")
+        return Moved(target, False, '')
+    return Moved(target, True, '')

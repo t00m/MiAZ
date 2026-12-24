@@ -8897,6 +8897,84 @@ msgid_plural "{count} to confirm"
 msgstr[0] "{count} por confirmar"
 msgstr[1] "{count} por confirmar"
 
+msgid "it cannot be read"
+msgstr "no se puede leer"
+
+msgid "it could not be copied"
+msgstr "no se pudo copiar"
+
+msgid "it is still being written"
+msgstr "todavía se está escribiendo"
+
+msgid "Add the files that arrive in the folders you choose"
+msgstr "Añadir los archivos que llegan a las carpetas que elijas"
+
+msgid "Watched folders…"
+msgstr "Carpetas vigiladas…"
+
+msgid "Watched folders"
+msgstr "Carpetas vigiladas"
+
+msgid "Looking in the watched folders"
+msgstr "Mirando en las carpetas vigiladas"
+
+msgid "Adding from the watched folders"
+msgstr "Añadiendo desde las carpetas vigiladas"
+
+#, python-brace-format
+msgid "These files were not added:\n{items}"
+msgstr "Estos archivos no se han añadido:\n{items}"
+
+#, python-brace-format
+msgid "These files are in the repository, but could not go to the Trash. They stay in their folder and are not added again:\n{items}"
+msgstr "Estos archivos están en el repositorio, pero no se han podido mover a la Papelera. Se quedan en su carpeta y no se vuelven a añadir:\n{items}"
+
+msgid "Every file in these folders is added to this repository and the original goes to the Trash. Subfolders are left alone."
+msgstr "Cada archivo de estas carpetas se añade a este repositorio y el original va a la Papelera. Las subcarpetas no se tocan."
+
+msgid "Add folder…"
+msgstr "Añadir carpeta…"
+
+msgid "Not there now. MiAZ keeps looking for it."
+msgstr "Ahora no está. MiAZ la sigue buscando."
+
+msgid "Stop watching this folder"
+msgstr "Dejar de vigilar esta carpeta"
+
+msgid "No folder is watched"
+msgstr "No se vigila ninguna carpeta"
+
+msgid "This folder cannot be watched"
+msgstr "Esta carpeta no se puede vigilar"
+
+msgid "It is watched already."
+msgstr "Ya se está vigilando."
+
+msgid "It belongs to a MiAZ repository, and its documents would go to the Trash."
+msgstr "Pertenece a un repositorio de MiAZ, y sus documentos irían a la Papelera."
+
+msgid "Everything in it, now and later, is added to this repository and the original goes to the Trash."
+msgstr "Todo lo que contiene, ahora y más adelante, se añade a este repositorio y el original va a la Papelera."
+
+#, python-brace-format
+msgid "Watch “{name}”?"
+msgstr "¿Vigilar «{name}»?"
+
+msgid "Watch"
+msgstr "Vigilar"
+
+#, python-brace-format
+msgid "{count} document added from the watched folders"
+msgid_plural "{count} documents added from the watched folders"
+msgstr[0] "{count} documento añadido desde las carpetas vigiladas"
+msgstr[1] "{count} documentos añadidos desde las carpetas vigiladas"
+
+#, python-brace-format
+msgid "It holds {count} file now."
+msgid_plural "It holds {count} files now."
+msgstr[0] "Ahora contiene {count} archivo."
+msgstr[1] "Ahora contiene {count} archivos."
+
 #~ msgid ""
 #~ "Show or hide the sidebar.\n"
 #~ "Press F9 to toggle it.\n"

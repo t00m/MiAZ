@@ -144,7 +144,7 @@ MiAZ/
 │                 (no searchbar.py: search is a registered 'searchentry' widget)
 ├── data/
 │   └── resources/
-│       ├── plugins/              ← Built-in Peas plugins (19 with .plugin metadata)
+│       ├── plugins/              ← Built-in Peas plugins (20 with .plugin metadata)
 │       ├── icons/                ← App icons (scalable + flag SVGs)
 │       ├── conf/                 ← 6 default config JSON files (countries, extensions,
 │       │                            groups, languages, people, purposes)
@@ -704,7 +704,7 @@ Every entry point goes through `import_paths`, so a document added by dropping i
 ## Plugin system
 
 ### Location
-- **System** (bundled): `~/.local/share/MiAZ/resources/plugins/` (19 plugins with `.plugin` metadata)
+- **System** (bundled): `~/.local/share/MiAZ/resources/plugins/` (20 plugins with `.plugin` metadata)
 - **User** (imported): `~/.MiAZ/opt/plugins/`
 
 ### Discovery
@@ -1132,7 +1132,7 @@ PYTHONPATH=. python -m MiAZ.miaz
 - Hooks in `AppDir/bin/*.hook` run before MiAZ starts. `ca-certs.hook` points the bundled OpenSSL at the host's CA bundle (without it Python trusts no certificate on non-Debian hosts). `webkit-sandbox.hook` ships by default (`MIAZ_WEBKIT_SANDBOX_FALLBACK=0` at build time leaves it out): where unprivileged user namespaces are blocked (Ubuntu 24.04+ AppArmor), WebKit's bubblewrap sandbox cannot start and WebKit aborts the process when the first web view loads (SIGABRT, exit 134); the hook probes the bundled `bwrap` once and, only if it is refused, runs WebKit without its sandbox instead. Where namespaces work (Fedora, Arch, openSUSE, Debian, Ubuntu up to 23.10) the sandbox stays on. Pointing WebKit at the host `/usr/bin/bwrap` is not an alternative: Ubuntu grants `userns` per application binary path and ships no `bwrap` profile, and the bwrap path is compile-time, already rewritten by quick-sharun.
 - `test_appimage.sh` smoke-tests an image on a clean `ubuntu:22.04`: `--help`, then a window on Xvfb.
 
-## Existing plugins (19 with `.plugin` metadata)
+## Existing plugins (20 with `.plugin` metadata)
 
 Categories are those of each plugin's `.plugin` file. MiAZColumnVisibility and MiAZFullscreen were retired in 0.6: the column chooser remembers its choices (App config `workspace-columns`) and F11 is a core shortcut (`window-fullscreen`). A repository that still lists them in `plugins-used.json` loads without them.
 
@@ -1156,6 +1156,7 @@ Categories are those of each plugin's `.plugin` file. MiAZColumnVisibility and M
 | MiAZPeriodicity | Documents / Periodicity | Set document periodicity |
 | MiAZRelated | Documents / Search | Show the documents belonging to the same case |
 | MiAZSendMail | Documents / Export | Open a new message in the desktop's mail client through `xdg-email` with the selection attached; a Send to choice from MiAZContacts addresses when that plugin is loaded; `mailout/compose.py` has no GTK |
+| MiAZWatchFolder | Documents / Import | Add the files that arrive in chosen folders and move the originals to the Trash. It lists the folders every 10 s (`folderwatch/inbox.py`, no GTK), takes a file once two looks find it unchanged, and goes through `importer.move_into_repository`, which trashes the original only after reading the copy back. A repository, or a folder inside one, is refused |
 | MiAZWSFont | Interface / Accessibility | Modify workspace font name and size |
 
 `MiAZInsights` is the reference example for the WWW-publish + Browser-page pattern; `MiAZAutoScan` and `MiAZOCR` show background-thread work and vetoable activation.

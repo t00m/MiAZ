@@ -2,6 +2,7 @@ miaz (0.6.0-1) unstable; urgency=medium
 
   * New Calendar view (Ctrl+6) counts the shown documents per day, by month or year; a day or a month opens its documents in Details
   * New MiAZSendMail plugin: send the selected documents with your mail client, to the addresses MiAZContacts knows
+  * New MiAZWatchFolder plugin: files that arrive in the folders you choose are added by themselves, and the originals go to the Trash
   * MiAZContacts keeps several people for one sender or recipient
   * Every document action sits in one bar above the list, and active filters are coloured in the sidebar
   * Repository settings is one list, and plugins are a list that says what each one does, with a switch each

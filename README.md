@@ -235,13 +235,14 @@ are enabled **per repository**, from the repository settings, so a work reposito
 can scan and export while a personal one stays plain. Switching repository unloads
 the plugins of the one you leave and loads the ones the new one enables.
 
-Eighteen ship with the app, plus the `HelloWorld` example.
+Nineteen ship with the app, plus the `HelloWorld` example.
 
 **More ways in**
 
 | Plugin | What it does |
 |---|---|
 | MiAZImportFromZip | Add the documents inside a ZIP file, skipping the ones already there |
+| MiAZWatchFolder | Add whatever arrives in the folders you choose, and send the originals to the Trash |
 | MiAZImportFromScan | Open your scanning application, or a command you choose |
 | MiAZAutoScan | Scan in the background and import straight into the repository; a multi-page PDF scan is one document |
 

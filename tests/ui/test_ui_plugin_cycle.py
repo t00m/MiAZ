@@ -126,7 +126,7 @@ def test_the_sandbox_can_see_every_bundled_plugin(miaz, plugin_names):
     'MiAZExport2Zip', 'MiAZImportFromScan',
     'MiAZImportFromZip', 'MiAZInsights', 'MiAZOCR', 'MiAZOikos',
     'MiAZPeriodicity', 'MiAZWSFont',
-    'MiAZSendMail',
+    'MiAZSendMail', 'MiAZWatchFolder',
 ])
 def test_a_plugin_survives_two_cycles(miaz, plugin_name):
     """Load, unload, load, unload, load. The shared state must not drift.

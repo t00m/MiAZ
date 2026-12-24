@@ -55,6 +55,46 @@ def _by_size(paths):
     return sizes
 
 
+class ContentIndex:
+    """Whether a file is already a document of a repository, by its content.
+
+    Compared by size first and by sha256 only when a size matches, so asking
+    does not hash the whole repository. It reads the folder once, when made:
+    say with add() what is copied in afterwards.
+    """
+
+    def __init__(self, docs_dir):
+        try:
+            with os.scandir(docs_dir) as entries:
+                names = [entry.path for entry in entries
+                         if entry.is_file(follow_symlinks=False)
+                         and not entry.name.startswith('.')]
+        except OSError as error:
+            log.error(f"Cannot list '{docs_dir}': {error}")
+            names = []
+        self._sizes = _by_size(names)
+        self._digests = {}
+
+    def add(self, path):
+        for size, paths in _by_size([path]).items():
+            self._sizes.setdefault(size, []).extend(paths)
+
+    def holds(self, path, digest=None) -> bool:
+        """Whether the repository has this file's content. Pass its digest
+        when it is known already."""
+        for size in _by_size([path]):
+            for candidate in self._sizes.get(size, ()):
+                if digest is None:
+                    digest = file_digest(path)
+                    if digest is None:
+                        return False
+                if candidate not in self._digests:
+                    self._digests[candidate] = file_digest(candidate)
+                if self._digests[candidate] == digest:
+                    return True
+        return False
+
+
 def find_duplicates(paths):
     """{path: [other paths with identical content]}, exact matches only.
 

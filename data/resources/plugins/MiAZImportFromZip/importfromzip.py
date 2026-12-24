@@ -14,8 +14,8 @@ from gi.repository import Gio
 from gi.repository import GLib
 from gi.repository import Gtk
 
-from MiAZ.backend.duplicates import file_digest
-from MiAZ.backend.importer import free_target
+from MiAZ.backend.duplicates import ContentIndex
+from MiAZ.backend.importer import free_target, is_junk
 from MiAZ.backend.tasks import run_in_background
 from MiAZ.frontend.desktop.services.pluginsystem import MiAZExtension, MiAZPlugin
 
@@ -36,22 +36,6 @@ plugin_info = {
 }
 
 
-# Files an operating system leaves in folders, never documents.
-JUNK_NAMES = {'thumbs.db', 'desktop.ini', '.ds_store', 'ehthumbs.db'}
-
-
-def is_junk(member):
-    """True for a ZIP member that is not a document: a folder, a hidden file,
-    the macOS resource fork folder, or an operating system's index file."""
-    if member.endswith('/'):
-        return True
-    parts = member.replace('\\', '/').split('/')
-    if '__MACOSX' in parts:
-        return True
-    name = parts[-1]
-    return not name or name.startswith('.') or name.lower() in JUNK_NAMES
-
-
 def documents_in_zip(zip_path):
     """(documents, skipped): the member names worth importing, and how many
     were left out as junk. Raises zipfile.BadZipFile for a file that is not a
@@ -64,42 +48,10 @@ def documents_in_zip(zip_path):
 
 
 def already_present(docs_dir, filepaths):
-    """The files whose content is already a document in the repository.
-
-    Compared by size first and by sha256 only when the size matches, so a ZIP
-    imported twice does not hash the whole repository.
-    """
-    sizes = {}
-    try:
-        entries = list(os.scandir(docs_dir))
-    except OSError:
-        return set()
-    for entry in entries:
-        if entry.is_file(follow_symlinks=False) and not entry.name.startswith('.'):
-            try:
-                sizes.setdefault(entry.stat().st_size, []).append(entry.path)
-            except OSError:
-                continue
-    digests = {}
-    present = set()
-    for filepath in filepaths:
-        try:
-            size = os.path.getsize(filepath)
-        except OSError:
-            continue
-        candidates = sizes.get(size)
-        if not candidates:
-            continue
-        digest = file_digest(filepath)
-        if digest is None:
-            continue
-        for candidate in candidates:
-            if candidate not in digests:
-                digests[candidate] = file_digest(candidate)
-            if digests[candidate] == digest:
-                present.add(filepath)
-                break
-    return present
+    """The files whose content is already a document in the repository, so a
+    ZIP imported twice adds nothing."""
+    content = ContentIndex(docs_dir)
+    return {path for path in filepaths if content.holds(path)}
 
 
 def copy_into_repository(util, docs_dir, filepaths, log):
