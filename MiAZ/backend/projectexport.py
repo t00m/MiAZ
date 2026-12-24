@@ -32,6 +32,7 @@ _PAGE = """<!DOCTYPE html>
 body {{ font-family: sans-serif; max-width: 70em; margin: 2em auto; padding: 0 1em; }}
 table {{ border-collapse: collapse; width: 100%; }}
 th, td {{ text-align: left; padding: 0.4em; border-bottom: 1px solid #ccc; vertical-align: top; }}
+pre {{ font-family: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }}
 </style>
 </head>
 <body>
@@ -99,7 +100,7 @@ def index_csv(project, named) -> str:
     return out.getvalue()
 
 
-def index_html(project, named) -> str:
+def index_html(project, named, notes=()) -> str:
     documents, missing, not_needed = _rows(project, named)
     escape = html.escape
     parts = []
@@ -132,7 +133,22 @@ def index_html(project, named) -> str:
             ''.join('<li>{}</li>'.format(
                 escape(f'{label}: {reason}' if reason else label))
                 for label, reason in not_needed)))
+    if notes:
+        parts.append('<h2>{}</h2>'.format(escape(_('Notes'))))
+        names = {item.id: name for item, name in named}
+        parts.extend(_note_html(note, names) for note in notes)
     return _PAGE.format(title=escape(project.title), body='\n'.join(parts))
+
+
+def _note_html(note, names) -> str:
+    """A note as it was written, under its date and what it is about."""
+    heading = html.escape(note.date[:10])
+    if note.document_id:
+        name = names.get(note.document_id)
+        heading += ' · ' + (html.escape(note.document_id) if name is None
+                            else '<a href="{}">{}</a>'.format(
+                                html.escape(_url(name)), html.escape(name)))
+    return '<h3>{}</h3>\n<pre>{}</pre>'.format(heading, html.escape(note.body))
 
 
 def _url(name: str) -> str:
@@ -140,13 +156,16 @@ def _url(name: str) -> str:
 
 
 def export_project(project, items, docs_dir: str, target: str,
-                   readable: bool = True, report=None) -> list:
+                   readable: bool = True, report=None, notes=()) -> list:
     """Write the package and return the documents that could not be read.
 
     A target ending in .zip is a ZIP file, written beside its final place and
     moved there when it is complete. Any other is a folder: a new one, since
     mixing the package with files that are already there would lose which is
     which. Raises OSError when the target itself cannot be written.
+
+    `notes` go at the end of index.html. Whoever calls decides which: they
+    may hold what was never meant for the person the package is for.
     """
     named = package_names(items, readable)
     failed, done = [], []
@@ -166,7 +185,7 @@ def export_project(project, items, docs_dir: str, target: str,
                         done.append((item, name))
                     except FileNotFoundError:
                         failed.append(item.id)
-                package.writestr(INDEX_HTML, index_html(project, done))
+                package.writestr(INDEX_HTML, index_html(project, done, notes))
                 package.writestr(INDEX_CSV, index_csv(project, done))
             os.replace(partial, target)
         finally:
@@ -183,7 +202,7 @@ def export_project(project, items, docs_dir: str, target: str,
             done.append((item, name))
         except FileNotFoundError:
             failed.append(item.id)
-    for name, text in ((INDEX_HTML, index_html(project, done)),
+    for name, text in ((INDEX_HTML, index_html(project, done, notes)),
                        (INDEX_CSV, index_csv(project, done))):
         with open(os.path.join(target, name), 'w', encoding='utf-8',
                   newline='') as fout:

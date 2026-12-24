@@ -391,6 +391,12 @@ class MiAZProjects(GObject.GObject):
         self.app.add_widget('projects-unassign-dialog', dialog)
         dialog.present(self.app.get_dialog_parent())
 
+    # Notes
+    def notes(self, project):
+        """The notes on a project, and those on its documents: two lists."""
+        return self.app.get_service('notes').notes_of_project(
+            project, self.documents(project))
+
     # Money, when MiAZOikos is on
     def totals(self, items):
         """[(currency, income, expense, net)] as text, or [] without Oikos."""

@@ -15,11 +15,14 @@ from gettext import gettext as _, ngettext
 
 from MiAZ.backend import importer, rename
 from MiAZ.backend.log import MiAZLog, debug_requested, set_console_level
-from MiAZ.backend.notes import NotesStore, notes_dir
+from MiAZ.backend.notes import (NotesStore, newest_first, note_matches,
+                                notes_dir)
 from MiAZ.backend.plugins import (MiAZPluginCore, discover_commands,
                                   parse_operations)
 from MiAZ.backend.models import Country, Group, Purpose, SentBy, SentTo
 from MiAZ.backend.projectexport import export_project
+from MiAZ.backend.projectnotes import (ProjectNotes, notes_of_documents,
+                                       without_ocr)
 from MiAZ.backend.projects import NOT_NEEDED, RECEIVED
 from MiAZ.backend.query import (ANY, DATE_PRESET_ALL, DATE_PRESETS, DATE_RANGE,
                                 NONE, DocumentQuery, resolve_preset)
@@ -317,9 +320,11 @@ def _project_export(app, args, project, items, stdout, stderr):
         return 2
     if args.zip and not target.lower().endswith('.zip'):
         target += '.zip'
+    notes = _notes_of_project(app, project, items) if args.notes else ()
     try:
         failed = export_project(project, items, app.get_service('repo').docs,
-                                target, readable=not args.original_names)
+                                target, readable=not args.original_names,
+                                notes=without_ocr(notes))
     except OSError as error:
         stderr.write(_('could not export: {error}\n').format(error=error))
         return 3
@@ -662,7 +667,7 @@ def cmd_fields(app, args, stdout, stderr):
 
 NOTE_COLUMNS = (
     ('DATE', 'date'),
-    ('DOCUMENT', 'document_id'),
+    ('DOCUMENT', 'about'),
     ('CATEGORY', 'category'),
     ('PRIORITY', 'priority'),
     ('STATUS', 'status'),
@@ -675,6 +680,7 @@ def as_note_record(note):
     return {
         'path': note.path,
         'document': note.document_id,
+        'project': note.project,
         'date': note.date,
         'author': note.author,
         'category': note.category,
@@ -709,11 +715,23 @@ def render_notes(notes, store, args, stream):
         return
 
     for note in notes:
-        stream.write(f'{note.date}  {note.document_id}  {note.summary}\n')
+        stream.write(f'{note.date}  {note.about}  {note.summary}\n')
+
+
+def _notes_store(app):
+    return NotesStore(notes_dir(app.get_service('repo').docs),
+                      MiAZLog('MiAZ.CLI.Notes'))
+
+
+def _notes_of_project(app, project, items):
+    """The notes on a project, then those on its documents."""
+    own = ProjectNotes(app.get_service('repo').docs)
+    return (own.notes(project.key, project.title)
+            + notes_of_documents(_notes_store(app), [item.id for item in items]))
 
 
 def cmd_notes(app, args, stdout, stderr):
-    """Read the notes filed against the documents.
+    """Read the notes filed against the documents and the projects.
 
     0 with results, 1 without, 2 when the flags are wrong. It reads and does
     not write: creating and deleting notes is the window's, and MiAZOCR files
@@ -726,20 +744,33 @@ def cmd_notes(app, args, stdout, stderr):
         return 2
 
     repository = app.get_service('repo')
-    store = NotesStore(notes_dir(repository.docs), MiAZLog('MiAZ.CLI.Notes'))
-    notes = store.search(text=args.text or '',
-                         document=args.document or '',
-                         category=args.category or '',
-                         status=args.status or '',
-                         priority=args.priority or '')
+    store = _notes_store(app)
+    if args.project:
+        project = find_project(app, args.project, stderr)
+        if project is None:
+            return 2
+        every = _notes_of_project(app, project, project.documents(
+            app.get_service('index').documents()))
+    else:
+        titles = {project.key: project.title
+                  for project in repository.projects.all()}
+        every = store.search() + ProjectNotes(repository.docs).all_notes(titles)
+    notes = newest_first(
+        note for note in every
+        if note_matches(note, text=args.text or '',
+                        document=args.document or '',
+                        category=args.category or '',
+                        status=args.status or '',
+                        priority=args.priority or ''))
     if args.limit:
         notes = notes[:args.limit]
 
     if not notes:
         # A repository with no notes at all and a filter that matched none are
         # different answers, and silence reads as a broken command.
-        if not store.list_all():
-            stderr.write(_('this repository has no notes\n'))
+        if not every:
+            stderr.write(_('this project has no notes\n') if args.project
+                         else _('this repository has no notes\n'))
         return 1
 
     render_notes(notes, store, args, stdout)
@@ -1017,10 +1048,12 @@ def build_parser(search_paths=None, env=None, repo=None):
                         default=argparse.SUPPRESS,
                         help=_('Which repository to work on'))
 
-    notes = commands.add_parser('notes', help=_('Read the notes on documents'))
+    notes = commands.add_parser('notes', help=_('Read the notes on documents and projects'))
     notes.add_argument('text', nargs='?',
                        help=_('Free text to look for in the note, its header '
-                              'or the document it is filed against'))
+                              'or what it is filed against'))
+    notes.add_argument('--project', metavar='PROJECT',
+                       help=_('Only notes on a project and on its documents'))
     notes.add_argument('--document', metavar='TEXT',
                        help=_('Only notes on documents whose name holds this'))
     notes.add_argument('--category', metavar='TEXT',
@@ -1057,6 +1090,8 @@ def build_parser(search_paths=None, env=None, repo=None):
     where.add_argument('--dir', metavar='FOLDER', help=_('Write a new folder'))
     export.add_argument('--original-names', action='store_true',
                         help=_('Keep the MiAZ filenames'))
+    export.add_argument('--notes', action='store_true',
+                        help=_('Put the notes in the index, without OCR text'))
     for subparser in (show, export):
         subparser.add_argument('project', metavar='PROJECT',
                                help=_('Its key, or part of its title'))

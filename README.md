@@ -261,9 +261,9 @@ in the app, with a column in the workspace showing which documents have them
 and a sidebar switch to show only those. They were a plugin until 0.3.
 
 Projects are built in too: the documents of one matter, a deadline, and a list
-of what is still missing. Documents join by hand or by a rule, a project can be
-copied for next year and exported with an index, and the filename never changes.
-They were a plugin until 0.6.
+of what is still missing. Documents join by hand or by a rule, a project can
+have notes of its own, be copied for next year and exported with an index, and
+the filename never changes. They were a plugin until 0.6.
 
 | Plugin | What it does |
 |---|---|

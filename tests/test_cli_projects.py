@@ -9,6 +9,9 @@ import zipfile
 
 import pytest
 
+from MiAZ.backend.log import MiAZLog
+from MiAZ.backend.notes import NotesStore, notes_dir
+from MiAZ.backend.projectnotes import ProjectNotes
 from MiAZ.frontend.console.cli import main
 
 BANK = '20250310-ES-FIN-BANK-CERT-interest-ANNA.pdf'
@@ -38,6 +41,7 @@ def run(tmp_path, miaz_env, make_repo, register_repo):
         out, err = io.StringIO(), io.StringIO()
         code = main(list(argv), out, err, env=miaz_env)
         return code, out.getvalue(), err.getvalue()
+    call.repo = repo
     return call
 
 
@@ -82,3 +86,55 @@ def test_the_help_lists_it(run, capsys):
     with pytest.raises(SystemExit):
         run('project', '--help')
     assert 'export' in capsys.readouterr().out
+
+
+# Notes
+
+def write_notes(run):
+    documents = NotesStore(notes_dir(run.repo), MiAZLog('test'))
+    documents.create(BANK, {}, 'ask for the <original>')
+    documents.create(BANK, {'Category': 'OCR'}, 'read by a machine')
+    documents.create(CAR, {}, 'winter tyres')
+    ProjectNotes(run.repo).create('TAX2025', {}, 'call the adviser')
+
+
+def test_the_notes_of_a_project_and_of_its_documents(run):
+    write_notes(run)
+    code, out, _err = run('notes', '--project', 'taxes 2025', '--json')
+    records = json.loads(out)
+    assert code == 0 and len(records) == 3
+    own, = [record for record in records if record['project']]
+    assert (own['project'], own['document']) == ('TAX2025', '')
+    assert own['body'] == 'call the adviser'
+    assert {record['document'] for record in records} == {'', BANK}
+    # The filters narrow it further.
+    code, out, _err = run('notes', 'adviser', '--project', 'TAX2025')
+    assert code == 0 and out.endswith('  Taxes 2025  call the adviser\n')
+
+
+def test_every_note_includes_those_on_projects(run):
+    write_notes(run)
+    assert len(json.loads(run('notes', '--json')[1])) == 4
+    # The title of the project is searched as a document name is.
+    assert 'call the adviser' in run('notes', 'taxes')[1]
+    assert 'adviser' not in run('notes', '--document', 'BANK')[1]
+
+
+def test_a_project_without_notes_says_so(run):
+    assert run('notes', '--project', 'CAR') == (
+        1, '', 'this project has no notes\n')
+    assert run('notes', '--project', 'nothing')[0] == 2
+
+
+def test_the_package_has_the_notes_when_asked(run, tmp_path):
+    write_notes(run)
+
+    def index_of(*flags):
+        target = tmp_path / f'package{len(flags)}'
+        assert run('project', 'export', 'TAX2025', '--dir', str(target), *flags)[0] == 0
+        return (target / 'index.html').read_text(encoding='utf-8')
+    assert 'adviser' not in index_of()
+    page = index_of('--notes')
+    assert 'call the adviser' in page
+    assert 'ask for the &lt;original&gt;' in page
+    assert 'machine' not in page and 'winter' not in page

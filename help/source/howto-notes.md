@@ -4,7 +4,7 @@ Feature: Notes
 HelpId: notes
 Level: basic
 Order: 410
-Related: plugin-miazocr.md
+Related: howto-projects.md, plugin-miazocr.md
 Section: Notes and projects
 Summary: Write notes on documents, find them again, and back them up.
 ---
@@ -27,6 +27,9 @@ With several documents selected, the same note is filed against each of them:
 useful for a batch that arrived together, such as the papers from one
 appointment.
 
+A project can have notes of its own, see
+[Write notes on a project](howto-projects.md#notes).
+
 ## Find notes {#find}
 
 - In the document list, the **Notes** column, first in the table, shows a
@@ -43,12 +46,16 @@ appointment.
 The list is on the left and the selected note beside it. Click a column title
 to sort. In a narrow window the note goes under the list.
 
-- **Search in notes** looks in the text, the document name and the details.
+- **Search in notes** looks in the text, the document or project it is on, and
+  the details.
 - The lists beside it narrow by status, priority and category, and choose
   between all notes, the **Notes of the documents shown** in Documents, and
   **Orphan notes**.
+- Once there are projects, another list keeps the notes on one project and on
+  its documents. **Deleted projects** are notes kept when their project went.
 - **Show document** goes to Documents and selects the document of the note.
-  With several notes selected, it selects all their documents.
+  With several notes selected, it selects all their documents. For a note on a
+  project it reads **Show project**.
 
 ## Change several notes at once {#several}
 

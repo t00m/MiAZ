@@ -269,6 +269,14 @@ class Note:
     document_id: str
     header: Dict[str, str]
     body: str
+    # Set for a note on a project, which has no document_id.
+    project: str = ''
+    project_title: str = ''
+
+    @property
+    def about(self) -> str:
+        """What the note is filed against: a document or a project."""
+        return self.document_id or self.project_title
 
     @property
     def author(self) -> str:
@@ -296,13 +304,39 @@ class Note:
         return NotesStore.summary_of(self.body)
 
 
+def note_matches(note: Note, text: str = '', document: str = '',
+                 category: str = '', status: str = '', priority: str = '') -> bool:
+    """Whether a note passes every filter given. See NotesStore.search."""
+    if not holds(note.document_id, document):
+        return False
+    # Either spelling finds a note: the stored one, or the word the window
+    # shows for it.
+    if not all(holds(value, wanted) or holds(label_of(value), wanted)
+               for value, wanted in ((note.category, category),
+                                     (note.status, status),
+                                     (note.priority, priority))):
+        return False
+    return not text or holds('\n'.join(
+        [note.about, note.body, *note.header.values()]), text)
+
+
+def newest_first(notes) -> List[Note]:
+    """By the date the header carries, which is the date a listing shows.
+
+    The filename timestamp is the note's creation and stops moving when a
+    note is edited, which would leave a listing looking unsorted.
+    """
+    return sorted(notes, key=lambda note: (note.date, note.path), reverse=True)
+
+
 class NotesStore:
     """File-based store for plain Markdown notes with a YAML-style header."""
 
-    def __init__(self, data_dir: str, log):
+    def __init__(self, data_dir: str, log, create: bool = True):
+        """`create=False` leaves the folder to be made by the first note."""
         self.data_dir = data_dir
         self.log = log
-        if not os.path.exists(self.data_dir):
+        if create and not os.path.exists(self.data_dir):
             try:
                 os.makedirs(self.data_dir, exist_ok=True)
             except Exception as error:
@@ -443,31 +477,16 @@ class NotesStore:
         repository holds tens of them, not thousands, and the all-notes view
         already reads them all to show them.
         """
-        found = []
-        for path in self.list_all():
-            header, body = self.read(path)
-            note = Note(path=path, document_id=self.document_id_of(path),
-                        header=header, body=body)
-            if not holds(note.document_id, document):
-                continue
-            # Either spelling finds a note: the stored one, or the word the
-            # window shows for it.
-            if not all(holds(value, wanted) or holds(label_of(value), wanted)
-                       for value, wanted in ((note.category, category),
-                                             (note.status, status),
-                                             (note.priority, priority))):
-                continue
-            if text:
-                haystack = '\n'.join([note.document_id, body,
-                                      *header.values()])
-                if not holds(haystack, text):
-                    continue
-            found.append(note)
-        # By the date the header carries, which is the date a listing shows.
-        # The filename timestamp is the note's creation and stops moving when
-        # a note is edited, which would leave a listing looking unsorted.
-        return sorted(found, key=lambda note: (note.date, note.path),
-                      reverse=True)
+        return newest_first(
+            note for note in map(self.load, self.list_all())
+            if note_matches(note, text, document, category, status, priority))
+
+    def load(self, path: str, **project) -> Note:
+        """One note, read. A note on a project says so and has no document."""
+        header, body = self.read(path)
+        return Note(path=path, header=header, body=body,
+                    document_id='' if project else self.document_id_of(path),
+                    **project)
 
     def document_id_of(self, note_path: str) -> str:
         name = os.path.basename(note_path)
@@ -566,6 +585,7 @@ class NotesStore:
     def _write(self, note_path: str, header: Dict[str, str], body: str) -> None:
         content = self.serialize_header(header) + '\n' + (body or '')
         try:
+            os.makedirs(os.path.dirname(note_path), exist_ok=True)
             with open(note_path, 'w', encoding='utf-8', newline='\n') as fout:
                 fout.write(content)
         except Exception as error:

@@ -31,6 +31,8 @@ from gi.repository import Gtk
 from MiAZ.backend.log import MiAZLog
 from MiAZ.backend.notes import (CategoryStore, NotesBackup, NotesStore,
                                 notes_dir)
+from MiAZ.backend.projectnotes import (NOTE_NAME, ProjectNotes,
+                                       notes_of_documents)
 from MiAZ.frontend.desktop.widgets import palette
 from MiAZ.frontend.desktop.widgets.notesallview import NotesAllView
 from MiAZ.frontend.desktop.widgets.noteslistview import NotesListView
@@ -65,6 +67,10 @@ class MiAZNotes(GObject.GObject):
     """Notes, as the window sees them."""
 
     __gtype_name__ = 'MiAZNotes'
+    __gsignals__ = {
+        # A note was written, moved or deleted, wherever it was done.
+        'notes-changed': (GObject.SignalFlags.RUN_LAST, None, ()),
+    }
 
     def __init__(self, app):
         super().__init__()
@@ -82,6 +88,7 @@ class MiAZNotes(GObject.GObject):
         self.store = NotesStore(data_dir, self.log)
         self.backup = NotesBackup(data_dir, self.log)
         self.categories = CategoryStore(data_dir, self.log)
+        self.project_notes = ProjectNotes(self.repository.docs or '', self.log)
 
         self._win_per_doc = None
         self._postit_board = None
@@ -198,10 +205,15 @@ class MiAZNotes(GObject.GObject):
         self._all_notes = NotesAllView(
             self.app, self.store, self.backup, self.log,
             category_store=self.categories,
+            project_notes=self.project_notes,
             on_changed=self._on_page_changed,
             compute_existing_document_ids=self._existing_document_ids,
             compute_visible_document_ids=self._visible_document_ids,
         )
+        projects = self.app.get_service('projects')
+        if projects is not None:
+            projects.connect('projects-changed',
+                             lambda *_a: self._all_notes.projects_changed())
         self.workspace.add_stack_page(
             self._all_notes, 'notes-all', _('Notes'),
             'accessories-text-editor-symbolic')
@@ -487,7 +499,8 @@ class MiAZNotes(GObject.GObject):
         self._css_provider = None
 
     def _open_doc_window(self, document_id: str, select_note=None,
-                         start_new: bool = False, document_ids=None):
+                         start_new: bool = False, document_ids=None,
+                         store=None, title='', empty=''):
         if not document_id:
             return
         if self._win_per_doc is not None:
@@ -496,16 +509,53 @@ class MiAZNotes(GObject.GObject):
             except Exception as error:
                 self.log.debug(f"Destroy previous per-doc window: {error}")
             self._win_per_doc = None
-        win = NotesListView(self.app, self.store, self.backup,
+        win = NotesListView(self.app, store or self.store, self.backup,
                             document_id, self.log,
                             select_note=select_note,
                             category_store=self.categories,
                             on_changed=self._notes_changed,
                             start_new=start_new,
-                            document_ids=document_ids)
+                            document_ids=document_ids, title=title, empty=empty)
         win.connect('close-request', self._on_per_doc_closed)
         self._win_per_doc = win
         win.present()
+
+    def open_project_notes(self, project, select_note=None, start_new=False):
+        """The notes window on the notes of a project."""
+        self._open_doc_window(
+            NOTE_NAME, select_note=select_note, start_new=start_new,
+            store=self.project_notes.store(project.key), title=project.title,
+            empty=_('Create the first note for this project.'))
+
+    def open_document_note(self, document_id, note_path):
+        """The notes window on a document, with one of its notes selected."""
+        self._open_doc_window(document_id, select_note=note_path)
+
+    def notes_of_project(self, project, documents):
+        """What is written on a project, and on the documents given: two
+        lists, newest first."""
+        return (self.project_notes.notes(project.key, project.title),
+                notes_of_documents(self.store, [item.id for item in documents]))
+
+    def delete_note(self, note_path):
+        self.store.delete(note_path)
+        self._notes_changed()
+
+    def delete_project_notes(self, key) -> int:
+        """Delete every note on a project; those of its documents stay."""
+        window = self._win_per_doc
+        if (window is not None
+                and window.store.data_dir == self.project_notes.folder(key)):
+            self._close_windows()
+        count = self.project_notes.delete(key)
+        self._notes_changed()
+        return count
+
+    def show_page(self, project=None):
+        """The Notes page, narrowed to a project when one is given."""
+        self._on_open_all_notes()
+        if project is not None and self._all_notes is not None:
+            self._all_notes.show_project(project)
 
     def _on_per_doc_closed(self, *_args):
         self._win_per_doc = None
@@ -563,6 +613,8 @@ class MiAZNotes(GObject.GObject):
             # The filter predicate and the highlight both read the set
             # above, so re-binding the rows is the whole job.
             self.workspace.refresh_rows()
+        # Every change ends here, so this is the one place that says so.
+        self.emit('notes-changed')
 
     def _on_workspace_view_changed(self, *_args):
         self._update_indicator()
@@ -637,8 +689,7 @@ class MiAZNotes(GObject.GObject):
         def done(_ok, _result):
             if self._win_per_doc is not None:
                 self._win_per_doc.refresh()
-            if self._all_notes is not None:
-                self._all_notes.refresh()
+            self._notes_changed()
 
         self._run(work, _('Restoring notes'), on_close=done)
 
@@ -705,8 +756,10 @@ class MiAZNotes(GObject.GObject):
         self.store = NotesStore(data_dir, self.log)
         self.backup = NotesBackup(data_dir, self.log)
         self.categories = CategoryStore(data_dir, self.log)
+        self.project_notes = ProjectNotes(self.repository.docs, self.log)
         if self._all_notes is not None:
-            self._all_notes.set_stores(self.store, self.backup, self.categories)
+            self._all_notes.set_stores(self.store, self.backup, self.categories,
+                                       self.project_notes)
             GLib.idle_add(self._all_notes.refresh)
         # Recompute the "only with notes" set against the new repository.
         GLib.idle_add(self._refresh_notes_filter)

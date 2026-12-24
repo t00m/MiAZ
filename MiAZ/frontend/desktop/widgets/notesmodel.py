@@ -19,7 +19,11 @@ class Note(GObject.GObject):
     __gtype_name__ = 'MiAZNotesNote'
 
     path = GObject.Property(type=str)
+    # Empty for a note on a project, which has the project's key instead.
     document_id = GObject.Property(type=str)
+    project = GObject.Property(type=str)
+    # The document or the title of the project, whichever it is filed against.
+    about = GObject.Property(type=str)
     author = GObject.Property(type=str)
     category = GObject.Property(type=str)
     date = GObject.Property(type=str)
@@ -37,20 +41,27 @@ class Note(GObject.GObject):
             self.set_property(key.replace('_', '-'), value)
 
 
-def load_note(store, note_path: str) -> Note:
-    """Read one note file into a row."""
-    header, body = store.read(note_path)
-    document_id = store.document_id_of(note_path)
+def note_row(note) -> Note:
+    """A row for a note read by the backend."""
+    header = note.header
     shown = [label_of(header.get(key, ''))
              for key in ('Category', 'Priority', 'Status')]
     return Note(
-        path=note_path,
-        document_id=document_id,
+        path=note.path,
+        document_id=note.document_id,
+        project=note.project,
+        about=note.about,
         author=header.get('Author', ''),
         category=header.get('Category', ''),
         date=header.get('Date', ''),
         priority=header.get('Priority', ''),
         status=header.get('Status', ''),
-        summary=store.summary_of(body),
-        haystack='\n'.join([document_id, *header.values(), *shown, body]).lower(),
+        summary=note.summary,
+        haystack='\n'.join([note.about, *header.values(), *shown,
+                            note.body]).lower(),
     )
+
+
+def load_note(store, note_path: str) -> Note:
+    """Read one note file into a row."""
+    return note_row(store.load(note_path))

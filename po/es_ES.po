@@ -1043,18 +1043,6 @@ msgstr "Añadir una clave, o describir una que ya existe"
 msgid "Remove a key, unless documents still carry it"
 msgstr "Quitar una clave, salvo que algún documento la use todavía"
 
-#: MiAZ/frontend/console/cli.py:910
-msgid "Read the notes on documents"
-msgstr "Leer las notas de los documentos"
-
-#: MiAZ/frontend/console/cli.py:912
-msgid ""
-"Free text to look for in the note, its header or the document it is filed "
-"against"
-msgstr ""
-"Texto libre que buscar en la nota, su cabecera o el documento al que "
-"pertenece"
-
 #: MiAZ/frontend/console/cli.py:915
 msgid "Only notes on documents whose name holds this"
 msgstr "Solo notas de documentos cuyo nombre contiene esto"
@@ -9873,3 +9861,121 @@ msgstr "Mostrar los documentos de este año en Detalles"
 #: MiAZ/frontend/desktop/widgets/calendarview.py
 msgid "Show the documents of this month in Details"
 msgstr "Mostrar los documentos de este mes en Detalles"
+
+#: MiAZ/frontend/desktop/services/notes.py
+msgid "Create the first note for this project."
+msgstr "Cree la primera nota de este proyecto."
+
+#: MiAZ/frontend/desktop/widgets/notesallview.py
+msgid "Document or project"
+msgstr "Documento o proyecto"
+
+#: MiAZ/frontend/desktop/widgets/notesallview.py
+msgid "Notes on a project and on its documents"
+msgstr "Notas de un proyecto y de sus documentos"
+
+#: MiAZ/frontend/desktop/widgets/notesallview.py
+msgid "Project {title}"
+msgstr "Proyecto {title}"
+
+#: MiAZ/frontend/desktop/widgets/notesallview.py
+msgid "{title} (deleted project)"
+msgstr "{title} (proyecto eliminado)"
+
+#: MiAZ/frontend/desktop/widgets/notesallview.py
+msgid "This project was deleted and its notes were kept"
+msgstr "Este proyecto se eliminó y sus notas se conservaron"
+
+#: MiAZ/frontend/desktop/widgets/notesallview.py
+msgid "Deleted projects"
+msgstr "Proyectos eliminados"
+
+#: MiAZ/frontend/desktop/widgets/notesallview.py
+msgid "Show project"
+msgstr "Mostrar proyecto"
+
+#: MiAZ/frontend/desktop/widgets/projectdialogs.py
+msgid "Also delete its {count} note"
+msgid_plural "Also delete its {count} notes"
+msgstr[0] "Eliminar también su nota"
+msgstr[1] "Eliminar también sus {count} notas"
+
+#: MiAZ/frontend/desktop/widgets/projectdialogs.py
+msgid "The notes of its documents always stay"
+msgstr "Las notas de sus documentos se conservan siempre"
+
+#: MiAZ/frontend/desktop/widgets/projectdialogs.py
+msgid "Include notes"
+msgstr "Incluir notas"
+
+#: MiAZ/frontend/desktop/widgets/projectdialogs.py
+msgid "{count} note, on the project or its documents, without OCR text"
+msgid_plural "{count} notes, on the project and its documents, without OCR text"
+msgstr[0] "{count} nota, del proyecto o de sus documentos, sin el texto de OCR"
+msgstr[1] "{count} notas, del proyecto y de sus documentos, sin el texto de OCR"
+
+#: MiAZ/frontend/desktop/widgets/projectview.py
+msgid "Delete this note?"
+msgstr "¿Eliminar esta nota?"
+
+#: MiAZ/frontend/desktop/widgets/projectview.py
+msgid "The text OCR read from the documents is kept as notes too"
+msgstr "El texto que el OCR leyó de los documentos también se guarda como notas"
+
+#: MiAZ/frontend/desktop/widgets/projectview.py
+msgid "Show in Notes"
+msgstr "Mostrar en Notas"
+
+#: MiAZ/frontend/desktop/widgets/projectview.py
+msgid "Show {count} OCR text"
+msgid_plural "Show {count} OCR texts"
+msgstr[0] "Mostrar {count} texto de OCR"
+msgstr[1] "Mostrar {count} textos de OCR"
+
+#: MiAZ/frontend/desktop/widgets/projectview.py
+msgid "{count} on the project"
+msgid_plural "{count} on the project"
+msgstr[0] "{count} del proyecto"
+msgstr[1] "{count} del proyecto"
+
+#: MiAZ/frontend/desktop/widgets/projectview.py
+msgid "{count} on its documents"
+msgid_plural "{count} on its documents"
+msgstr[0] "{count} de sus documentos"
+msgstr[1] "{count} de sus documentos"
+
+#: MiAZ/frontend/desktop/widgets/projectview.py
+msgid "Write here what concerns the whole project. The notes of its documents are listed too."
+msgstr "Escriba aquí lo que afecta a todo el proyecto. También aparecen las notas de sus documentos."
+
+#: MiAZ/frontend/desktop/widgets/projectview.py
+msgid "Show all of them in Notes"
+msgstr "Mostrarlas todas en Notas"
+
+#: MiAZ/frontend/desktop/widgets/projectview.py
+msgid "On {document}"
+msgstr "En {document}"
+
+#: MiAZ/frontend/desktop/widgets/projectview.py
+msgid "Open note"
+msgstr "Abrir nota"
+
+#: MiAZ/frontend/console/cli.py
+msgid "this project has no notes\n"
+msgstr "este proyecto no tiene notas\n"
+
+#: MiAZ/frontend/console/cli.py
+msgid "Read the notes on documents and projects"
+msgstr "Leer las notas de documentos y proyectos"
+
+#: MiAZ/frontend/console/cli.py
+msgid "Free text to look for in the note, its header or what it is filed against"
+msgstr "Texto libre que buscar en la nota, su cabecera o aquello a lo que pertenece"
+
+#: MiAZ/frontend/console/cli.py
+msgid "Only notes on a project and on its documents"
+msgstr "Solo las notas de un proyecto y de sus documentos"
+
+#: MiAZ/frontend/console/cli.py
+msgid "Put the notes in the index, without OCR text"
+msgstr "Poner las notas en el índice, sin el texto de OCR"

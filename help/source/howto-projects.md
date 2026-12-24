@@ -3,7 +3,7 @@ DocType: How-to guide
 Feature: Documents, Search
 HelpId: projects, plugin-projects
 Order: 420
-Related: howto-search-filter.md, howto-notes.md, plugin-miazoikos.md
+Related: howto-notes.md, howto-search-filter.md, plugin-miazoikos.md
 Section: Notes and projects
 Summary: Gather the documents of one matter, see what is still missing, and start again next year.
 ---
@@ -21,7 +21,8 @@ deadline first. **Show archived projects** brings back the ones you put away.
 ## Create a project {#create}
 
 1. On the Projects page press **+**, or **New project…** when there is none.
-2. Give it a title. An icon, a period, a deadline and notes are optional.
+2. Give it a title. An icon, a period, a deadline and a description are
+   optional.
 3. Choose **Create**.
 
 **Edit…** in the menu of the project changes all of it later. The status
@@ -63,6 +64,25 @@ on its own.
 The menu of each line has **Choose document…**, **Not needed…** (with a reason)
 and **Mark as missing**. The bar and the list of projects count what is missing.
 
+## Write notes on it {#notes}
+
+**Add…** beside **Notes** writes a note about the project itself: who to call,
+what was agreed, what is still open. It is a note like those on documents, in
+Markdown, with a category, a priority and a status.
+
+The same list shows the notes of the documents in the project, marked with a
+pin and the document they are on. They are the same notes, not copies: a change
+made here is a change to the note of the document.
+
+- Press a note to read or edit it. Its menu goes to its document, or deletes it.
+- **Show … OCR texts** adds the text read by [OCR](plugin-miazocr.md), left out at
+  first because it was not written by you.
+- **Show in Notes** opens the [Notes page](howto-notes.md#page) with these notes
+  and no others.
+
+The **Description** of a project is a different thing: a few lines at the top of
+its page, changed with **Edit…**.
+
 ## Work on a project {#work}
 
 **Work on this project** shows its documents and keeps a banner above them.
@@ -76,7 +96,7 @@ also the ones waiting for review.
 
 **Copy as new project…** moves the year in the title, the period, the deadline
 and the dates of the rule, and marks every expected document as missing. The
-documents stay in the old project.
+documents and the notes stay in the old project.
 
 **Save as template…** keeps the rule and the expected documents under a name.
 **New project** then offers it, in every repository.
@@ -87,10 +107,21 @@ documents stay in the old project.
 names if you want, and an index to open in a browser or a spreadsheet. The
 index also lists what is missing.
 
+**Include notes** adds the notes of the project and of its documents to the
+index, without OCR text. It is off: notes are often not for the person you give
+the package to.
+
 With [MiAZOikos](plugin-miazoikos.md) turned on, the page adds up the income and
 expenses of the project, per currency.
 
 From a terminal, see [`miaz project`](reference-command-line.md#project).
+
+## Delete a project {#delete}
+
+**Delete…** in the menu of the project asks first. The documents and their notes
+stay. The notes on the project itself stay too, unless you tick **Also delete
+its notes**. The Notes page lists the ones you kept, under **Deleted projects**,
+and a new project with the same title starts without them.
 
 ## When a document goes missing {#lost}
 
@@ -105,4 +136,5 @@ the ones with documents or turned on are open, the rest are archived. The old
 files stay where they were, and earlier versions still read them, but changes
 made in one version do not reach the other.
 
-Each project is a small file in `.conf/projects/` of the repository.
+Each project is a small file in `.conf/projects/` of the repository, and its
+notes are in `.conf/notes/data/projects/`.

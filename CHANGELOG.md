@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- **Projects have a page of their own.** Projects used to be a plugin with a name and a list of documents. They are now part of MiAZ, on a **Projects** page beside Documents and Notes, with an icon, period, deadline, status and notes. The list puts the nearest deadline first and says how many documents are missing.
+- **Projects have a page of their own.** Projects used to be a plugin with a name and a list of documents. They are now part of MiAZ, on a **Projects** page beside Documents and Notes, with an icon, period, deadline, status and description. The list puts the nearest deadline first and says how many documents are missing.
 
 - **A project knows what is missing.** List the documents you expect. MiAZ suggests the one that fits when it arrives, you accept it, and the page counts received, not needed and missing.
 
@@ -22,7 +22,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Export a project.** A ZIP file or a folder with readable names and an index that also lists what is missing.
 
-- **Projects on the command line.** `miaz project list`, `show` (with `--missing`) and `export`, and `miaz search --project`.
+- **Notes on projects.** A project has notes of its own, written in the same window as those on documents, and its page also lists the notes of its documents, without copying them. OCR text is left out until asked for. The Notes page lists them too and can be narrowed to one project. Deleting a project offers to delete its notes; by default they are kept. The export can include them.
+
+- **Projects on the command line.** `miaz project list`, `show` (with `--missing`) and `export`, `miaz search --project`, and `miaz notes --project`.
 
 - **The Notes page manages notes, not just lists them.** The selected note is shown beside the list and edited there. **Show document** selects its document in Documents. Several notes can be selected and given a status, priority or category together, attached to another document or deleted, from the bar above the list or the right-click menu. Columns sort, and the search reads the whole text.
 

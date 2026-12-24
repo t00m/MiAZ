@@ -20,14 +20,19 @@ from MiAZ.frontend.desktop.widgets.notesmodel import Note, label_of, load_note
 
 
 class NotesListView(Adw.Window):
-    """Window showing all notes for a single document."""
+    """Window showing all notes for a single document, or for a project.
+
+    A project has a store of its own, where every note has the same name.
+    `title` and `empty` are then the words that say whose notes these are.
+    """
 
     def __init__(self, app, store, backup, document_id: str, log,
                  select_note: Optional[str] = None,
                  category_store=None,
                  on_changed: Optional[Callable[[], None]] = None,
                  start_new: bool = False,
-                 document_ids: Optional[List[str]] = None):
+                 document_ids: Optional[List[str]] = None,
+                 title: str = '', empty: str = ''):
         super().__init__()
         self.app = app
         self.set_application(app)  # in the focus order get_dialog_parent reads
@@ -51,14 +56,15 @@ class NotesListView(Adw.Window):
             self.set_title(_('Notes - {n} documents').format(
                 n=len(self.document_ids)))
         else:
-            self.set_title(_('Notes - {document}').format(document=document_id))
+            self.set_title(_('Notes - {document}').format(
+                document=title or document_id))
         self.set_default_size(1000, 640)
         parent = self.app.get_widget('window')
         if parent is not None:
             self.set_transient_for(parent)
             self.set_modal(False)
 
-        self._build_ui()
+        self._build_ui(empty or _('Create the first note for this document.'))
         self.refresh()
 
         if select_note:
@@ -68,7 +74,7 @@ class NotesListView(Adw.Window):
             self._on_new_clicked(None)
 
     # UI construction
-    def _build_ui(self):
+    def _build_ui(self, empty):
         root = Adw.ToolbarView()
         self.set_content(root)
 
@@ -137,7 +143,7 @@ class NotesListView(Adw.Window):
         self.status_empty = Adw.StatusPage(
             icon_name='io.github.t00m.MiAZ-view-pin-symbolic',
             title=_('No notes yet'),
-            description=_('Create the first note for this document.'))
+            description=empty)
         btn_empty_new = Gtk.Button(label=_('Add note'))
         btn_empty_new.add_css_class('suggested-action')
         btn_empty_new.add_css_class('pill')

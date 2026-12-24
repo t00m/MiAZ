@@ -23,7 +23,7 @@ never changed.
 | `miaz rename DOCUMENT` | change fields of a document name |
 | `miaz fields FIELD` | list or change the values of a field |
 | `miaz project list` | list projects, show one or export one |
-| `miaz notes [TEXT]` | read the notes on documents |
+| `miaz notes [TEXT]` | read the notes on documents and projects |
 | `miaz ocr DOCUMENT…` | read the text of documents with OCR and save it as a note (needs the [OCR plugin](plugin-miazocr.md) enabled) |
 
 `miaz --version` prints the version; `miaz COMMAND --help` lists every option.
@@ -90,7 +90,7 @@ not be deleted.
 |---|---|
 | `miaz project list` | every project, its deadline and how much of what it expects is there; `--all` adds the archived ones |
 | `miaz project show PROJECT` | its documents; `--missing` prints what is still missing |
-| `miaz project export PROJECT --zip FILE` | its documents and an index; `--dir FOLDER` writes a folder, `--original-names` keeps the filenames |
+| `miaz project export PROJECT --zip FILE` | its documents and an index; `--dir FOLDER` writes a folder, `--original-names` keeps the filenames, `--notes` puts the notes in the index |
 
 `PROJECT` is the key, or part of the title when only one project has it.
 `list` and `show` take `--json`. `show --missing` ends with code 1 when nothing
@@ -100,8 +100,9 @@ is missing, so a script can test it. These commands change no project.
 
 | Option | Meaning |
 |---|---|
-| `TEXT` | free text in the note, its header or the document name |
+| `TEXT` | free text in the note, its header, or the document or project it is on |
 | `--document`, `--category`, `--status`, `--priority TEXT` | only notes matching |
+| `--project PROJECT` | only notes on a project and on its documents |
 | `--full` | print each note in full |
 | `--limit N`, `--long`, `--json` | as in `search` |
 

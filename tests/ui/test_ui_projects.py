@@ -410,3 +410,176 @@ def test_the_package_is_written(projects, clean_view, tmp_path):
     clean_view.pump(0.5)
     dialog.force_close()
     clean_view.pump(0.3)
+
+
+# Notes
+
+@pytest.fixture
+def notes(projects, clean_view):
+    """The notes service, with no note anywhere."""
+    service = clean_view.service('notes')
+
+    def clear():
+        service._close_windows()
+        for path in service.store.list_all():
+            service.store.delete(path)
+        for key in service.project_notes.keys():
+            service.project_notes.delete(key)
+        service._all_notes.clear_filters()
+        service._notes_changed()
+        clean_view.pump(0.2)
+    clear()
+    yield service
+    clear()
+
+
+def answer(clean_view, name):
+    dialog = clean_view.widget(name)
+    dialog.emit('response', 'apply')
+    dialog.force_close()
+
+
+def test_the_page_shows_its_notes_and_those_of_its_documents(
+        page, projects, notes, clean_view):
+    projects.store.create('House', members=[FIRST])
+    projects.store.create('House 2')
+    notes.project_notes.create('HOUSE', {}, 'call the bank')
+    notes.project_notes.create('HOUSE2', {}, 'of another project')
+    notes.add_note(FIRST, 'signed in May')
+    notes.add_note(FIRST, 'text of the scan', category='OCR')
+    notes.add_note(SECOND, 'of another document')
+    page.select('HOUSE')
+    clean_view.pump(0.3)
+    view = page.view
+    assert titles(view.notes_list) == ['call the bank', 'signed in May']
+    assert view.button_ocr.get_visible()
+    view.button_ocr.set_active(True)
+    assert 'text of the scan' in titles(view.notes_list)
+    view.button_ocr.set_active(False)
+    assert 'text of the scan' not in titles(view.notes_list)
+
+
+def test_a_note_on_a_project_is_written_in_the_notes_window(
+        page, projects, notes, clean_view):
+    projects.store.create('House')
+    page.select('HOUSE')
+    act(page, 'add-note')
+    clean_view.pump(0.3)
+    window = notes._win_per_doc
+    assert 'House' in window.get_title()
+    window.editor.body_buffer.set_text('ask for two quotes')
+    window.editor.emit('save-requested')
+    clean_view.pump(0.3)
+    assert titles(page.view.notes_list) == ['ask for two quotes']
+    path, = notes.project_notes.paths('HOUSE')
+    window.close()
+    act(page, 'note-open', path)
+    clean_view.pump(0.3)
+    assert notes._win_per_doc.editor.body() == 'ask for two quotes'
+    act(page, 'note-delete', path)
+    answer(clean_view, 'project-note-delete-dialog')
+    clean_view.pump(0.3)
+    assert titles(page.view.notes_list) == []
+
+
+def test_the_notes_page_narrows_to_a_project(page, projects, notes, clean_view):
+    projects.store.create('House', members=[FIRST])
+    notes.project_notes.create('HOUSE', {}, 'call the bank')
+    notes.add_note(FIRST, 'signed in May')
+    notes.add_note(SECOND, 'of another document')
+    page.select('HOUSE')
+    act(page, 'show-notes')
+    clean_view.pump(0.4)
+    view = notes._all_notes
+
+    def listed():
+        return {view.selection.get_item(position).summary
+                for position in range(view.selection.get_n_items())}
+    assert listed() == {'call the bank', 'signed in May'}
+    assert not view.banner.get_revealed()
+    view._select_paths(set(notes.project_notes.paths('HOUSE')))
+    clean_view.pump(0.2)
+    assert view.btn_show.get_label() == 'Show project'
+    projects.page._key = None
+    view._actions.activate_action('show-document', None)
+    clean_view.pump(0.3)
+    assert projects.page.get_key() == 'HOUSE'
+
+
+@pytest.mark.parametrize('also_notes', [False, True])
+def test_deleting_a_project_asks_about_its_notes(
+        page, projects, notes, clean_view, also_notes):
+    projects.store.create('House', members=[FIRST])
+    notes.project_notes.create('HOUSE', {}, 'call the bank')
+    notes.add_note(FIRST, 'signed in May')
+    page.select('HOUSE')
+    act(page, 'delete')
+    dialog = clean_view.widget('project-delete-dialog')
+    assert not dialog.tick.get_active()
+    dialog.tick.set_active(also_notes)
+    answer(clean_view, 'project-delete-dialog')
+    clean_view.pump(0.3)
+    assert notes.store.count_for_document(FIRST) == 1
+    assert notes.project_notes.count('HOUSE') == (0 if also_notes else 1)
+    if also_notes:
+        return
+    notes.show_page()
+    clean_view.pump(0.4)
+    view = notes._all_notes
+    kept, = [note for note in view._all_notes() if note.project]
+    assert kept.about == 'House'
+    # Kept on purpose: not a note that lost its document.
+    assert not view.banner.get_revealed()
+    view.show_project(' deleted ')
+    clean_view.pump(0.2)
+    assert view.selection.get_n_items() == 1
+    view._select_paths({kept.path})
+    clean_view.pump(0.2)
+    assert not view._actions.lookup_action('show-document').get_enabled()
+    view.attach_notes([kept.path], SECOND)
+    clean_view.pump(0.2)
+    assert notes.store.count_for_document(SECOND) == 1
+
+
+def test_a_copy_of_a_project_starts_without_its_notes(
+        page, projects, notes, clean_view):
+    projects.store.create('House 2025')
+    notes.project_notes.create('HOUSE2025', {}, 'call the bank')
+    page.select('HOUSE2025')
+    act(page, 'copy')
+    answer(clean_view, 'project-copy-dialog')
+    clean_view.pump(0.3)
+    assert notes.project_notes.keys() == ['HOUSE2025']
+
+
+def test_the_export_offers_the_notes_and_leaves_them_out(
+        page, projects, notes, clean_view, tmp_path):
+    from MiAZ.frontend.desktop.widgets import projectdialogs
+    project = projects.store.create('House', members=[FIRST])
+    dialog = projectdialogs.ask_export(projects, project)
+    assert not dialog.rows[2].get_visible()
+    dialog.force_close()
+    notes.project_notes.create('HOUSE', {}, 'call the bank')
+    dialog = projectdialogs.ask_export(projects, project)
+    assert dialog.rows[2].get_visible() and not dialog.rows[2].get_active()
+    dialog.force_close()
+    target = tmp_path / 'package'
+    progress = projectdialogs.run_export(
+        projects, project, str(target), False, True, True)
+    clean_view.wait_until(lambda: (target / 'index.html').exists())
+    clean_view.pump(0.3)
+    assert 'call the bank' in (target / 'index.html').read_text(encoding='utf-8')
+    progress.force_close()
+    clean_view.pump(0.3)
+
+
+def test_a_long_title_does_not_widen_the_notes_page(projects, notes, clean_view):
+    from gi.repository import Gtk
+    title = 'Renovation of the kitchen, the bathroom and everything else in the house'
+    key = projects.store.create(title).key
+    notes.project_notes.create(key, {}, 'call the bank')
+    notes.show_page(key)
+    clean_view.pump(0.4)
+    view = notes._all_notes
+    assert view._selected_project() == key
+    assert view.measure(Gtk.Orientation.HORIZONTAL, -1)[0] <= 360

@@ -16,7 +16,8 @@ from gi.repository import Gtk
 from gi.repository import Pango
 
 from MiAZ.backend.icons import filetype_family, filetype_icon
-from MiAZ.backend.notes import suggest_documents
+from MiAZ.backend.notes import label_of, suggest_documents
+from MiAZ.backend.projectnotes import without_ocr
 from MiAZ.backend.projects import (BY_HAND, BY_RULE, EXPECTED_OPEN, MISSING,
                                    NOT_NEEDED, RECEIVED, STATUSES, SUGGESTED, rule_matches)
 from MiAZ.frontend.desktop.widgets import projectdialogs as dialogs
@@ -42,8 +43,10 @@ class MiAZProjectView(Adw.NavigationPage):
         super().__init__(title=_('Project'))
         self.service = service
         self.app = service.app
+        self.srvnotes = self.app.get_service('notes')
         self.key = None
         self._filling = False
+        self._show_ocr = False
         self._install_actions()
         self._build()
 
@@ -60,7 +63,10 @@ class MiAZProjectView(Adw.NavigationPage):
                 ('work', self._on_work),
                 ('add-expected', lambda project: dialogs.ask_expected(self.service, project)),
                 ('add-rule', lambda project: dialogs.ask_clause(self.service, project)),
-                ('add-document', self._on_add_document)):
+                ('add-document', self._on_add_document),
+                ('add-note', lambda project: self.srvnotes.open_project_notes(
+                    project, start_new=True)),
+                ('show-notes', lambda project: self.srvnotes.show_page(project.key))):
             action = Gio.SimpleAction.new(name, None)
             action.connect('activate', self._run, handler)
             self.actions.add_action(action)
@@ -71,6 +77,8 @@ class MiAZProjectView(Adw.NavigationPage):
                 ('doc-rename', lambda _p, name: self.app.get_service('actions').document_rename_name(name)),
                 ('doc-keep', lambda project, name: self.service.store.add(project.key, [name])),
                 ('doc-remove', self._on_remove_document),
+                ('note-open', self._on_open_note),
+                ('note-delete', self._on_delete_note),
                 ('lost-find', self._on_find_lost),
                 ('lost-forget', self._on_forget_lost),
                 ('expected-choose', self._on_choose_expected),
@@ -127,6 +135,25 @@ class MiAZProjectView(Adw.NavigationPage):
         self.service.srvdlg.show_toast(
             text, timeout=6, button_label=_('Undo'),
             on_button=lambda: self.service.store.add(project.key, [name]))
+
+    def _on_open_note(self, project, path):
+        """In the window every note is read and written in."""
+        if self.srvnotes.project_notes.key_of(path) is not None:
+            self.srvnotes.open_project_notes(project, select_note=path)
+        else:
+            self.srvnotes.open_document_note(
+                self.srvnotes.store.document_id_of(path), path)
+
+    def _on_delete_note(self, _project, path):
+        dialog = self.service.srvdlg.show_confirmation(
+            title=_('Delete this note?'), body=_('This cannot be undone.'))
+
+        def on_response(_dialog, response):
+            if response == 'apply':
+                self.srvnotes.delete_note(path)
+        dialog.connect('response', on_response)
+        self.app.add_widget('project-note-delete-dialog', dialog)
+        dialog.present(self.app.get_dialog_parent(self))
 
     def _on_find_lost(self, project, name):
         suggested = suggest_documents(
@@ -221,6 +248,9 @@ class MiAZProjectView(Adw.NavigationPage):
             self.progress, self.expected_group.get_first_child())
         self.documents_list, self.documents_group = self._add_group(
             _('Documents'), _('Add…'), 'project.add-document')
+        self.notes_list, self.notes_group = self._add_group(
+            _('Notes'), _('Add…'), 'project.add-note')
+        self.notes_group.append(self._build_notes_footer())
         self.money_list, self.money_group = self._add_group(_('Income and expenses'))
         self.rule_list, self.rule_group = self._add_group(
             _('Rule'), _('Add…'), 'project.add-rule')
@@ -232,9 +262,9 @@ class MiAZProjectView(Adw.NavigationPage):
 
     def _build_top(self):
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
-        self.notes = Gtk.Label(xalign=0.0, wrap=True, selectable=True,
-                               wrap_mode=Pango.WrapMode.WORD_CHAR)
-        box.append(self.notes)
+        self.description = Gtk.Label(xalign=0.0, wrap=True, selectable=True,
+                                     wrap_mode=Pango.WrapMode.WORD_CHAR)
+        box.append(self.description)
 
         buttons = Adw.WrapBox(child_spacing=6, line_spacing=6)
         self.button_work = Gtk.Button(action_name='project.work')
@@ -250,6 +280,25 @@ class MiAZProjectView(Adw.NavigationPage):
             buttons.append(child)
         box.append(buttons)
         return box
+
+    def _build_notes_footer(self):
+        box = Adw.WrapBox(child_spacing=6, line_spacing=6)
+        self.button_ocr = Gtk.ToggleButton()
+        self.button_ocr.set_tooltip_text(
+            _('The text OCR read from the documents is kept as notes too'))
+        self.button_ocr.connect('toggled', self._on_show_ocr)
+        self.button_notes = Gtk.Button(label=_('Show in Notes'),
+                                       action_name='project.show-notes')
+        for button in (self.button_ocr, self.button_notes):
+            button.add_css_class('flat')
+            box.append(button)
+        return box
+
+    def _on_show_ocr(self, button):
+        self._show_ocr = button.get_active()
+        project = self.service.get(self.key)
+        if not self._filling and project is not None:
+            self._fill_notes(project)
 
     @staticmethod
     def _status_label(status):
@@ -325,8 +374,8 @@ class MiAZProjectView(Adw.NavigationPage):
                 date=dialogs.show_date(self.service, project.deadline),
                 left=dialogs.deadline_text(project.days_left())))
         self.window_title.set_subtitle(' · '.join(facts))
-        self.notes.set_text(project.notes)
-        self.notes.set_visible(bool(project.notes))
+        self.description.set_text(project.notes)
+        self.description.set_visible(bool(project.notes))
 
         working = self.service.active_key == project.key
         self.button_work.set_label(_('Stop working on it') if working
@@ -341,6 +390,7 @@ class MiAZProjectView(Adw.NavigationPage):
 
         self._fill_expected(project, items)
         self._fill_documents(project, members, items)
+        self._fill_notes(project)
         self._fill_money(members)
         self._fill_rule(project, items)
 
@@ -467,6 +517,68 @@ class MiAZProjectView(Adw.NavigationPage):
         entries[1].append((_('Remove from the project'), 'doc-remove', item.id))
         self._add_menu(row, entries)
         self._activate_with(row, 'doc-open', item.id)
+        return row
+
+    def _fill_notes(self, project):
+        """The project's own notes, then those of its documents."""
+        self._clear(self.notes_list)
+        own, others = self.service.notes(project)
+        written = without_ocr(others)
+        hidden = len(others) - len(written)
+        self.button_ocr.set_visible(hidden > 0)
+        self.button_ocr.set_label(
+            ngettext('Show {count} OCR text', 'Show {count} OCR texts',
+                     hidden).format(count=hidden))
+        if not self._show_ocr:
+            others = written
+        self.button_notes.set_visible(bool(own or others))
+        if own or others:
+            parts = []
+            if own:
+                parts.append(ngettext('{count} on the project',
+                                      '{count} on the project',
+                                      len(own)).format(count=len(own)))
+            if others:
+                parts.append(ngettext('{count} on its documents',
+                                      '{count} on its documents',
+                                      len(others)).format(count=len(others)))
+            text = ', '.join(parts)
+        else:
+            text = _('Write here what concerns the whole project. The notes of '
+                     'its documents are listed too.')
+        self._describe(self.notes_group, text)
+        for note in (own + others)[:MAX_ROWS]:
+            self.notes_list.append(self._note_row(note))
+        if len(own) + len(others) > MAX_ROWS:
+            row = Adw.ActionRow(title=_('Show all of them in Notes'))
+            row.set_activatable(True)
+            row.set_action_name('project.show-notes')
+            self.notes_list.append(row)
+        self.notes_list.set_visible(bool(own or others))
+
+    def _note_row(self, note):
+        parts = [self.service.util.filename_date_human_simple(
+            note.date[:10].replace('-', '')) or note.date[:10],
+                 label_of(note.category), label_of(note.priority),
+                 label_of(note.status)]
+        if note.document_id:
+            item = self.service.item_of(note.document_id)
+            parts.insert(0, _('On {document}').format(
+                document=item.subtitle or item.id))
+        row = self._row(note.summary or _('(empty note)'),
+                        ' · '.join(part for part in parts if part),
+                        'io.github.t00m.MiAZ-view-pin-symbolic' if note.document_id
+                        else 'io.github.t00m.MiAZ-project-symbolic', None)
+        row.set_title_lines(2)
+        row.set_tooltip_text(note.about)
+        entries = [[(_('Open note'), 'note-open', note.path)],
+                   [(_('Delete…'), 'note-delete', note.path)]]
+        if note.document_id:
+            entries.insert(1, [
+                (_('Open document'), 'doc-open', note.document_id),
+                (_('Show in Documents'), 'doc-show', note.document_id)])
+        self._add_menu(row, entries)
+        self._activate_with(row, 'note-open', note.path)
         return row
 
     def _fill_money(self, members):

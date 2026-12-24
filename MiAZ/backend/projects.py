@@ -36,6 +36,7 @@ from datetime import datetime
 from typing import Dict, List, Optional
 
 from MiAZ.backend.log import MiAZLog
+from MiAZ.backend.projectnotes import ProjectNotes
 from MiAZ.backend.query import (DATE_ALL, DATE_RANGE, DocumentQuery,
                                 parse_date, preset_year)
 from MiAZ.backend.util import atomic_json_save
@@ -528,7 +529,10 @@ class ProjectStore:
                 or wanted in project.title.casefold()]
 
     def create(self, title: str, **fields) -> Optional[Project]:
-        project = Project(key=make_key(title, self._projects),
+        # A deleted project whose notes were kept still owns its key, or the
+        # new one would open with the notes of the old one.
+        taken = {*self._projects, *ProjectNotes(self.docs, self.log).keys()}
+        project = Project(key=make_key(title, taken),
                           title=title.strip(),
                           created=datetime.now().strftime('%Y%m%d'), **fields)
         return project if self.save(project) else None
@@ -542,8 +546,9 @@ class ProjectStore:
         except OSError as error:
             self.log.error(f"Could not delete project '{key}': {error}")
             return False
-        self._projects.pop(key)
+        project = self._projects.pop(key)
         self._files.pop(key)
+        ProjectNotes(self.docs, self.log).remember(key, project.title)
         self._signature = self._read_signature()
         self.revision += 1
         self._notify()

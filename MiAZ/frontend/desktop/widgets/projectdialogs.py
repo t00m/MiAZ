@@ -17,6 +17,7 @@ from gi.repository import Gtk
 
 from MiAZ.backend.icons import PROJECT_ICONS, project_icon
 from MiAZ.backend.projectexport import export_project
+from MiAZ.backend.projectnotes import without_ocr
 from MiAZ.backend.projects import (ARCHIVED, DONE, NOT_NEEDED, OPEN, WAITING,
                                    Expected, Project, ProjectError,
                                    clause_from_query, expected_id, new_from,
@@ -150,7 +151,7 @@ class DateRow(Adw.ActionRow):
 
 
 class DetailsForm(Gtk.Box):
-    """Title, icon, period, deadline and notes."""
+    """Title, icon, period, deadline and description."""
 
     def __init__(self, service, project, on_changed, start_from=None):
         super().__init__(orientation=Gtk.Orientation.VERTICAL, vexpand=True)
@@ -180,16 +181,18 @@ class DetailsForm(Gtk.Box):
         for row in (self.row_from, self.row_to, self.row_deadline):
             dates.add(row)
 
-        notes = Adw.PreferencesGroup(title=_('Notes'))
-        self.notes = Gtk.TextView(wrap_mode=Gtk.WrapMode.WORD_CHAR,
+        # `notes` in the file, from before a project could have real ones.
+        text = Adw.PreferencesGroup(title=_('Description'))
+        self.description = Gtk.TextView(wrap_mode=Gtk.WrapMode.WORD_CHAR,
                                   top_margin=9, bottom_margin=9,
                                   left_margin=9, right_margin=9)
-        self.notes.get_buffer().set_text(project.notes)
-        self.notes.update_property([Gtk.AccessibleProperty.LABEL], [_('Notes')])
-        frame = Gtk.Frame(child=self.notes)
-        self.notes.set_size_request(-1, 90)
-        notes.add(frame)
-        self.append(_scrolled(first, dates, notes))
+        self.description.get_buffer().set_text(project.notes)
+        self.description.update_property([Gtk.AccessibleProperty.LABEL],
+                                         [_('Description')])
+        frame = Gtk.Frame(child=self.description)
+        self.description.set_size_request(-1, 90)
+        text.add(frame)
+        self.append(_scrolled(first, dates, text))
 
     def _build_icon_button(self):
         self.icon_button = Gtk.MenuButton(icon_name=self.icon, valign=Gtk.Align.CENTER,
@@ -222,7 +225,7 @@ class DetailsForm(Gtk.Box):
                 and not (since and until and since > until))
 
     def values(self) -> dict:
-        buffer = self.notes.get_buffer()
+        buffer = self.description.get_buffer()
         return {'title': self.row_title.get_text().strip(), 'icon': self.icon,
                 'period_from': self.row_from.get(), 'period_to': self.row_to.get(),
                 'deadline': self.row_deadline.get(),
@@ -709,6 +712,15 @@ def ask_template(service, project):
 
 def ask_delete(service, project):
     count = len(service.documents(project))
+    srvnotes = service.app.get_service('notes')
+    notes = srvnotes.project_notes.count(project.key)
+    # Kept unless the user says otherwise, as when a document is deleted.
+    tick = None
+    if notes:
+        tick = Gtk.CheckButton(label=ngettext(
+            'Also delete its {count} note', 'Also delete its {count} notes',
+            notes).format(count=notes))
+        tick.set_tooltip_text(_('The notes of its documents always stay'))
     dialog = service.srvdlg.show_confirmation(
         title=_('Delete project {title}?').format(
             title=GLib.markup_escape_text(project.title)),
@@ -716,11 +728,13 @@ def ask_delete(service, project):
                       'project, its rule and its checklist are lost.',
                       'Its {count} documents stay in the repository. The '
                       'project, its rule and its checklist are lost.',
-                      count).format(count=count))
+                      count).format(count=count), widget=tick)
+    dialog.tick = tick
 
     def on_response(_dialog, response):
-        if response == 'apply':
-            service.store.delete(project.key)
+        if (response == 'apply' and service.store.delete(project.key)
+                and tick is not None and tick.get_active()):
+            srvnotes.delete_project_notes(project.key)
     dialog.connect('response', on_response)
     return _present(service, dialog, 'project-delete-dialog')
 
@@ -733,8 +747,17 @@ def ask_export(service, project):
         [_('ZIP file'), _('Folder')]))
     readable = Adw.SwitchRow(title=_('Readable names'),
                              subtitle=_('Instead of the MiAZ filenames'), active=True)
+    count_notes = len(_notes_to_export(service, project))
+    notes = Adw.SwitchRow(
+        title=_('Include notes'),
+        subtitle=ngettext('{count} note, on the project or its documents, '
+                          'without OCR text',
+                          '{count} notes, on the project and its documents, '
+                          'without OCR text', count_notes).format(count=count_notes))
+    notes.set_visible(count_notes > 0)
     group.add(form)
     group.add(readable)
+    group.add(notes)
     dialog = service.srvdlg.show_action(
         title=_('Export project'),
         body=ngettext('{count} document, and an index that also lists what is '
@@ -742,17 +765,22 @@ def ask_export(service, project):
                       'lists what is missing.', count).format(count=count),
         widget=group, width=WIDTH)
     dialog.set_response_label('apply', _('Export…'))
-    dialog.rows = (form, readable)
+    dialog.rows = (form, readable, notes)
 
     def on_response(_dialog, response):
         if response == 'apply':
             _choose_target(service, project, form.get_selected() == 0,
-                           readable.get_active())
+                           readable.get_active(), notes.get_active())
     dialog.connect('response', on_response)
     return _present(service, dialog, 'project-export-dialog')
 
 
-def _choose_target(service, project, as_zip, readable):
+def _notes_to_export(service, project):
+    own, others = service.notes(project)
+    return without_ocr(own + others)
+
+
+def _choose_target(service, project, as_zip, readable, with_notes):
     chooser = Gtk.FileDialog(title=_('Export project'), modal=True)
     name = project.title.replace('/', '_')
     chooser.set_initial_name(f'{name}.zip' if as_zip else name)
@@ -770,19 +798,20 @@ def _choose_target(service, project, as_zip, readable):
             service.log.debug(f'Project export cancelled: {error.message}')
             return
         if path:
-            run_export(service, project, path, as_zip, readable)
+            run_export(service, project, path, as_zip, readable, with_notes)
     chooser.save(service.app.get_dialog_parent(), None, on_chosen)
 
 
-def run_export(service, project, path, as_zip, readable):
+def run_export(service, project, path, as_zip, readable, with_notes=False):
     if as_zip and not path.lower().endswith('.zip'):
         path += '.zip'
     items = service.documents(project)
     docs = service.repository.docs
+    notes = _notes_to_export(service, project) if with_notes else ()
 
     def work(report):
         failed = export_project(project, items, docs, path, readable,
-                                report=report)
+                                report=report, notes=notes)
         done = len(items) - len(failed)
         text = ngettext('{count} document exported to {path}',
                         '{count} documents exported to {path}', done).format(

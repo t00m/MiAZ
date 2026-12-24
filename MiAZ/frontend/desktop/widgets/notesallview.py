@@ -24,11 +24,16 @@ from MiAZ.backend.notes import suggest_documents
 from MiAZ.frontend.desktop.widgets.noteeditor import NoteEditor
 from MiAZ.frontend.desktop.widgets.notesmodel import (CATEGORIES, PRIORITIES,
                                                       STATUSES, Note, label_of,
-                                                      load_note)
+                                                      load_note, note_row)
 
 ALL_STATUSES = _('All statuses')
 ALL_PRIORITIES = _('All priorities')
 ALL_CATEGORIES = _('All categories')
+ALL_PROJECTS = _('Any project')
+
+# In the project list, for the notes kept when their project was deleted. Not a
+# key: keys have no spaces around them.
+DELETED_PROJECTS = ' deleted '
 
 # What the scope list offers, in order.
 SCOPE_ALL, SCOPE_SHOWN, SCOPE_ORPHANS = range(3)
@@ -48,6 +53,7 @@ class NotesAllView(Gtk.Box):
 
     def __init__(self, app, store, backup, log,
                  category_store=None,
+                 project_notes=None,
                  on_changed: Optional[Callable[[], None]] = None,
                  compute_existing_document_ids: Optional[Callable[[], set]] = None,
                  compute_visible_document_ids: Optional[Callable[[], set]] = None):
@@ -57,12 +63,19 @@ class NotesAllView(Gtk.Box):
         self.store = store
         self.backup = backup
         self.category_store = category_store
+        self.project_notes = project_notes
         self.log = log
         self._on_changed = on_changed
         self._compute_existing_doc_ids = compute_existing_document_ids
         self._compute_visible_doc_ids = compute_visible_document_ids
         self._existing_doc_ids = set()
         self._visible_doc_ids = set()
+        # {key: title} of the projects there are, and the documents of the one
+        # the page is narrowed to.
+        self._projects = {}
+        self._project_values: List[str] = []
+        self._project_doc_ids = set()
+        self._projects_stale = False
         self._search_text = ''
         # The note in the editor, and its text as last read or written.
         self._editing_path = None
@@ -77,7 +90,7 @@ class NotesAllView(Gtk.Box):
         self._install_actions()
         self._build_ui()
         self.refresh()
-
+        self.connect('map', self._on_map)
     # Actions
     def _install_actions(self):
         self._actions = Gio.SimpleActionGroup()
@@ -123,7 +136,7 @@ class NotesAllView(Gtk.Box):
     def _build_context_menu(self) -> Gio.Menu:
         menu = Gio.Menu()
         section = Gio.Menu()
-        section.append(_('Show document'), 'allnotes.show-document')
+        section.append(self.btn_show.get_label(), 'allnotes.show-document')
         section.append(_('Open document'), 'allnotes.open-document')
         section.append(_('Edit note'), 'allnotes.edit')
         menu.append_section(None, section)
@@ -169,7 +182,7 @@ class NotesAllView(Gtk.Box):
         self.column_view.connect('activate', lambda *_a: self._on_edit())
 
         self._add_column(_('Note'), 'summary', expand=True)
-        self._add_column(_('Document'), 'document_id', expand=True)
+        self._add_column(_('Document or project'), 'about', expand=True)
         date = self._add_column(_('Date'), 'date')
         self._add_column(_('Status'), 'status', rank=STATUSES)
         self._add_column(_('Priority'), 'priority', rank=PRIORITIES)
@@ -255,8 +268,22 @@ class NotesAllView(Gtk.Box):
         self._category_values: List[str] = []
         self.dd_category = Gtk.DropDown.new_from_strings([ALL_CATEGORIES])
         self.dd_category.set_tooltip_text(_('Filter by category'))
-        for dropdown in (self.dd_scope, self.dd_status, self.dd_priority,
-                         self.dd_category):
+        self.dd_project = Gtk.DropDown.new_from_strings([ALL_PROJECTS])
+        self.dd_project.set_tooltip_text(
+            _('Notes on a project and on its documents'))
+        # The list shows whole titles; the button gives way, or a long one
+        # would be the narrowest the page can get.
+        self.dd_project.set_list_factory(self.dd_project.get_factory())
+        factory = Gtk.SignalListItemFactory()
+        factory.connect('setup', lambda _factory, item: item.set_child(
+            Gtk.Label(xalign=0.0, ellipsize=Pango.EllipsizeMode.END,
+                      max_width_chars=24)))
+        factory.connect('bind', lambda _factory, item: item.get_child().set_label(
+            item.get_item().get_string()))
+        self.dd_project.set_factory(factory)
+        self.dd_project.set_visible(False)
+        for dropdown in (self.dd_scope, self.dd_project, self.dd_status,
+                         self.dd_priority, self.dd_category):
             dropdown.connect('notify::selected', self._on_facet_changed)
             bar.append(dropdown)
 
@@ -284,6 +311,8 @@ class NotesAllView(Gtk.Box):
             button = Gtk.Button(label=label)
             button.set_action_name(f'allnotes.{action}')
             bar.append(button)
+            if action == 'show-document':
+                self.btn_show = button
         self.btn_change = Gtk.MenuButton(label=_('Change'))
         self.btn_change.set_tooltip_text(
             _('Change the status, priority or category of the selected notes'))
@@ -361,7 +390,12 @@ class NotesAllView(Gtk.Box):
         value = note.get_property(prop) or ''
         tooltip = None
         orphan = False
-        if prop == 'document_id':
+        if prop == 'about' and note.project:
+            tooltip = _('Project {title}').format(title=value)
+            if note.project not in self._projects:
+                value = _('{title} (deleted project)').format(title=value)
+                tooltip = _('This project was deleted and its notes were kept')
+        elif prop == 'about':
             orphan = self._is_orphan(note)
             tooltip = (_('{document} is not in the repository').format(
                 document=value) if orphan else value)
@@ -374,9 +408,12 @@ class NotesAllView(Gtk.Box):
             value = value[:10]
         else:
             value = label_of(value)
-        icon.set_visible(orphan)
+        icon.set_visible(orphan or bool(prop == 'about' and note.project))
+        icon.set_from_icon_name('dialog-warning-symbolic' if orphan
+                                else 'io.github.t00m.MiAZ-project-symbolic')
+        (icon.add_css_class if orphan else icon.remove_css_class)('warning')
         # Short values keep their width; long ones give way with an ellipsis.
-        label.set_width_chars(18 if prop in ('document_id', 'summary')
+        label.set_width_chars(18 if prop in ('about', 'summary')
                               else len(value))
         label.set_label(value)
         label.set_tooltip_text(tooltip)
@@ -394,7 +431,9 @@ class NotesAllView(Gtk.Box):
 
     # Data
     def _is_orphan(self, note) -> bool:
-        return note.document_id not in self._existing_doc_ids
+        """A note whose document is gone. One kept from a deleted project is
+        not: the user was asked, and chose it."""
+        return not note.project and note.document_id not in self._existing_doc_ids
 
     def _all_notes(self) -> List[Note]:
         return [self.list_store.get_item(position)
@@ -424,12 +463,13 @@ class NotesAllView(Gtk.Box):
             self.log.warning(f"Could not list documents for the notes page: {error}")
             return set()
 
-    def set_stores(self, store, backup, category_store):
+    def set_stores(self, store, backup, category_store, project_notes=None):
         """Point the page at the notes of another repository."""
         self._close_editor()
         self.store = store
         self.backup = backup
         self.category_store = category_store
+        self.project_notes = project_notes
         if self.editor is not None:
             self.editor.set_category_store(category_store)
 
@@ -451,10 +491,17 @@ class NotesAllView(Gtk.Box):
         notes = []
         for path in (self.store.list_all() if self.store is not None else []):
             notes.append(load_note(self.store, path))
+        self._projects = {project.key: project.title
+                          for project in self._existing_projects()}
+        if self.project_notes is not None:
+            notes.extend(map(note_row,
+                             self.project_notes.all_notes(self._projects)))
+        self._projects_stale = False
         self._rebuilding = True
         try:
             self.list_store.splice(0, self.list_store.get_n_items(), notes)
             self._rebuild_category_dropdown()
+            self._rebuild_project_dropdown()
             self.item_filter.changed(Gtk.FilterChange.DIFFERENT)
             self._select_paths(wanted)
         finally:
@@ -462,6 +509,62 @@ class NotesAllView(Gtk.Box):
         self.btn_change.set_menu_model(self._build_change_menu())
         self._update_banner()
         self._sync()
+
+    # Projects
+    def _existing_projects(self) -> list:
+        service = self.app.get_service('projects')
+        return service.all() if service is not None else []
+
+    def projects_changed(self):
+        """A title or the documents of a project may be others now."""
+        if self.get_mapped():
+            self.refresh()
+        else:
+            self._projects_stale = True
+
+    def _on_map(self, *_args):
+        if self._projects_stale:
+            self.refresh()
+
+    def _selected_project(self) -> str:
+        """The key the page is narrowed to, DELETED_PROJECTS, or ''."""
+        index = self.dd_project.get_selected()
+        return (self._project_values[index - 1]
+                if 0 < index <= len(self._project_values) else '')
+
+    def _rebuild_project_dropdown(self):
+        previous = self._selected_project()
+        self._project_values = list(self._projects)
+        titles = list(self._projects.values())
+        if any(note.project and note.project not in self._projects
+               for note in self._all_notes()):
+            self._project_values.append(DELETED_PROJECTS)
+            titles.append(_('Deleted projects'))
+        self.dd_project.set_model(Gtk.StringList.new([ALL_PROJECTS, *titles]))
+        self.dd_project.set_visible(bool(titles))
+        if previous in self._project_values:
+            self.dd_project.set_selected(self._project_values.index(previous) + 1)
+        self._read_project_documents()
+
+    def _read_project_documents(self):
+        service = self.app.get_service('projects')
+        project = service.get(self._selected_project()) if service else None
+        self._project_doc_ids = ({item.id for item in service.documents(project)}
+                                 if project is not None else set())
+
+    def show_project(self, key):
+        """Only the notes on this project and on its documents."""
+        self.clear_filters()
+        if key in self._project_values:
+            self.dd_project.set_selected(self._project_values.index(key) + 1)
+
+    def _in_project(self, note) -> bool:
+        wanted = self._selected_project()
+        if not wanted:
+            return True
+        if wanted == DELETED_PROJECTS:
+            return bool(note.project) and note.project not in self._projects
+        return note.project == wanted or note.document_id in self._project_doc_ids
 
     def follow_rename(self, old_id, new_id):
         """Keep the selection and an open edit when a document is renamed.
@@ -506,6 +609,8 @@ class NotesAllView(Gtk.Box):
             return False
         if scope == SCOPE_ORPHANS and not self._is_orphan(note):
             return False
+        if not self._in_project(note):
+            return False
         for dropdown, values, value in (
                 (self.dd_status, STATUSES, note.status),
                 (self.dd_priority, PRIORITIES, note.priority),
@@ -525,6 +630,8 @@ class NotesAllView(Gtk.Box):
             return
         if dropdown is self.dd_scope:
             self._update_banner()
+        elif dropdown is self.dd_project:
+            self._read_project_documents()
         self._refilter()
 
     def _on_search_changed(self, entry):
@@ -538,8 +645,8 @@ class NotesAllView(Gtk.Box):
     def clear_filters(self):
         self.search_entry.set_text('')
         self._search_text = ''
-        for dropdown in (self.dd_scope, self.dd_status, self.dd_priority,
-                         self.dd_category):
+        for dropdown in (self.dd_scope, self.dd_project, self.dd_status,
+                         self.dd_priority, self.dd_category):
             dropdown.set_selected(0)
         self._refilter()
 
@@ -551,13 +658,18 @@ class NotesAllView(Gtk.Box):
     def _sync(self):
         """Bring the actions, the count and the note pane up to date."""
         notes = self.selected_notes()
-        present = [note for note in notes if not self._is_orphan(note)]
+        present = [note for note in notes
+                   if note.document_id and not self._is_orphan(note)]
+        project = self._project_to_show(notes)
+        self.btn_show.set_label(_('Show project') if project
+                                else _('Show document'))
         for name in ('attach', 'delete', 'status', 'priority', 'category',
                      'new-category'):
             self._actions.lookup_action(name).set_enabled(bool(notes))
         self.btn_change.set_sensitive(bool(notes))
         self._actions.lookup_action('edit').set_enabled(len(notes) == 1)
-        self._actions.lookup_action('show-document').set_enabled(bool(present))
+        self._actions.lookup_action('show-document').set_enabled(
+            bool(present or project))
         self._actions.lookup_action('open-document').set_enabled(
             len(notes) == 1 and bool(present))
 
@@ -683,16 +795,27 @@ class NotesAllView(Gtk.Box):
         self._popover.popup()
 
     # Actions on the selection
+    def _project_to_show(self, notes) -> str:
+        """The project these notes are all on, when it still exists."""
+        keys = {note.project for note in notes}
+        key = keys.pop() if len(keys) == 1 else ''
+        return key if key in self._projects else ''
+
     def _on_show_document(self, *_args):
+        project = self._project_to_show(self.selected_notes())
+        if project:
+            self.app.get_service('projects').show_page(key=project)
+            return
         documents = {note.document_id for note in self.selected_notes()
-                     if not self._is_orphan(note)}
+                     if note.document_id and not self._is_orphan(note)}
         if documents:
             self.app.get_widget('workspace').reveal_documents(
                 documents, _('Documents of the selected notes'))
 
     def _on_open_document(self, *_args):
         notes = self.selected_notes()
-        if len(notes) == 1 and not self._is_orphan(notes[0]):
+        if (len(notes) == 1 and notes[0].document_id
+                and not self._is_orphan(notes[0])):
             self.app.get_service('actions').document_display(notes[0].document_id)
 
     def _on_set_field(self, _action, parameter, key):
@@ -742,7 +865,7 @@ class NotesAllView(Gtk.Box):
         owners = {note.document_id for note in notes}
         documents = sorted(self._existing_doc_ids - owners, reverse=True)
         suggested = []
-        if len(owners) == 1:
+        if len(owners) == 1 and '' not in owners:
             suggested = suggest_documents(next(iter(owners)), documents)
         names = suggested + [name for name in documents if name not in suggested]
         picker = DocumentPicker(names, suggested)

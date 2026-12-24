@@ -353,6 +353,9 @@ automated UI suite, **[K]** needs a paid API key (skip unless you have one).
 - [ ] **10.18** Projects: assign (`Ctrl+P`), unassign (`Ctrl+Shift+P`) and
       manage (`Ctrl+Alt+P`). The sidebar project filter follows. The three sit
       under Projects in the right-click menu. Manage opens the Projects page.
+- [ ] **10.18b [A]** Projects page: Add… beside Notes writes a note on the
+      project. The notes of its documents are listed under it, with the
+      document each is on; Show … OCR texts appears only when there is some.
 - [ ] **10.19** MiAZPeriodicity: set a periodicity and filter by it. Set, Unset
       and Manage sit directly under Documents > Periodicity.
 - [ ] **10.20** MiAZColumnVisibility: hide and show columns. The choice survives

@@ -93,6 +93,7 @@ class MiAZProjectsPage(Adw.BreakpointBin):
         self.add_breakpoint(narrow)
 
         service.connect('projects-changed', self._on_projects_changed)
+        self.app.get_service('notes').connect('notes-changed', self._on_notes_changed)
         self.connect('map', lambda *_a: self.refresh() if self._stale else None)
 
     def _build_list(self):
@@ -128,6 +129,13 @@ class MiAZProjectsPage(Adw.BreakpointBin):
     def _on_projects_changed(self, *_args):
         if self.get_mapped():
             self.refresh()
+        else:
+            self._stale = True
+
+    def _on_notes_changed(self, *_args):
+        # The list says nothing about notes, so only the project is read again.
+        if self.get_mapped():
+            self.view.show_project(self._key)
         else:
             self._stale = True
 
