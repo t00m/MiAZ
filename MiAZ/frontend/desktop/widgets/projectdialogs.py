@@ -14,13 +14,15 @@ from gi.repository import Adw
 from gi.repository import Gio
 from gi.repository import GLib
 from gi.repository import Gtk
+from gi.repository import Pango
 
 from MiAZ.backend.icons import PROJECT_ICONS, project_icon
 from MiAZ.backend.projectexport import export_project
 from MiAZ.backend.projectnotes import without_ocr
 from MiAZ.backend.projects import (ARCHIVED, DONE, NOT_NEEDED, OPEN, WAITING,
                                    Expected, Project, ProjectError,
-                                   clause_from_query, expected_id, new_from,
+                                   clause_from_query, clause_like, concept_words,
+                                   expected_id, label_like, new_from,
                                    rule_matches, shift_title)
 from MiAZ.backend.query import DATE_ALL, DATE_NONE, DATE_RANGE
 from MiAZ.backend.util import date_is_valid
@@ -34,6 +36,10 @@ VOCABULARY_FIELDS = (
     ('group', 'Group', _('Group')),
     ('country', 'Country', _('Country')),
 )
+
+# Where a document keeps the value of a clause field.
+ITEM_FIELDS = {'sentby': 'sentby_id', 'sentto': 'sentto_id',
+               'purpose': 'purpose', 'group': 'group', 'country': 'country'}
 
 STATUS_LABELS = {
     OPEN: _('Open'),
@@ -75,6 +81,9 @@ REPEATS = (
 SOON_DAYS = 14
 
 WIDTH = 480
+
+# Names listed under a form. The rest are counted.
+MAX_NAMES = 50
 
 
 def due_text(expected, days) -> str:
@@ -334,6 +343,55 @@ def _not_saved(service):
 
 # Rules
 
+class NameList(Gtk.ScrolledWindow):
+    """The documents a form is about, by name. A number alone hides that a
+    description is too wide."""
+
+    def __init__(self):
+        super().__init__(max_content_height=96, propagate_natural_height=True,
+                         visible=False)
+        self.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        self.names = []
+        self._box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+        self.set_child(self._box)
+
+    def fill(self, names):
+        names = sorted(names, reverse=True)
+        if names == self.names:
+            return
+        self.names = names
+        while (child := self._box.get_first_child()) is not None:
+            self._box.remove(child)
+        for name in names[:MAX_NAMES]:
+            self._append(name, tooltip=name)
+        more = len(names) - MAX_NAMES
+        if more > 0:
+            self._append(ngettext('and {count} more', 'and {count} more',
+                                  more).format(count=more))
+        self.set_visible(bool(names))
+
+    def _append(self, text, tooltip=None):
+        label = Gtk.Label(label=text, xalign=0.0, tooltip_text=tooltip,
+                          ellipsize=Pango.EllipsizeMode.MIDDLE)
+        label.add_css_class('caption')
+        self._box.append(label)
+
+
+def _footer(label, names):
+    box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+    box.append(label)
+    box.append(names)
+    return box
+
+
+def _document_button(service, on_chosen):
+    """Fills a form from a document of the repository."""
+    button = Gtk.Button(label=_('Start from a document…'), halign=Gtk.Align.START)
+    button.connect('clicked', lambda *_a: ask_document(
+        service, _('Start from a document'), on_chosen))
+    return button
+
+
 class ClauseForm(Gtk.Box):
     """What a document has to be like. Used for the rule of a project and for
     an expected document."""
@@ -347,6 +405,11 @@ class ClauseForm(Gtk.Box):
         self._kept = {}
         self.group = Adw.PreferencesGroup()
         self._combos = {}
+        self._example = None
+        # The value the example document has, one click away.
+        self.buttons = {}
+        # Its words, as switches for the text of the concept.
+        self.words = {}
         for name, config_name, label in VOCABULARY_FIELDS:
             known = service.app.get_config(config_name).load_used()
             codes = [''] + sorted(known, key=lambda code, known=known: (
@@ -359,6 +422,11 @@ class ClauseForm(Gtk.Box):
             self._combos[name] = [row, codes, known]
             self._fill_combo(name)
             row.connect('notify::selected', self._changed)
+            button = Gtk.Button(label=_('Use'), valign=Gtk.Align.CENTER, visible=False)
+            button.add_css_class('flat')
+            button.connect('clicked', self._on_use, name)
+            row.add_suffix(button)
+            self.buttons[name] = button
             self.group.add(row)
         self.row_concept = Adw.EntryRow(title=_('Concept has this text'))
         self.row_search = Adw.EntryRow(title=_('Any field has this text'))
@@ -371,6 +439,13 @@ class ClauseForm(Gtk.Box):
             self.row_until = DateRow(service, _('Dated until'), '', self._changed)
             self.group.add(self.row_since)
             self.group.add(self.row_until)
+        self.words_label = Gtk.Label(
+            label=_('Words of its concept. Press one to ask for it:'),
+            xalign=0.0, wrap=True, visible=False)
+        self.words_label.add_css_class('dim-label')
+        self.words_box = Adw.WrapBox(child_spacing=6, line_spacing=6, visible=False)
+        self.append(self.words_label)
+        self.append(self.words_box)
         self.append(self.group)
         self.set(clause)
 
@@ -379,15 +454,64 @@ class ClauseForm(Gtk.Box):
         row.set_model(Gtk.StringList.new(
             [_('Any')] + [known.get(code) or code for code in codes[1:]]))
 
+    def combo(self, name):
+        return self._combos[name][0]
+
+    def _choose(self, name, value):
+        row, codes, _known = self._combos[name]
+        if value not in codes:
+            codes.append(value)
+            self._fill_combo(name)
+        row.set_selected(codes.index(value))
+
+    def set_example(self, item, dated=True):
+        """Show what this document has, beside what is asked."""
+        self._example = item
+        for name, (row, _codes, known) in self._combos.items():
+            value = getattr(item, ITEM_FIELDS[name])
+            row.set_subtitle(GLib.markup_escape_text(
+                _('This document: {value}').format(value=known.get(value) or value)
+                if value else ''))
+        self.words = {}
+        self.words_box.remove_all()
+        for word in concept_words(item, dated):
+            button = Gtk.ToggleButton(label=word)
+            button.connect('toggled', self._on_word, word)
+            self.words[word] = button
+            self.words_box.append(button)
+        self.words_label.set_visible(bool(self.words))
+        self.words_box.set_visible(bool(self.words))
+        self._sync_example()
+
+    def _on_use(self, _button, name):
+        self._choose(name, getattr(self._example, ITEM_FIELDS[name]))
+
+    def _on_word(self, button, word):
+        if self._muted:
+            return
+        self.row_concept.set_text(word if button.get_active() else '')
+
+    def _sync_example(self):
+        """The buttons follow the form, however it was changed."""
+        if self._example is None:
+            return
+        for name, button in self.buttons.items():
+            row, codes, _known = self._combos[name]
+            value = getattr(self._example, ITEM_FIELDS[name])
+            selected = row.get_selected()
+            chosen = codes[selected] if selected < len(codes) else ''
+            button.set_visible(bool(value) and chosen != value)
+        muted, self._muted = self._muted, True
+        text = self.row_concept.get_text().strip().upper()
+        for word, button in self.words.items():
+            button.set_active(word.upper() == text)
+        self._muted = muted
+
     def set(self, clause):
         self._muted = True
         try:
-            for name, (row, codes, _known) in self._combos.items():
-                value = clause.get(name, '')
-                if value not in codes:
-                    codes.append(value)
-                    self._fill_combo(name)
-                row.set_selected(codes.index(value))
+            for name in self._combos:
+                self._choose(name, clause.get(name, ''))
             self.row_concept.set_text(clause.get('concept', ''))
             self.row_search.set_text(clause.get('search', ''))
             if self.row_since is not None:
@@ -405,6 +529,7 @@ class ClauseForm(Gtk.Box):
 
     def _changed(self, *_args):
         if not self._muted:
+            self._sync_example()
             self._on_changed()
 
     def is_valid(self) -> bool:
@@ -451,13 +576,15 @@ def current_filters(service):
         return {}, remark
 
 
-def ask_clause(service, project, position=None):
-    """Add a clause to the rule, or change the one at this position. The
-    dialog says who joins and who leaves before anything is written."""
+def ask_clause(service, project, position=None, document=None):
+    """Add a clause to the rule, or change the one at this position. A new one
+    may start from a document. The dialog says who joins and who leaves before
+    anything is written."""
     clause = project.rule[position] if position is not None else {}
     label = Gtk.Label(xalign=0.0, wrap=True)
     remark = Gtk.Label(xalign=0.0, wrap=True, visible=False)
     remark.add_css_class('dim-label')
+    names = NameList()
     form = None
 
     def new_rule():
@@ -475,6 +602,7 @@ def ask_clause(service, project, position=None):
         dialog.set_response_enabled('apply', ready)
         if not ready:
             label.set_text(_('Say at least one thing about the documents.'))
+            names.fill([])
             return
         items = service.index.documents()
         matching = sum(1 for item in items if rule_matches([found], item))
@@ -486,6 +614,13 @@ def ask_clause(service, project, position=None):
                      len(joining)).format(count=len(joining)),
             ngettext('{count} leaves it.', '{count} leave it.',
                      len(leaving)).format(count=len(leaving)))))
+        names.fill(joining)
+
+    def start_from(name):
+        item = service.item_of(name)
+        form.set_example(item)
+        form.set(clause_like(item, project))
+        remark.set_visible(False)
 
     def use_filters(*_args):
         found, text = current_filters(service)
@@ -497,19 +632,27 @@ def ask_clause(service, project, position=None):
     button = Gtk.Button(label=_('Use the filters of the sidebar'),
                         halign=Gtk.Align.START)
     button.connect('clicked', use_filters)
+    button_document = _document_button(service, start_from)
+    starts = Adw.WrapBox(child_spacing=6, line_spacing=6)
+    starts.append(button_document)
+    starts.append(button)
     holder = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
     dialog = service.srvdlg.show_action(
         title=_('Documents that belong'),
         body=_('Every document like this is in the project, the ones you add '
                'later too.'),
-        widget=_scrolled(button, remark, holder, footer=label), width=WIDTH, height=640)
+        widget=_scrolled(starts, remark, holder, footer=_footer(label, names)), width=WIDTH, height=640)
     dialog.set_response_label('apply', _('Save'))
     form = ClauseForm(service, clause, sync)
     holder.append(form)
     dialog.form = form
     dialog.label = label
+    dialog.names = names
+    dialog.button_document = button_document
     dialog.use_filters = use_filters
-    if position is None:
+    if document is not None:
+        start_from(document)
+    elif position is None:
         found, _text = current_filters(service)
         if found:
             use_filters()
@@ -563,8 +706,9 @@ def ask_remove_clause(service, project, position):
 
 # Expected documents
 
-def ask_expected(service, project, expected=None):
-    """Add or change an expected document."""
+def ask_expected(service, project, expected=None, document=None):
+    """Add or change an expected document. A new one may start from a document
+    like it, last year's for instance."""
     group = Adw.PreferencesGroup()
     row = Adw.EntryRow(title=_('What it is'), text=expected.label if expected else '')
     row.set_activates_default(True)
@@ -573,7 +717,9 @@ def ask_expected(service, project, expected=None):
                   lambda: sync())
     group.add(due)
     count = Gtk.Label(xalign=0.0, wrap=True)
+    names = NameList()
     form = None
+    filled = ''
 
     def sync(*_args):
         if form is None:
@@ -584,12 +730,27 @@ def ask_expected(service, project, expected=None):
         if not clause:
             count.set_text(_('Without a description MiAZ suggests nothing, and '
                              'you choose the document yourself.'))
+            names.fill([])
             return
         fits = project.expected_matcher(Expected('', '', [clause]))
-        found = sum(1 for item in service.index.documents() if fits(item))
-        count.set_text(ngettext('{count} document looks like this.',
-                                '{count} documents look like this.',
-                                found).format(count=found))
+        found = [item.id for item in service.index.documents() if fits(item)]
+        text = ngettext('{count} document looks like this.',
+                        '{count} documents look like this.',
+                        len(found)).format(count=len(found))
+        if len(found) > 1:
+            text += ' ' + _('Only one can be the expected document.')
+        count.set_text(text)
+        names.fill(found)
+
+    def start_from(name):
+        nonlocal filled
+        item = service.item_of(name)
+        form.set_example(item, dated=False)
+        form.set(clause_like(item))
+        # A name somebody typed stays.
+        if row.get_text().strip() in ('', filled):
+            filled = label_like(item)
+            row.set_text(filled)
 
     title = Gtk.Label(label=_('How MiAZ recognises it'), xalign=0.0)
     title.add_css_class('heading')
@@ -597,9 +758,11 @@ def ask_expected(service, project, expected=None):
                              'project are suggested.'), xalign=0.0, wrap=True)
     hint.add_css_class('dim-label')
     holder = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+    button_document = _document_button(service, start_from)
     dialog = service.srvdlg.show_action(
         title=_('Expected document'),
-        widget=_scrolled(group, title, hint, holder, footer=count), width=WIDTH, height=640)
+        widget=_scrolled(group, title, hint, button_document, holder,
+                         footer=_footer(count, names)), width=WIDTH, height=640)
     dialog.set_response_label('apply', _('Save'))
     row.connect('changed', sync)
     form = ClauseForm(service, expected.rule[0] if expected and expected.rule else {},
@@ -608,6 +771,11 @@ def ask_expected(service, project, expected=None):
     dialog.form = form
     dialog.row = row
     dialog.due = due
+    dialog.names = names
+    dialog.button_document = button_document
+    dialog.start_from = start_from
+    if document is not None:
+        start_from(document)
 
     def on_response(_dialog, response):
         if response != 'apply':

@@ -491,3 +491,47 @@ def test_the_next_one_is_due_once_the_project_is_over(store, taxes):
     assert store.next_is_due(taxes)
     taxes.status = prj.OPEN
     assert not store.next_is_due(taxes)
+
+
+# Starting from a document
+
+CAR_TAX = doc('20260320-DE-INS-GENERALI-TXI-260K988209984 KFZV TRST1724 2025-ANNA.pdf')
+
+
+def test_a_document_becomes_a_clause_of_sender_and_purpose():
+    clause = prj.clause_like(CAR_TAX)
+    assert clause == {'sentby': 'GENERALI', 'purpose': 'TXI'}
+    assert prj.rule_matches([clause], CAR_TAX)
+    assert not prj.rule_matches([clause], BANK)
+
+
+def test_the_rule_takes_the_dates_of_the_project():
+    project = prj.Project('T', period_from='20260101')
+    assert prj.clause_like(CAR_TAX, project) == {
+        'sentby': 'GENERALI', 'purpose': 'TXI', 'date_mode': DATE_RANGE,
+        'date_since': '20260101'}
+
+
+def test_a_document_without_fields_makes_an_empty_clause():
+    empty = SimpleNamespace(sentby_id='', purpose='', subtitle='')
+    assert prj.clause_like(empty) == {}
+    assert prj.concept_words(empty) == []
+    assert prj.label_like(empty) == ''
+
+
+def test_the_words_of_a_concept_each_find_the_document():
+    words = prj.concept_words(CAR_TAX)
+    assert words == ['260K988209984', 'KFZV', 'TRST1724', '2025']
+    for word in words:
+        assert prj.rule_matches([{'concept': word}], CAR_TAX)
+
+
+def test_an_expected_document_forgets_the_date_of_the_old_one():
+    assert prj.concept_words(CAR_TAX, dated=False) == ['260K988209984', 'KFZV', 'TRST1724']
+    assert prj.label_like(CAR_TAX) == '260K988209984 KFZV TRST1724'
+    dated = SimpleNamespace(subtitle='Rent_2025_20250131_12345678 rent')
+    assert prj.concept_words(dated, dated=False) == ['Rent', '12345678']
+
+
+def test_a_concept_that_is_only_a_year_still_has_a_label():
+    assert prj.label_like(SimpleNamespace(subtitle='2025')) == '2025'

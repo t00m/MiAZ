@@ -117,6 +117,42 @@ def rule_matches(rule: List[dict], item) -> bool:
     return any(clause_query(clause).matches(item) for clause in rule)
 
 
+# Starting from a document
+
+def concept_words(item, dated: bool = True) -> List[str]:
+    """The words of its concept, once each. Without the years and dates when
+    `dated` is off: next year's document has others."""
+    found = {}
+    for word in re.split(r'[_\s]+', item.subtitle or ''):
+        if word and (dated or not _is_dated(word)):
+            found.setdefault(word.upper(), word)
+    return list(found.values())
+
+
+def _is_dated(word: str) -> bool:
+    return bool(re.fullmatch(r'(19|20)\d\d', word)
+                or re.fullmatch(r'(19|20)\d{6}', word) and parse_date(word))
+
+
+def clause_like(item, project=None) -> dict:
+    """A clause for documents like this one: who sent it and what for, inside
+    the period of the project."""
+    clause = {name: value for name, value in (
+        ('sentby', item.sentby_id), ('purpose', item.purpose)) if value}
+    if clause and project is not None and (project.period_from or project.period_to):
+        clause['date_mode'] = DATE_RANGE
+        if project.period_from:
+            clause['date_since'] = project.period_from
+        if project.period_to:
+            clause['date_until'] = project.period_to
+    return clause
+
+
+def label_like(item) -> str:
+    """What to call the next document like this one."""
+    return ' '.join(concept_words(item, dated=False) or concept_words(item))
+
+
 @dataclass
 class Expected:
     """One document a project is waiting for."""

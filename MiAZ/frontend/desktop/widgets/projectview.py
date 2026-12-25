@@ -78,6 +78,10 @@ class MiAZProjectView(Adw.NavigationPage):
                 ('doc-rename', lambda _p, name: self.app.get_service('actions').document_rename_name(name)),
                 ('doc-keep', lambda project, name: self.service.store.add(project.key, [name])),
                 ('doc-remove', self._on_remove_document),
+                ('doc-rule', lambda project, name: dialogs.ask_clause(
+                    self.service, project, document=name)),
+                ('doc-expect', lambda project, name: dialogs.ask_expected(
+                    self.service, project, document=name)),
                 ('note-open', self._on_open_note),
                 ('note-delete', self._on_delete_note),
                 ('lost-find', self._on_find_lost),
@@ -522,7 +526,10 @@ class MiAZProjectView(Adw.NavigationPage):
             row.add_suffix(how)
         entries = [[(_('Open document'), 'doc-open', item.id),
                     (_('Show in Documents'), 'doc-show', item.id),
-                    (_('Rename…'), 'doc-rename', item.id)], []]
+                    (_('Rename…'), 'doc-rename', item.id)],
+                   [],
+                   [(_('Add others like this…'), 'doc-rule', item.id),
+                    (_('Expect one like this…'), 'doc-expect', item.id)]]
         if BY_HAND not in reasons:
             entries[1].append((_('Keep in the project whatever its name'),
                                'doc-keep', item.id))

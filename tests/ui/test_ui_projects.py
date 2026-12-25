@@ -776,3 +776,100 @@ def test_a_project_that_repeats_offers_the_next_one(page, projects, clean_view):
     page.select('TAXES2025')
     clean_view.pump(0.2)
     assert not page.view.banner_next.get_revealed()
+
+
+# Starting from a document
+
+def test_others_like_a_document_join(page, projects, clean_view):
+    projects.store.create('Bank', members=[FIRST])
+    clean_view.select_dropdown_value('SentBy', sender(SECOND))
+    page.select('BANK')
+    act(page, 'doc-rule', FIRST)
+    clean_view.pump(0.3)
+    dialog = clean_view.widget('project-rule-dialog')
+    # The document counts, not the filters of the sidebar.
+    purpose = FIRST.split('-')[4]
+    assert dialog.form.get() == {'sentby': sender(FIRST), 'purpose': purpose}
+    row = dialog.form.combo('country')
+    assert row.get_subtitle()
+    dialog.form.buttons['country'].emit('clicked')
+    assert dialog.form.get()['country'] == FIRST.split('-')[1]
+    assert not dialog.form.buttons['country'].get_visible()
+    assert projects.get('BANK').rule == []
+    dialog._respond('apply')
+    clean_view.pump(0.2)
+    assert projects.get('BANK').rule[0]['country'] == FIRST.split('-')[1]
+
+
+def test_a_word_of_the_name_narrows_the_rule(page, projects, clean_view):
+    projects.store.create('Bank')
+    page.select('BANK')
+    act(page, 'doc-rule', FIRST)
+    clean_view.pump(0.3)
+    form = clean_view.widget('project-rule-dialog').form
+    word, button = next(iter(form.words.items()))
+    button.set_active(True)
+    assert form.get()['concept'] == word
+    form.row_concept.set_text('something else')
+    assert not button.get_active()
+    assert form.get()['concept'] == 'something else'
+    button.set_active(True)
+    button.set_active(False)
+    assert 'concept' not in form.get()
+    clean_view.widget('project-rule-dialog')._respond('cancel')
+
+
+def test_the_rule_names_the_documents_that_join(page, projects, clean_view):
+    projects.store.create('Bank', members=[FIRST])
+    page.select('BANK')
+    act(page, 'add-rule')
+    clean_view.pump(0.3)
+    dialog = clean_view.widget('project-rule-dialog')
+    assert not dialog.names.get_visible()
+    dialog.form.set({'search': '-'})
+    assert set(dialog.names.names) == {
+        item.id for item in projects.index.documents()} - {FIRST}
+    dialog._respond('cancel')
+
+
+def test_a_form_starts_from_any_document(page, projects, clean_view):
+    projects.store.create('Taxes')
+    page.select('TAXES')
+    for action, widget in (('add-rule', 'project-rule-dialog'),
+                           ('add-expected', 'project-expected-dialog')):
+        act(page, action)
+        clean_view.pump(0.3)
+        dialog = clean_view.widget(widget)
+        dialog.button_document.emit('clicked')
+        clean_view.pump(0.3)
+        chooser = clean_view.widget('project-document-dialog')
+        chooser.picker.selection.set_selected(next(
+            i for i in range(chooser.picker.selection.get_n_items())
+            if chooser.picker.selection.set_selected(i) is None
+            and chooser.picker.get_document() == SECOND))
+        chooser._respond('apply')
+        clean_view.pump(0.3)
+        assert dialog.form.get()['sentby'] == sender(SECOND)
+        dialog._respond('cancel')
+        clean_view.pump(0.2)
+
+
+def test_a_document_is_expected_again(page, projects, clean_view):
+    projects.store.create('Taxes', members=[FIRST])
+    page.select('TAXES')
+    act(page, 'doc-expect', FIRST)
+    clean_view.pump(0.3)
+    dialog = clean_view.widget('project-expected-dialog')
+    assert dialog.row.get_text()
+    assert FIRST in dialog.names.names
+    dialog.row.set_text('My own words')
+    dialog.start_from(SECOND)
+    assert dialog.row.get_text() == 'My own words'
+    dialog.start_from(FIRST)
+    dialog._respond('apply')
+    clean_view.pump(0.2)
+    expected = projects.get('TAXES').expected[0]
+    assert expected.label == 'My own words'
+    assert expected.rule == [{'sentby': sender(FIRST), 'purpose': FIRST.split('-')[4]}]
+    # Nothing is confirmed without the user.
+    assert expected.state == 'open'

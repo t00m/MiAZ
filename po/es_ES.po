@@ -10044,3 +10044,35 @@ msgstr "Solo las notas de un proyecto y de sus documentos"
 #: MiAZ/frontend/console/cli.py
 msgid "Put the notes in the index, without OCR text"
 msgstr "Poner las notas en el índice, sin el texto de OCR"
+
+#: MiAZ/frontend/desktop/widgets/projectdialogs.py
+msgid "Start from a document…"
+msgstr "Empezar con un documento…"
+
+#: MiAZ/frontend/desktop/widgets/projectdialogs.py
+msgid "Start from a document"
+msgstr "Empezar con un documento"
+
+#: MiAZ/frontend/desktop/widgets/projectdialogs.py
+msgid "Use"
+msgstr "Usar"
+
+#: MiAZ/frontend/desktop/widgets/projectdialogs.py
+msgid "Words of its concept. Press one to ask for it:"
+msgstr "Palabras de su concepto. Pulse una para exigirla:"
+
+#: MiAZ/frontend/desktop/widgets/projectdialogs.py
+msgid "This document: {value}"
+msgstr "Este documento: {value}"
+
+#: MiAZ/frontend/desktop/widgets/projectdialogs.py
+msgid "Only one can be the expected document."
+msgstr "Solo uno puede ser el documento esperado."
+
+#: MiAZ/frontend/desktop/widgets/projectview.py
+msgid "Add others like this…"
+msgstr "Añadir otros como este…"
+
+#: MiAZ/frontend/desktop/widgets/projectview.py
+msgid "Expect one like this…"
+msgstr "Esperar uno como este…"

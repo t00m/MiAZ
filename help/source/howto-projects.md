@@ -48,7 +48,19 @@ column in **Choose the columns to show**. It leaves archived projects out.
 
 Under **Rule** press **Add…** and describe the documents: a sender, a purpose, a
 group, a text, dates. **Use the filters of the sidebar** copies the filters you
-have set. The dialog counts the documents that match before you save.
+have set. The dialog names the documents that join before you save.
+
+The quickest way is to start from a document you already have:
+
+1. In the menu of a document of the project choose **Add others like this…**.
+   For a document that is not in the project, press **Add…** under **Rule** and
+   then **Start from a document…**.
+2. MiAZ fills in who sent it and its purpose, and the period of the project as
+   the dates. **Use** beside another field asks for that value too.
+3. To narrow it, press one of the **words of its concept**, for example a number
+   plate. Only one text can be asked for: press the word again to drop it, or
+   type a longer text in **Concept has this text**.
+4. Read the names at the bottom, then choose **Save**.
 
 Several rules add up: a document that fits any of them is in the project, and
 so are the ones you add later. Such a document is marked **By its rule**.
@@ -67,6 +79,14 @@ on its own.
 When you add or rename a document that fits, a message says so and **Show**
 opens the project. Until you confirm it, the list of projects says
 **1 to confirm**.
+
+To expect again what you had last year, press **Start from a document…** and
+choose last year's. MiAZ takes its sender and purpose, and names the line after
+its concept without the year. For a document of the project, **Expect one like
+this…** in its menu does the same.
+
+Each line stands for one document. If several look like it, add a line for each
+and press a word that tells them apart.
 
 **Needed by** gives one document a date of its own, for example a certificate
 you need in March for a return due in June.

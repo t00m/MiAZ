@@ -16,6 +16,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Documents join a project by themselves.** A rule such as "sent by the bank, in 2025" takes the documents that fit, the ones added later too. The filters of the sidebar can be used as the rule. A document taken out by hand stays out.
 
+- **A rule can start from a document.** **Add others like this…** in the menu of a document fills in its sender and purpose, and offers its other fields and the words of its concept, one press each. **Expect one like this…** does the same for the list of expected documents, without the old year. Both forms can also start from any document of the repository, and they name the documents they match, not only how many.
+
 - **MiAZ says when a document you expect may have arrived.** Adding or renaming a document that fits shows a message with a **Show** button, and the list of projects counts what is waiting for your confirmation.
 
 - **Project dates are visible outside the Projects page.** The Projects button counts the projects with a date in the next 14 days or already past, and the Calendar view marks the dates and lists them, each a way to its project. An expected document can have a date of its own, **Needed by**.
