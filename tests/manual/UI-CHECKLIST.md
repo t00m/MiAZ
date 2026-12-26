@@ -369,6 +369,10 @@ automated UI suite, **[K]** needs a paid API key (skip unless you have one).
 - [ ] **10.18g [A]** Projects: give two projects the category Health. They sit
       under that heading, which folds with a click and with Enter, and is still
       folded after a restart. Show documents in its menu lists those of both.
+      Remove category leaves both projects in the list, and Undo brings it back.
+- [ ] **10.18h [A]** Projects: Manage templates… in the menu above the list
+      renames a template and deletes one, with Undo inside the dialog. Save as
+      template… under a name in use asks before replacing it.
 - [ ] **10.19** MiAZPeriodicity: set a periodicity and filter by it. Set, Unset
       and Manage sit directly under Documents > Periodicity.
 - [ ] **10.20** MiAZColumnVisibility: hide and show columns. The choice survives

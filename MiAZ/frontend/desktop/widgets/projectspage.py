@@ -90,7 +90,15 @@ class MiAZProjectsPage(Adw.BreakpointBin):
         button.add_css_class('pill')
         button.add_css_class('suggested-action')
         button.connect('clicked', self._on_new)
-        self.empty.set_child(button)
+        # The templates of other repositories are here too.
+        self.button_templates = Gtk.Button(label=_('Manage templates…'),
+                                           halign=Gtk.Align.CENTER)
+        self.button_templates.add_css_class('flat')
+        self.button_templates.connect('clicked', self._on_manage_templates)
+        buttons = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+        buttons.append(button)
+        buttons.append(self.button_templates)
+        self.empty.set_child(buttons)
 
         self.stack = Gtk.Stack(hhomogeneous=False, vhomogeneous=False)
         self.stack.add_named(self.split, 'projects')
@@ -128,6 +136,16 @@ class MiAZProjectsPage(Adw.BreakpointBin):
             icon_name='io.github.t00m.MiAZ-filetype-archive-symbolic',
             tooltip_text=_('Show archived projects'))
         self.toggle_archived.connect('toggled', lambda *_a: self.refresh())
+        actions = Gio.SimpleActionGroup()
+        action = Gio.SimpleAction.new('templates', None)
+        action.connect('activate', self._on_manage_templates)
+        actions.add_action(action)
+        self.insert_action_group('projects', actions)
+        menu = Gio.Menu()
+        menu.append(_('Manage templates…'), 'projects.templates')
+        header.pack_end(Gtk.MenuButton(
+            icon_name='view-more-symbolic', menu_model=menu,
+            tooltip_text=_('More actions')))
         header.pack_end(self.toggle_archived)
 
         toolbar = Adw.ToolbarView()
@@ -185,6 +203,7 @@ class MiAZProjectsPage(Adw.BreakpointBin):
             self._rebuilding = False
         # Archived ones only is not "no projects yet": the toggle finds them.
         self.stack.set_visible_child_name('projects' if projects else 'empty')
+        self.button_templates.set_visible(bool(self.service.templates.keys()))
         self.view.show_project(self._key)
 
     # Categories
@@ -240,7 +259,9 @@ class MiAZProjectsPage(Adw.BreakpointBin):
                 ('show', _('Show documents'),
                  lambda: self.service.show_documents_of_category(category)),
                 ('rename', _('Rename…'),
-                 lambda: projectdialogs.ask_category_name(self.service, category))):
+                 lambda: projectdialogs.ask_category_name(self.service, category)),
+                ('remove', _('Remove category'),
+                 lambda: self._on_remove_category(category))):
             action = Gio.SimpleAction.new(name, None)
             action.connect('activate', lambda _a, _p, run=handler: run())
             actions.add_action(action)
@@ -251,6 +272,14 @@ class MiAZProjectsPage(Adw.BreakpointBin):
         button.add_css_class('flat')
         button.insert_action_group('category', actions)
         return button
+
+    def _on_remove_category(self, category):
+        store = self.service.store
+        keys = store.remove_category(category)
+        self.service.srvdlg.show_toast(
+            _('Category removed, its projects stay'), timeout=6,
+            button_label=_('Undo'),
+            on_button=lambda: store.put_in_category(category, keys))
 
     def _toggle_heading(self, category):
         self._fold(category, not self._is_folded(category))
@@ -308,6 +337,11 @@ class MiAZProjectsPage(Adw.BreakpointBin):
             self._toggle_heading(row.category)
             return
         self.split.set_show_content(True)
+
+    def _on_manage_templates(self, *_args):
+        dialog = projectdialogs.manage_templates(self.service)
+        dialog.connect('closed', lambda *_a: self.button_templates.set_visible(
+            bool(self.service.templates.keys())))
 
     def _on_new(self, *_args):
         projectdialogs.ask_new(self.service, on_created=self.select)

@@ -452,3 +452,51 @@ def test_a_copy_and_a_template_keep_the_category(tmp_path, store, taxes):
     templates = prj.TemplateStore(str(tmp_path))
     templates.add_template(taxes, 'T')
     assert templates.get('T').category == 'Taxes'
+
+
+# Managing templates and categories
+
+def test_saving_a_template_again_replaces_it(tmp_path, store, taxes):
+    templates = prj.TemplateStore(str(tmp_path))
+    templates.add_template(taxes, 'Tax return')
+    taxes.notes = 'Changed'
+    assert templates.add_template(taxes, ' tax  RETURN')
+    again = prj.TemplateStore(str(tmp_path))
+    assert [(one.key, one.title, one.notes) for one in again.all()] == [
+        ('TAXRETURN', 'tax RETURN', 'Changed')]
+
+
+def test_a_template_is_renamed_unless_the_name_is_taken(tmp_path, store, taxes):
+    templates = prj.TemplateStore(str(tmp_path))
+    templates.add_template(taxes, 'Tax return')
+    templates.add_template(taxes, 'Car')
+    assert not templates.rename('CAR', 'tax return')
+    assert not templates.rename('CAR', '  ')
+    assert not templates.rename('NONE', 'Van')
+    assert templates.rename('CAR', 'CAR')
+    assert templates.rename('CAR', 'Vehicle')
+    again = prj.TemplateStore(str(tmp_path))
+    assert [one.title for one in again.all()] == ['Tax return', 'Vehicle']
+
+
+def test_a_deleted_template_comes_back(tmp_path, store, taxes):
+    templates = prj.TemplateStore(str(tmp_path))
+    templates.add_template(taxes, 'Car')
+    template = templates.get('CAR')
+    assert templates.delete('CAR')
+    assert prj.TemplateStore(str(tmp_path)).all() == []
+    assert templates.save(template)
+    assert [one.title for one in prj.TemplateStore(str(tmp_path)).all()] == ['Car']
+
+
+def test_a_removed_category_leaves_its_projects(store):
+    store.create('Dentist', category='Health')
+    store.create('Braces', category='Health')
+    store.create('Return', category='Taxes')
+    keys = store.remove_category('Health')
+    assert sorted(keys) == ['BRACES', 'DENTIST']
+    assert store.categories() == ['Taxes']
+    store.get('BRACES').category = 'Teeth'
+    assert store.put_in_category('Health', keys)
+    assert [store.get(key).category for key in ('DENTIST', 'BRACES')] == ['Health', 'Teeth']
+    assert store.remove_category('') == []

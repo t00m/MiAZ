@@ -414,16 +414,163 @@ def ask_template(service, project):
         widget=group, width=WIDTH)
     dialog.set_response_label('apply', _('Save'))
     dialog.entry = entry
+    entry.connect('changed', lambda *_a: dialog.set_response_enabled(
+        'apply', bool(entry.get_text().strip())))
+
+    def save(title):
+        if service.templates.add_template(project, title):
+            service.srvdlg.show_toast(_('Template saved'))
+        else:
+            _template_not_saved(service)
 
     def on_response(_dialog, response):
         title = entry.get_text().strip()
-        if response == 'apply' and title:
-            if service.templates.add_template(project, title):
-                service.srvdlg.show_toast(_('Template saved'))
-            else:
-                _not_saved(service)
+        if response != 'apply' or not title:
+            return
+        known = service.templates.named(title)
+        if known is None:
+            save(title)
+        else:
+            _ask_replace_template(service, known, lambda: save(title))
     dialog.connect('response', on_response)
     return _present(service, dialog, 'project-template-dialog')
+
+
+def _template_not_saved(service):
+    service.srvdlg.show_error(
+        title=_('The template could not be saved'),
+        body=_('Check that the MiAZ folder in your home can be written to.'))
+
+
+def _ask_replace_template(service, template, on_replace):
+    dialog = service.srvdlg.show_confirmation(
+        title=_('Replace template {title}?').format(
+            title=GLib.markup_escape_text(template.title)),
+        body=_('There is a template with this name already. The projects made '
+               'from it do not change.'),
+        confirm_label=_('Replace'))
+    dialog.connect('response', lambda _dialog, response: (
+        on_replace() if response == 'apply' else None))
+    return _present(service, dialog, 'project-template-replace-dialog')
+
+
+class TemplateList(Adw.Bin):
+    """Every template, each with a way to rename it and to delete it."""
+
+    def __init__(self, service):
+        super().__init__(vexpand=True)
+        self.service = service
+        self.rows = {}
+        self.listbox = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE,
+                                   valign=Gtk.Align.START)
+        self.listbox.add_css_class('boxed-list')
+        empty = Adw.StatusPage(
+            title=_('No templates yet'),
+            description=_('Choose Save as template… in the menu of a project.'))
+        empty.add_css_class('compact')
+        self.stack = Gtk.Stack()
+        self.stack.add_named(_scrolled(self.listbox), 'list')
+        self.stack.add_named(empty, 'empty')
+        # Its own messages: those of the window are behind the dialog.
+        self.overlay = Adw.ToastOverlay(child=self.stack)
+        self.set_child(self.overlay)
+        self.refresh()
+
+    def refresh(self, focus=None):
+        """List them again. `focus` is the position that gets the keyboard."""
+        self.listbox.remove_all()
+        self.rows = {}
+        for template in self.service.templates.all():
+            row = self._build_row(template)
+            self.listbox.append(row)
+            self.rows[template.key] = row
+        self.stack.set_visible_child_name('list' if self.rows else 'empty')
+        if focus is not None and self.rows:
+            rows = list(self.rows.values())
+            rows[min(focus, len(rows) - 1)].button_rename.grab_focus()
+
+    def _build_row(self, template):
+        count = len(template.tasks)
+        parts = [template.category, ngettext('{count} task', '{count} tasks',
+                                             count).format(count=count)]
+        row = Adw.ActionRow(
+            title=GLib.markup_escape_text(template.title),
+            subtitle=GLib.markup_escape_text(' · '.join(filter(None, parts))))
+        row.add_prefix(Gtk.Image.new_from_icon_name(project_icon(template.icon)))
+        for name, icon, label, handler in (
+                ('button_rename', 'document-edit', _('Rename…'), self._on_rename),
+                ('button_delete', 'user-trash', _('Delete'), self._on_delete)):
+            button = Gtk.Button(icon_name=f'io.github.t00m.MiAZ-{icon}-symbolic',
+                                tooltip_text=label, valign=Gtk.Align.CENTER)
+            button.add_css_class('flat')
+            button.connect('clicked', lambda _b, run=handler: run(template))
+            row.add_suffix(button)
+            setattr(row, name, button)
+        return row
+
+    def _position(self, template):
+        return list(self.rows).index(template.key)
+
+    def _on_rename(self, template):
+        ask_template_name(self.service, template, on_renamed=lambda: self.refresh(
+            [one.key for one in self.service.templates.all()].index(template.key)))
+
+    def _on_delete(self, template):
+        position = self._position(template)
+        if not self.service.templates.delete(template.key):
+            _template_not_saved(self.service)
+            return
+        self.refresh(position)
+
+        def undo(*_args):
+            if self.service.templates.save(template):
+                self.refresh(position)
+            else:
+                _template_not_saved(self.service)
+        toast = Adw.Toast(title=_('Template deleted'), timeout=6,
+                          button_label=_('Undo'))
+        toast.connect('button-clicked', undo)
+        self.overlay.add_toast(toast)
+        self.toast = toast
+
+
+def ask_template_name(service, template, on_renamed):
+    entry = Adw.EntryRow(title=_('Name of the template'), text=template.title)
+    entry.set_activates_default(True)
+    group = Adw.PreferencesGroup()
+    group.add(entry)
+    dialog = service.srvdlg.show_action(title=_('Rename template'), widget=group,
+                                        width=WIDTH)
+    dialog.set_response_label('apply', _('Save'))
+    dialog.entry = entry
+
+    def sync(*_args):
+        taken = service.templates.named(entry.get_text()) not in (None, template)
+        group.set_description(_('Another template has this name') if taken else None)
+        dialog.set_response_enabled(
+            'apply', bool(entry.get_text().strip()) and not taken)
+    entry.connect('changed', sync)
+
+    def on_response(_dialog, response):
+        if response != 'apply':
+            return
+        if service.templates.rename(template.key, entry.get_text()):
+            on_renamed()
+        else:
+            _template_not_saved(service)
+    dialog.connect('response', on_response)
+    return _present(service, dialog, 'project-template-name-dialog')
+
+
+def manage_templates(service):
+    """The templates, to rename or delete them."""
+    templates = TemplateList(service)
+    dialog = service.srvdlg.show_noop(
+        title=_('Project templates'),
+        body=_('New project offers them under Start from, in every repository.'),
+        widget=templates, width=WIDTH, height=480)
+    dialog.templates = templates
+    return _present(service, dialog, 'project-templates-dialog')
 
 
 def ask_delete(service, project):

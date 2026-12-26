@@ -810,3 +810,86 @@ def test_a_long_category_fits_a_phone(grouped, projects, clean_view):
     projects.store.rename_category('Health', 'Everything about the health of the family')
     clean_view.pump(0.3)
     assert grouped.measure(Gtk.Orientation.HORIZONTAL, -1).minimum <= 360
+
+
+# Managing templates and categories
+
+@pytest.fixture
+def templates(page, projects, clean_view):
+    """Two templates, and the dialog that manages them."""
+    car = projects.store.create('Car', category='Home')
+    car.add_task('Insurance')
+    projects.templates.add_template(car, 'Vehicle')
+    projects.templates.add_template(car, 'Bike & <co>')
+    page.activate_action('projects.templates')
+    clean_view.pump(0.3)
+    dialog = clean_view.widget('project-templates-dialog')
+    yield dialog.templates
+    dialog.force_close()
+    clean_view.pump(0.3)
+
+
+def test_templates_are_listed_and_renamed(templates, projects, clean_view):
+    assert [row.get_title() for row in templates.rows.values()] == [
+        'Bike &amp; &lt;co&gt;', 'Vehicle']
+    assert templates.rows['VEHICLE'].get_subtitle() == 'Home · 1 task'
+    templates.rows['VEHICLE'].button_rename.emit('clicked')
+    clean_view.pump(0.3)
+    dialog = clean_view.widget('project-template-name-dialog')
+    dialog.entry.set_text('bike & <CO>')
+    assert not dialog._buttons['apply'].get_sensitive()
+    dialog.entry.set_text('A van')
+    assert dialog._buttons['apply'].get_sensitive()
+    dialog._respond('apply')
+    clean_view.pump(0.3)
+    assert [row.get_title() for row in templates.rows.values()][0] == 'A van'
+
+
+def test_a_deleted_template_can_be_undone(templates, projects, clean_view):
+    for row in list(templates.rows.values()):
+        row.button_delete.emit('clicked')
+    assert projects.templates.all() == []
+    assert templates.stack.get_visible_child_name() == 'empty'
+    templates.toast.emit('button-clicked')
+    assert len(projects.templates.all()) == len(templates.rows) == 1
+    assert templates.stack.get_visible_child_name() == 'list'
+
+
+def test_saving_over_a_template_asks_first(page, projects, clean_view):
+    project = projects.store.create('Car', notes='Old')
+    projects.templates.add_template(project, 'Car')
+    project.notes = 'New'
+    projects.store.save(project)
+    page.select('CAR')
+    for answer, expected in (('cancel', 'Old'), ('apply', 'New')):
+        act(page, 'template')
+        clean_view.pump(0.2)
+        clean_view.widget('project-template-dialog')._respond('apply')
+        clean_view.pump(0.2)
+        clean_view.widget('project-template-replace-dialog').emit('response', answer)
+        clean_view.pump(0.2)
+        assert [one.notes for one in projects.templates.all()] == [expected]
+        clean_view.widget('project-template-replace-dialog').force_close()
+        clean_view.pump(0.2)
+
+
+def test_templates_are_reached_without_projects(page, projects, clean_view):
+    assert not page.button_templates.get_visible()
+    project = projects.store.create('Car')
+    projects.templates.add_template(project, 'Car')
+    projects.store.delete('CAR')
+    clean_view.pump(0.3)
+    assert page.stack.get_visible_child_name() == 'empty'
+    assert page.button_templates.get_visible()
+
+
+def test_a_category_is_removed_from_its_heading(grouped, projects, clean_view, monkeypatch):
+    undo = []
+    monkeypatch.setattr(projects.srvdlg, 'show_toast',
+                        lambda *_a, on_button=None, **_k: undo.append(on_button))
+    grouped._on_remove_category('Health')
+    clean_view.pump(0.3)
+    assert projects.store.categories() == ['Taxes']
+    undo[0]()
+    clean_view.pump(0.3)
+    assert len(projects.store.in_category('Health')) == 2

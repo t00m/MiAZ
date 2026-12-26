@@ -446,6 +446,23 @@ class ProjectStore:
             project.category = new
         return self.save(*projects)
 
+    def remove_category(self, name: str) -> List[str]:
+        """Its projects stay, without a category. Returns their keys."""
+        projects = self.in_category(name) if name else []
+        for project in projects:
+            project.category = ''
+        if projects:
+            self.save(*projects)
+        return [project.key for project in projects]
+
+    def put_in_category(self, name: str, keys) -> bool:
+        """Give a category to those of these projects that have none."""
+        projects = [project for project in map(self.get, keys)
+                    if project is not None and not project.category]
+        for project in projects:
+            project.category = self.spell_category(name)
+        return bool(projects) and self.save(*projects)
+
     # Membership
     def projects_of(self, item, archived: bool = True) -> List[Project]:
         """The projects a document is in."""
@@ -532,9 +549,27 @@ class TemplateStore(ProjectStore):
         self.path = os.path.join(self._etc, TEMPLATES_DIRNAME)
         super().load()
 
+    def named(self, title: str) -> Optional[Project]:
+        """The template with this name, however it is written."""
+        wanted = ' '.join((title or '').split()).casefold()
+        return next((template for template in self.all()
+                     if template.title.casefold() == wanted), None)
+
+    def rename(self, key: str, title: str) -> bool:
+        """Refused when another template has the name."""
+        template, title = self.get(key), ' '.join((title or '').split())
+        if template is None or not title or self.named(title) not in (None, template):
+            return False
+        template.title = title
+        return self.save(template)
+
     def add_template(self, project: Project, title: str) -> bool:
-        """Save the shape of a project. The dates are of that one alone."""
-        template = new_from(project, make_key(title, self.keys()), title)
+        """Save the shape of a project, in place of the template with that
+        name if there is one. The dates are of that project alone."""
+        title = ' '.join(title.split())
+        known = self.named(title)
+        key = known.key if known else make_key(title, self.keys())
+        template = new_from(project, key, title)
         template.period_from = template.period_to = template.deadline = ''
         return self.save(template)
 

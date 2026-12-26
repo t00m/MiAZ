@@ -9805,3 +9805,50 @@ msgstr "Renombrar categoría"
 
 msgid "{category} (all projects)"
 msgstr "{category} (todos los proyectos)"
+
+msgid "Another template has this name"
+msgstr "Otra plantilla tiene este nombre"
+
+msgid "Category removed, its projects stay"
+msgstr "Categoría quitada; sus proyectos se conservan"
+
+msgid "Check that the MiAZ folder in your home can be written to."
+msgstr "Compruebe que se puede escribir en la carpeta de MiAZ de su directorio personal."
+
+msgid "Choose Save as template… in the menu of a project."
+msgstr "Elija Guardar como plantilla… en el menú de un proyecto."
+
+msgid "Manage templates…"
+msgstr "Gestionar plantillas…"
+
+msgid "New project offers them under Start from, in every repository."
+msgstr "Nuevo proyecto las ofrece en «Empezar con», en todos los repositorios."
+
+msgid "No templates yet"
+msgstr "Aún no hay plantillas"
+
+msgid "Project templates"
+msgstr "Plantillas de proyecto"
+
+msgid "Remove category"
+msgstr "Quitar categoría"
+
+msgid "Rename template"
+msgstr "Renombrar plantilla"
+
+msgid "Replace template {title}?"
+msgstr "¿Reemplazar la plantilla {title}?"
+
+msgid "Template deleted"
+msgstr "Plantilla borrada"
+
+msgid "The template could not be saved"
+msgstr "No se pudo guardar la plantilla"
+
+msgid "There is a template with this name already. The projects made from it do not change."
+msgstr "Ya hay una plantilla con este nombre. Los proyectos creados con ella no cambian."
+
+msgid "{count} task"
+msgid_plural "{count} tasks"
+msgstr[0] "{count} tarea"
+msgstr[1] "{count} tareas"

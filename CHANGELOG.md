@@ -14,7 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **A project has a list of tasks.** Write what you need, tick it when you have it. Tasks can be edited, moved and deleted, and are only text: MiAZ adds no document and ticks no task on its own.
 
-- **Projects can be grouped in categories.** Give a project a category, such as Taxes or Health, and the list shows it under that name, which folds. The Project filter of the sidebar shows the documents of a whole category at once.
+- **Projects can be grouped in categories.** Give a project a category, such as Taxes or Health, and the list shows it under that name, which folds. The Project filter of the sidebar shows the documents of a whole category at once. The menu of a category renames or removes it.
 
 - **Project dates are visible outside the Projects page.** The Projects button counts the projects with a deadline in the next 14 days or already past, and the Calendar view marks the deadlines and lists them, each a way to its project.
 
@@ -22,7 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Work on a project.** Shows its documents, and every document added meanwhile joins it, until you press **Stop**.
 
-- **Next year in one step.** **Copy as new project…** keeps the description and the tasks, none done, and can move the dates and the years by one. **Save as template…** offers a project as a starting point in every repository.
+- **Next year in one step.** **Copy as new project…** keeps the description and the tasks, none done, and can move the dates and the years by one. **Save as template…** offers a project as a starting point in every repository, and **Manage templates…** renames and deletes them. Saving under a name in use asks before replacing that template.
 
 - **Export a project.** A ZIP file or a folder with readable names and an index.
 

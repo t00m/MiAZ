@@ -50,6 +50,8 @@ without one at the end. Press a name to fold or unfold it.
   projects)**. Archived projects count too.
 - **Rename…** in the same menu changes it in all its projects. The name of
   another category joins both.
+- **Remove category**, also there, takes the category off its projects. The
+  projects stay.
 
 A project has one category at most, and a category goes away with its last
 project. Copies and templates keep it.
@@ -135,6 +137,15 @@ Turn it off to keep them as they are.
 
 **Save as template…** keeps the description and the tasks under a name, without
 dates. **New project** then offers it under **Start from**, in every repository.
+
+### Manage your templates {#templates}
+
+Open the menu above the list of projects and choose **Manage templates…**. Each
+template can be renamed or deleted there, and a deletion undone.
+
+To change what a template holds, change a project and save it as a template under
+the same name. MiAZ asks before replacing the old one. Projects already made from
+a template never change with it.
 
 ## Hand it over {#export}
 
