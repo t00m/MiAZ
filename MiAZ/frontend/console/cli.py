@@ -23,7 +23,6 @@ from MiAZ.backend.models import Country, Group, Purpose, SentBy, SentTo
 from MiAZ.backend.projectexport import export_project
 from MiAZ.backend.projectnotes import (ProjectNotes, notes_of_documents,
                                        without_ocr)
-from MiAZ.backend.projects import NOT_NEEDED, RECEIVED
 from MiAZ.backend.query import (ANY, DATE_PRESET_ALL, DATE_PRESETS, DATE_RANGE,
                                 NONE, DocumentQuery, resolve_preset)
 from MiAZ.frontend.console.app import MiAZConsoleApp
@@ -249,7 +248,7 @@ def find_project(app, text, stderr):
 
 
 PROJECT_COLUMNS = (('KEY', None), ('TITLE', None), ('STATUS', None),
-                   ('DEADLINE', None), ('EXPECTED', None), ('DOCUMENTS', None))
+                   ('DEADLINE', None), ('TASKS', None), ('DOCUMENTS', None))
 
 
 def cmd_project(app, args, stdout, stderr):
@@ -263,7 +262,7 @@ def cmd_project(app, args, stdout, stderr):
     items = project.documents(index.documents())
     if args.action == 'export':
         return _project_export(app, args, project, items, stdout, stderr)
-    return _project_show(args, project, items, index.documents(), stdout)
+    return _project_show(args, project, items, stdout)
 
 
 def _project_list(app, args, documents, stdout, stderr):
@@ -273,12 +272,10 @@ def _project_list(app, args, documents, stdout, stderr):
         return 1
     records = []
     for project in projects:
-        progress = project.progress()
         records.append({
             'key': project.key, 'title': project.title, 'status': project.status,
             'deadline': project.deadline, 'days_left': project.days_left(),
-            'expected': progress.total, 'received': progress.received,
-            'not_needed': progress.not_needed, 'missing': progress.missing,
+            'tasks': len(project.tasks), 'tasks_done': project.tasks_done,
             'documents': len(project.documents(documents))})
     if args.json:
         json.dump(records, stdout, indent=2)
@@ -286,30 +283,23 @@ def _project_list(app, args, documents, stdout, stderr):
         return 0
     write_table(PROJECT_COLUMNS, [
         [record['key'], record['title'], record['status'], record['deadline'],
-         f"{record['received'] + record['not_needed']}/{record['expected']}"
-         if record['expected'] else '', str(record['documents'])]
+         f"{record['tasks_done']}/{record['tasks']}"
+         if record['tasks'] else '', str(record['documents'])]
         for record in records], stdout)
     return 0
 
 
-def _project_show(args, project, items, documents, stdout):
-    """The documents, or with --missing what the project still waits for. Exit
-    code 1 when there is nothing to print, which is what a reminder tests."""
-    if args.missing:
-        suggested = project.suggestions(documents)
-        rows = [{'label': expected.label, 'suggested': suggested.get(expected.id),
-                 'due': expected.due}
-                for expected in project.expected
-                if expected.state not in (RECEIVED, NOT_NEEDED)]
+def _project_show(args, project, items, stdout):
+    """The documents, or with --todo the tasks still open. Exit code 1 when
+    there is nothing to print, which is what a reminder tests."""
+    if args.todo:
+        tasks = [task.text for task in project.tasks if not task.done]
         if args.json:
-            json.dump(rows, stdout, indent=2)
+            json.dump(tasks, stdout, indent=2)
             stdout.write('\n')
         else:
-            for row in rows:
-                stdout.write('  '.join(filter(None, (
-                    row['label'], row['due'],
-                    f"({row['suggested']}?)" if row['suggested'] else ''))) + '\n')
-        return 0 if rows else 1
+            stdout.writelines(f'{text}\n' for text in tasks)
+        return 0 if tasks else 1
     if args.json or items:
         render(items, args, stdout)
     return 0 if items else 1
@@ -1081,8 +1071,8 @@ def build_parser(search_paths=None, env=None, repo=None):
     listing.add_argument('--all', action='store_true',
                          help=_('Archived ones too'))
     show = actions.add_parser('show', help=_('The documents of a project'))
-    show.add_argument('--missing', action='store_true',
-                      help=_('Only what it still waits for'))
+    show.add_argument('--todo', action='store_true',
+                      help=_('Only its tasks that are not done'))
     show.add_argument('--long', action='store_true',
                       help=_('Table with expanded labels'))
     export = actions.add_parser(

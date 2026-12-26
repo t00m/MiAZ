@@ -26,10 +26,9 @@ def run(tmp_path, miaz_env, make_repo, register_repo):
     os.makedirs(folder)
     for project in (
             {'key': 'TAX2025', 'title': 'Taxes 2025', 'deadline': '20260630',
-             'members': [], 'rule': [{'sentby': 'BANK'}],
-             'expected': [{'id': 'a', 'label': 'Bank certificate',
-                           'rule': [{'sentby': 'BANK'}]},
-                          {'id': 'b', 'label': 'Property tax'}]},
+             'members': [BANK],
+             'tasks': [{'id': 'a', 'text': 'Bank certificate', 'done': True},
+                       {'id': 'b', 'text': 'Property tax', 'done': False}]},
             {'key': 'CAR', 'title': 'Car', 'members': [CAR]},
             {'key': 'TAX2020', 'title': 'Taxes 2020', 'members': [],
              'status': 'archived'}):
@@ -61,17 +60,18 @@ def test_list(run):
     code, out, _err = run('project', 'list')
     assert code == 0
     assert out.splitlines()[1].split() == ['CAR', 'Car', 'open', '1']
-    assert '0/2' in out and 'TAX2020' not in out
+    assert '1/2' in out and 'TAX2020' not in out
     records = json.loads(run('project', 'list', '--all', '--json')[1])
     assert [record['key'] for record in records] == ['CAR', 'TAX2020', 'TAX2025']
-    assert records[2]['missing'] == 2
+    assert (records[2]['tasks'], records[2]['tasks_done']) == (2, 1)
 
 
-def test_show_and_missing(run):
+def test_show_and_todo(run):
     assert run('project', 'show', 'CAR')[:2] == (0, f'{CAR}\n')
-    assert run('project', 'show', 'TAX2025', '--missing')[1] == (
-        f'Bank certificate  ({BANK}?)\nProperty tax\n')
-    assert run('project', 'show', 'CAR', '--missing')[:2] == (1, '')
+    assert run('project', 'show', 'TAX2025', '--todo')[1] == 'Property tax\n'
+    assert json.loads(run('project', 'show', 'TAX2025', '--todo', '--json')[1]) == [
+        'Property tax']
+    assert run('project', 'show', 'CAR', '--todo')[:2] == (1, '')
 
 
 def test_export(run, tmp_path):

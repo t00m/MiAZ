@@ -10,31 +10,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- **Projects have a page of their own.** Projects used to be a plugin with a name and a list of documents. They are now part of MiAZ, on a **Projects** page beside Documents and Notes, with an icon, period, deadline, status and description. The list puts the nearest deadline first and says how many documents are missing.
+- **Projects have a page of their own.** Projects used to be a plugin with a name and a list of documents. They are now part of MiAZ, on a **Projects** page beside Documents and Notes, with an icon, period, deadline, status and description. The list puts the nearest deadline first and says how many tasks are left.
 
-- **A project knows what is missing.** List the documents you expect. MiAZ suggests the one that fits when it arrives, you accept it, and the page counts received, not needed and missing.
+- **A project has a list of tasks.** Write what you need, tick it when you have it. Tasks can be edited, moved and deleted, and are only text: MiAZ adds no document and ticks no task on its own.
 
-- **Documents join a project by themselves.** A rule such as "sent by the bank, in 2025" takes the documents that fit, the ones added later too. The filters of the sidebar can be used as the rule. A document taken out by hand stays out.
-
-- **A rule can start from a document.** **Add others like this…** in the menu of a document fills in its sender and purpose, and offers its other fields and the words of its concept, one press each. **Expect one like this…** does the same for the list of expected documents, without the old year. Both forms can also start from any document of the repository, and they name the documents they match, not only how many.
-
-- **MiAZ says when a document you expect may have arrived.** Adding or renaming a document that fits shows a message with a **Show** button, and the list of projects counts what is waiting for your confirmation.
-
-- **Project dates are visible outside the Projects page.** The Projects button counts the projects with a date in the next 14 days or already past, and the Calendar view marks the dates and lists them, each a way to its project. An expected document can have a date of its own, **Needed by**.
+- **Project dates are visible outside the Projects page.** The Projects button counts the projects with a deadline in the next 14 days or already past, and the Calendar view marks the deadlines and lists them, each a way to its project.
 
 - **A Projects column in Details.** It names the projects of each document. Hidden until chosen in the column chooser.
 
-- **Projects that repeat.** Say how often a project comes back, and once it is Done its page offers to create the next one, with the dates moved.
-
 - **Work on a project.** Shows its documents, and every document added meanwhile joins it, until you press **Stop**.
 
-- **Next year in one step.** **Copy as new project…** moves the year, the dates and the deadline and expects the same documents again. **Save as template…** offers a project as a starting point in every repository.
+- **Next year in one step.** **Copy as new project…** keeps the description and the tasks, none done, and can move the dates and the years by one. **Save as template…** offers a project as a starting point in every repository.
 
-- **Export a project.** A ZIP file or a folder with readable names and an index that also lists what is missing.
+- **Export a project.** A ZIP file or a folder with readable names and an index.
 
 - **Notes on projects.** A project has notes of its own, written in the same window as those on documents, and its page also lists the notes of its documents, without copying them. OCR text is left out until asked for. The Notes page lists them too and can be narrowed to one project. Deleting a project offers to delete its notes; by default they are kept. **Attach to…** on the Notes page moves a note to another project, or between a project and a document. The export can include them.
 
-- **Projects on the command line.** `miaz project list`, `show` (with `--missing`) and `export`, `miaz search --project`, and `miaz notes --project`.
+- **Projects on the command line.** `miaz project list`, `show` (with `--todo`) and `export`, `miaz search --project`, and `miaz notes --project`.
 
 - **The Notes page manages notes, not just lists them.** The selected note is shown beside the list and edited there. **Show document** selects its document in Documents. Several notes can be selected and given a status, priority or category together, attached to another document or deleted, from the bar above the list or the right-click menu. Columns sort, and the search reads the whole text.
 

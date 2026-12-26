@@ -1,6 +1,6 @@
 #!/usr/bin/python3
 
-"""Projects without a display: storage, rules, the checklist, copying, and
+"""Projects without a display: storage, tasks, copying, and
 moving in from the files MiAZProjectMgt wrote."""
 
 import csv
@@ -14,8 +14,6 @@ import pytest
 
 from MiAZ.backend import projectexport
 from MiAZ.backend import projects as prj
-from MiAZ.backend.query import (DATE_PRESET_LAST_3_MONTHS, DATE_RANGE,
-                                DocumentQuery, parse_date)
 from MiAZ.backend.renames import RenameJournal
 
 
@@ -77,12 +75,12 @@ def test_fields_this_version_does_not_know_are_kept(store, conf):
     path.parent.mkdir()
     path.write_text(json.dumps({
         'format': 1, 'key': 'X', 'title': 'X', 'members': [], 'colour': 'red',
-        'expected': [{'id': 'a', 'label': 'A', 'due': '20260101'}]}))
+        'tasks': [{'id': 'a', 'text': 'A', 'who': 'me'}]}))
     store.load()
     store.add('X', [BANK.id])
     data = json.loads(path.read_text())
     assert data['colour'] == 'red'
-    assert data['expected'][0]['due'] == '20260101'
+    assert data['tasks'] == [{'id': 'a', 'text': 'A', 'done': False, 'who': 'me'}]
 
 
 @pytest.mark.parametrize('content', [
@@ -121,103 +119,80 @@ def test_files_changed_by_someone_else_are_read_again(store, conf):
     assert heard == [1]
 
 
-# Rules
+# Membership
 
-def test_a_rule_is_and_inside_a_clause_and_or_between():
-    project = prj.Project('P', rule=[
-        {'sentby': 'BANK', 'purpose': 'CERT'}, {'group': 'CAR'}])
-    assert [item.id for item in project.documents(DOCS)] == [BANK.id, CAR.id]
-
-
-def test_a_rule_takes_documents_whose_values_are_not_enabled():
-    assert prj.Project('P', rule=[{'sentby': 'ACME'}]).includes(JOB)
-
-
-def test_the_filters_become_the_smallest_clause():
-    query = DocumentQuery(sentby='BANK', date_mode=DATE_RANGE,
-                          date_since=parse_date('20250101'),
-                          date_until=parse_date('20251231'),
-                          date_preset='year:2025')
-    assert prj.clause_from_query(query) == {
-        'sentby': 'BANK', 'date_mode': 'range',
-        'date_since': '20250101', 'date_until': '20251231'}
+def test_a_document_is_in_only_when_it_was_put_there(store):
+    project = store.create('P', period_from='20250101')
+    assert project.documents(DOCS) == []
+    assert store.add('P', [CAR.id, BANK.id, CAR.id]) == 2
+    assert project.documents(DOCS) == [BANK, CAR]
+    assert project.includes(BANK) and not project.includes(JOB)
+    assert store.remove('P', [BANK.id, JOB.id]) == 1
+    assert project.members == [CAR.id]
 
 
-def test_a_relative_date_or_no_filter_is_not_a_rule():
-    relative = DocumentQuery(sentby='BANK', date_mode=DATE_RANGE,
-                             date_since=parse_date('20250101'),
-                             date_preset=DATE_PRESET_LAST_3_MONTHS)
-    with pytest.raises(prj.ProjectError) as error:
-        prj.clause_from_query(relative)
-    assert error.value.reason == prj.ProjectError.RELATIVE_DATE
-    with pytest.raises(prj.ProjectError) as error:
-        prj.clause_from_query(DocumentQuery())
-    assert error.value.reason == prj.ProjectError.EMPTY_RULE
-
-
-def test_membership_says_why(store):
-    project = store.create('P', rule=[{'sentby': 'BANK'}])
-    store.add('P', [CAR.id, BANK.id])
-    assert project.reasons(BANK) == {prj.BY_RULE, prj.BY_HAND}
-    assert project.reasons(CAR) == {prj.BY_HAND}
-    assert project.reasons(JOB) == frozenset()
-
-
-def test_a_rule_member_taken_out_stays_out_until_added_again(store):
-    project = store.create('P', rule=[{'sentby': 'BANK'}])
-    assert store.remove('P', [BANK, CAR]) == 1
-    assert not project.includes(BANK)
-    assert project.excluded == [BANK.id]
-    store.add('P', [BANK.id])
-    assert project.includes(BANK)
-    assert project.excluded == []
-
-
-def test_dropping_a_rule_can_keep_its_documents(store):
-    project = store.create('P', rule=[{'sentby': 'BANK'}])
-    store.set_rule('P', [], keep=[BANK.id])
-    assert project.includes(BANK)
-    store.set_rule('P', [{'group': 'CAR'}])
-    assert project.reasons(CAR) == {prj.BY_RULE}
-
-
-# Expected documents
+# Tasks
 
 @pytest.fixture
 def taxes(store):
-    return store.create(
-        'Taxes 2025', period_from='20250101', period_to='20251231',
-        expected=[prj.Expected('bank', 'Bank', [{'sentby': 'BANK'}]),
-                  prj.Expected('car', 'Car', [{'group': 'CAR'}]),
-                  prj.Expected('free', 'By hand')])
+    project = store.create('Taxes 2025', notes='Ask Anna',
+                           period_from='20250101', period_to='20251231')
+    for text in ('Bank certificate 2025', 'Payslips', 'Bank certificate 2025'):
+        project.add_task(text)
+    store.save(project)
+    return project
 
 
-def test_suggestions_follow_the_rule_and_the_period(taxes):
-    # The car invoice is from 2024.
-    assert taxes.suggestions(DOCS) == {'bank': BANK.id}
+def texts(project):
+    return [task.text for task in project.tasks]
 
 
-def test_a_linked_document_is_received_and_joins(store, taxes):
-    store.link(taxes.key, 'bank', BANK.id)
-    assert taxes.get_expected('bank').state == prj.RECEIVED
-    assert taxes.includes(BANK)
-    assert taxes.suggestions(DOCS) == {}
-    progress = taxes.progress()
-    assert (progress.total, progress.received, progress.missing) == (3, 1, 2)
+def test_tasks_are_counted_and_read_back(store, conf, taxes):
+    assert len({task.id for task in taxes.tasks}) == 3
+    taxes.tasks[1].done = True
+    store.save(taxes)
+    again = prj.ProjectStore(str(conf.parent), str(conf)).get(taxes.key)
+    assert again.tasks == taxes.tasks
+    assert (again.tasks_done, again.tasks_left) == (1, 2)
 
 
-def test_one_document_fills_one_expected(store, taxes):
-    store.link(taxes.key, 'bank', BANK.id)
-    store.link(taxes.key, 'free', BANK.id)
-    assert taxes.get_expected('bank').state == prj.EXPECTED_OPEN
-    assert taxes.filled_by(BANK.id).id == 'free'
+def test_a_new_task_never_takes_the_id_of_another(taxes):
+    taxes.tasks.pop(0)
+    assert taxes.add_task('New').id not in {task.id for task in taxes.tasks[:-1]}
 
 
-def test_taking_the_document_out_makes_it_missing_again(store, taxes):
-    store.link(taxes.key, 'bank', BANK.id)
-    store.remove(taxes.key, [BANK])
-    assert taxes.get_expected('bank').document == ''
-    assert taxes.progress().missing == 3
+def test_a_task_moves_and_stops_at_the_ends(taxes):
+    first = taxes.tasks[0].id
+    assert not taxes.move_task(first, -1)
+    assert taxes.move_task(first, 1)
+    assert texts(taxes) == ['Payslips', 'Bank certificate 2025', 'Bank certificate 2025']
+    assert not taxes.move_task(taxes.tasks[2].id, 1)
+    assert not taxes.move_task('nothing', 1)
+
+
+def test_expected_documents_of_early_versions_become_tasks(store, conf):
+    path = conf / 'projects' / 'T.json'
+    path.parent.mkdir()
+    path.write_text(json.dumps({
+        'format': 1, 'key': 'T', 'title': 'T', 'members': [CAR.id],
+        'rule': [], 'excluded': [], 'repeat': 12, 'successor': '',
+        'expected': [
+            {'id': 'a', 'label': 'Bank', 'state': 'received',
+             'document': BANK.id, 'due': '20260301', 'rule': [{'sentby': 'BANK'}]},
+            {'id': 'b', 'label': 'Car', 'state': 'not-needed', 'reason': 'sold'},
+            {'id': 'c', 'label': 'Rent', 'state': 'open', 'due': '20260301'},
+            {'id': 'd', 'label': 'Job', 'state': 'open', 'document': ''}]}))
+    store.load()
+    project = store.get('T')
+    wanted = [('Bank', True), ('Car (sold)', True), ('Rent (2026-03-01)', False),
+              ('Job', False)]
+    assert [(task.text, task.done) for task in project.tasks] == wanted
+    assert project.members == [CAR.id, BANK.id]
+    # Reading twice, before and after the file is written again, is the same.
+    store.save(project)
+    assert not prj.RETIRED & set(json.loads(path.read_text()))
+    store.load()
+    assert store.get('T') == project
 
 
 def test_days_left(taxes):
@@ -239,53 +214,44 @@ def test_dates_move_by_months(value, months, wanted):
     assert prj.shift_date(value, months) == wanted
 
 
-def test_next_years_project_starts_empty_with_the_same_shape(store, taxes):
-    taxes.rule = [{'sentby': 'BANK', 'date_mode': 'range',
-                   'date_since': '20250101', 'date_until': '20251231'}]
-    store.link(taxes.key, 'bank', BANK.id)
+def test_next_years_project_starts_empty_with_the_same_tasks(store, taxes):
+    store.add(taxes.key, [BANK.id])
+    taxes.tasks[0].done = True
     new = prj.new_from(taxes, 'T26', prj.shift_title(taxes.title, 12), 12)
     assert new.title == 'Taxes 2026'
     assert (new.period_from, new.period_to) == ('20260101', '20261231')
-    assert new.rule[0]['date_since'] == '20260101'
-    assert taxes.rule[0]['date_since'] == '20250101'
-    assert new.members == []
-    assert [item.state for item in new.expected] == [prj.EXPECTED_OPEN] * 3
+    assert (new.members, new.notes) == ([], 'Ask Anna')
+    assert texts(new)[:2] == ['Bank certificate 2026', 'Payslips']
+    assert new.tasks_done == 0
+    # The old one is as it was.
+    assert taxes.tasks[0].done and texts(taxes)[0] == 'Bank certificate 2025'
 
 
-def test_documents_of_this_year_can_be_expected_next_year(store, taxes):
-    store.link(taxes.key, 'bank', BANK.id)
-    new = prj.new_from(taxes, 'T26', 'T', 12, expect_members=[BANK, JOB])
-    # The bank certificate is on the list already.
-    assert [item.label for item in new.expected] == [
-        'Bank', 'Car', 'By hand', 'withholding']
-    assert new.expected[-1].rule == [{'sentby': 'ACME', 'purpose': 'CERT'}]
-
-
-def test_a_template_keeps_the_shape_only(tmp_path, store, taxes):
-    store.link(taxes.key, 'bank', BANK.id)
+def test_a_template_keeps_the_tasks_and_no_dates(tmp_path, store, taxes):
+    taxes.deadline = '20260630'
+    store.add(taxes.key, [BANK.id])
     templates = prj.TemplateStore(str(tmp_path))
     assert templates.add_template(taxes, 'Tax return')
     again = prj.TemplateStore(str(tmp_path)).get('TAXRETURN')
     assert again.members == []
-    assert [item.label for item in again.expected] == ['Bank', 'Car', 'By hand']
+    assert (again.period_from, again.period_to, again.deadline) == ('', '', '')
+    assert texts(again) == texts(taxes)
 
 
 # Names
 
-def test_a_rename_moves_every_mention(store, taxes):
-    store.link(taxes.key, 'bank', BANK.id)
-    store.create('Other', excluded=[BANK.id])
+def test_a_rename_is_followed_in_every_project(store):
+    store.create('One', members=[CAR.id, BANK.id])
+    store.create('Two', members=[BANK.id, 'new.pdf'])
     assert store.rename_document(BANK.id, 'new.pdf') == 2
-    assert taxes.members == ['new.pdf']
-    assert taxes.get_expected('bank').document == 'new.pdf'
-    assert store.get('OTHER').excluded == ['new.pdf']
+    assert store.get('ONE').members == [CAR.id, 'new.pdf']
+    assert store.get('TWO').members == ['new.pdf']
 
 
-def test_a_deleted_document_leaves_its_projects(store, taxes):
-    store.link(taxes.key, 'bank', BANK.id)
+def test_a_deleted_document_leaves_its_projects(store):
+    project = store.create('One', members=[CAR.id, BANK.id])
     assert store.forget_documents([BANK.id, 'unknown.pdf']) == 1
-    assert taxes.members == []
-    assert taxes.get_expected('bank').state == prj.EXPECTED_OPEN
+    assert project.members == [CAR.id]
 
 
 def test_a_document_that_went_away_outside_miaz_is_kept_as_lost(store):
@@ -295,15 +261,12 @@ def test_a_document_that_went_away_outside_miaz_is_kept_as_lost(store):
     assert project.members == ['gone.pdf', BANK.id]
 
 
-def test_a_lost_document_is_found_or_forgotten(store, taxes):
-    store.link(taxes.key, 'bank', 'gone.pdf')
-    store.link(taxes.key, 'free', 'away.pdf')
-    assert store.replace_member(taxes.key, 'gone.pdf', BANK.id)
-    assert taxes.get_expected('bank').document == BANK.id
-    assert store.replace_member(taxes.key, 'away.pdf', None)
-    assert taxes.get_expected('free').state == prj.EXPECTED_OPEN
-    assert taxes.members == [BANK.id]
-    assert not store.replace_member(taxes.key, 'gone.pdf', None)
+def test_a_lost_document_is_found_or_forgotten(store):
+    project = store.create('P', members=['gone.pdf', 'away.pdf'])
+    assert store.replace_member('P', 'gone.pdf', BANK.id)
+    assert store.replace_member('P', 'away.pdf', None)
+    assert project.members == [BANK.id]
+    assert not store.replace_member('P', 'gone.pdf', None)
 
 
 def test_renames_made_meanwhile_are_followed_once(store, conf):
@@ -399,13 +362,10 @@ def package(store, conf, taxes):
     for item in (BANK, JOB):
         (conf.parent / item.id).write_text(item.id)
     taxes.title = 'Taxes <2025>'
-    taxes.expected[1].state = prj.NOT_NEEDED
-    taxes.expected[1].reason = 'sold it'
-    store.link(taxes.key, 'bank', BANK.id)
     return taxes, str(conf.parent)
 
 
-def test_a_zip_holds_the_documents_and_what_is_missing(package, tmp_path):
+def test_a_zip_holds_the_documents_and_an_index(package, tmp_path):
     project, docs = package
     target = str(tmp_path / 'out.zip')
     assert projectexport.export_project(
@@ -418,9 +378,9 @@ def test_a_zip_holds_the_documents_and_what_is_missing(package, tmp_path):
     assert '2025-03-10 - ES - FIN - BANK - CERT - interest - ANNA.pdf' in names
     assert 'Taxes &lt;2025&gt;' in page
     assert 'tyres' not in page
-    assert rows[1][5:] == ['Bank', names[0], 'Included']
-    assert [row[5:] for row in rows[3:]] == [
-        ['By hand', '', 'Missing'], ['Car', '', 'Not needed: sold it']]
+    assert [row[5] for row in rows[1:]] == names[:2]
+    # The tasks are for the user only.
+    assert 'Payslips' not in page
     assert sorted(os.listdir(tmp_path)) == ['out.zip', 'repo']
 
 
@@ -440,98 +400,13 @@ def test_two_documents_never_share_a_name():
     assert len(set(names)) == 2
 
 
-# Dates to meet, and projects that come back
+# The deadline
 
-def test_the_dates_still_to_meet_come_nearest_first(taxes):
+def test_a_deadline_counts_until_the_project_is_over(taxes):
+    assert taxes.due == ''
+    taxes.deadline = '20260231'  # no such day
+    assert taxes.due == ''
     taxes.deadline = '20260630'
-    taxes.get_expected('bank').due = '20260301'
-    taxes.get_expected('car').due = '20260201'
-    taxes.get_expected('free').due = '20260231'  # no such day
-    taxes.get_expected('car').state = prj.RECEIVED
-    assert [(value, item and item.id) for value, item in taxes.due_dates()] == [
-        ('20260301', 'bank'), ('20260630', None)]
+    assert taxes.due == '20260630'
     taxes.status = prj.DONE
-    assert taxes.due_dates() == []
-
-
-def test_a_document_says_what_it_may_be(store, taxes):
-    assert [item.id for item in taxes.fits(BANK)] == ['bank']
-    # Dated outside the period.
-    assert taxes.fits(CAR) == []
-    store.link(taxes.key, 'bank', BANK.id)
-    assert taxes.fits(BANK) == []
-
-
-def test_due_and_repeat_are_kept_and_copied(store, conf, taxes):
-    taxes.get_expected('bank').due = '20260301'
-    taxes.repeat, taxes.successor = 12, 'OTHER'
-    store.save(taxes)
-    again = prj.Project.from_dict(taxes.to_dict())
-    assert (again.repeat, again.successor) == (12, 'OTHER')
-    assert again.get_expected('bank').due == '20260301'
-    new = prj.new_from(taxes, 'T26', 'T', 12)
-    assert (new.repeat, new.successor) == (12, '')
-    assert new.get_expected('bank').due == '20270301'
-
-
-@pytest.mark.parametrize('value', [None, 'yearly', -1, 1.5])
-def test_a_repeat_that_makes_no_sense_is_never(taxes, value):
-    assert prj.Project.from_dict({**taxes.to_dict(), 'repeat': value}).repeat == 0
-
-
-def test_the_next_one_is_due_once_the_project_is_over(store, taxes):
-    taxes.status = prj.DONE
-    assert not store.next_is_due(taxes)
-    taxes.repeat = 12
-    assert store.next_is_due(taxes)
-    new = store.create('Taxes 2026')
-    taxes.successor = new.key
-    assert not store.next_is_due(taxes)
-    store.delete(new.key)
-    assert store.next_is_due(taxes)
-    taxes.status = prj.OPEN
-    assert not store.next_is_due(taxes)
-
-
-# Starting from a document
-
-CAR_TAX = doc('20260320-DE-INS-GENERALI-TXI-260K988209984 KFZV TRST1724 2025-ANNA.pdf')
-
-
-def test_a_document_becomes_a_clause_of_sender_and_purpose():
-    clause = prj.clause_like(CAR_TAX)
-    assert clause == {'sentby': 'GENERALI', 'purpose': 'TXI'}
-    assert prj.rule_matches([clause], CAR_TAX)
-    assert not prj.rule_matches([clause], BANK)
-
-
-def test_the_rule_takes_the_dates_of_the_project():
-    project = prj.Project('T', period_from='20260101')
-    assert prj.clause_like(CAR_TAX, project) == {
-        'sentby': 'GENERALI', 'purpose': 'TXI', 'date_mode': DATE_RANGE,
-        'date_since': '20260101'}
-
-
-def test_a_document_without_fields_makes_an_empty_clause():
-    empty = SimpleNamespace(sentby_id='', purpose='', subtitle='')
-    assert prj.clause_like(empty) == {}
-    assert prj.concept_words(empty) == []
-    assert prj.label_like(empty) == ''
-
-
-def test_the_words_of_a_concept_each_find_the_document():
-    words = prj.concept_words(CAR_TAX)
-    assert words == ['260K988209984', 'KFZV', 'TRST1724', '2025']
-    for word in words:
-        assert prj.rule_matches([{'concept': word}], CAR_TAX)
-
-
-def test_an_expected_document_forgets_the_date_of_the_old_one():
-    assert prj.concept_words(CAR_TAX, dated=False) == ['260K988209984', 'KFZV', 'TRST1724']
-    assert prj.label_like(CAR_TAX) == '260K988209984 KFZV TRST1724'
-    dated = SimpleNamespace(subtitle='Rent_2025_20250131_12345678 rent')
-    assert prj.concept_words(dated, dated=False) == ['Rent', '12345678']
-
-
-def test_a_concept_that_is_only_a_year_still_has_a_label():
-    assert prj.label_like(SimpleNamespace(subtitle='2025')) == '2025'
+    assert taxes.due == ''

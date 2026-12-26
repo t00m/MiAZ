@@ -1,31 +1,18 @@
 # File: projects.py
 # Author: Tomás Vírseda
 # License: GPL v3
-# Description: Projects: storage, rules, expected documents, templates. No GTK.
+# Description: Projects: storage, members, tasks, templates. No GTK.
 
 """A project is a set of documents with a purpose: a tax return, a car, a trip.
 
-Each project is one file, <repo>/.conf/projects/<KEY>.json. A document belongs
-to a project because it matches the project's rule, because somebody put it
-there, or both:
-
-    members = (documents matching any clause of the rule)
-            + (documents added by hand)
-            - (documents excluded by hand)
-
-A clause is a DocumentQuery, so a rule means exactly what the same filters mean
-in the sidebar and in `miaz search`. Clauses are ORed, which the sidebar
-cannot say.
-
-A project may also list the documents it expects. Each expected document has a
-label and an optional rule of its own, and is received once a document is
-linked to it.
+Each project is one file, <repo>/.conf/projects/<KEY>.json. It holds the names
+of its documents, put there by hand, and a list of tasks: lines of text the
+user ticks. MiAZ adds no document and ticks no task on its own.
 
 Nothing here imports Gtk, Adw or Gdk: `miaz project` runs with no display.
 """
 
 import calendar
-import copy
 import glob
 import json
 import os
@@ -37,8 +24,7 @@ from typing import Dict, List, Optional
 
 from MiAZ.backend.log import MiAZLog
 from MiAZ.backend.projectnotes import ProjectNotes
-from MiAZ.backend.query import (DATE_ALL, DATE_RANGE, DocumentQuery,
-                                parse_date, preset_year)
+from MiAZ.backend.query import parse_date
 from MiAZ.backend.util import atomic_json_save
 
 FORMAT = 1
@@ -48,158 +34,47 @@ TEMPLATES_DIRNAME = 'project-templates'
 OPEN, WAITING, DONE, ARCHIVED = 'open', 'waiting', 'done', 'archived'
 STATUSES = (OPEN, WAITING, DONE, ARCHIVED)
 
-# What is stored for an expected document...
-EXPECTED_OPEN, RECEIVED, NOT_NEEDED = 'open', 'received', 'not-needed'
-# ...and the two things an open one can turn out to be.
-MISSING, SUGGESTED = 'missing', 'suggested'
-
-BY_RULE, BY_HAND = 'rule', 'hand'
-
 # The key the plugin used for "belongs to no project". Never a real project.
 NO_PROJECT = 'None'
 
-# The fields of a clause a person can set, in the order they are read out.
-CLAUSE_FIELDS = ('search', 'concept', 'country', 'group', 'sentby', 'purpose',
-                 'sentto')
-
-
-class ProjectError(ValueError):
-    """Something the user asked for that a project cannot do. `reason` is a
-    token the frontend turns into words."""
-
-    RELATIVE_DATE = 'relative-date'
-    EMPTY_RULE = 'empty-rule'
-
-    def __init__(self, reason):
-        super().__init__(reason)
-        self.reason = reason
+# What early 0.6 projects had and these do not. `expected` is read as tasks.
+RETIRED = {'rule', 'excluded', 'expected', 'repeat', 'successor'}
 
 
 def projects_dir(conf_dir: str) -> str:
     return os.path.join(conf_dir, DIRNAME)
 
 
-# Clauses
-
-def clause_from_query(query: DocumentQuery) -> dict:
-    """The clause that means what this query shows, smallest form.
-
-    Raises ProjectError for a relative date ("last 3 months"), under which
-    documents would leave the project as time passes, and for a query that
-    narrows nothing, which would take the whole repository.
-    """
-    default = DocumentQuery().to_dict()
-    data = query.to_dict()
-    clause = {name: data[name] for name in CLAUSE_FIELDS
-              if data[name] and data[name] != default[name]}
-    if data['date_mode'] == DATE_RANGE:
-        if query.date_preset and preset_year(query.date_preset) is None:
-            raise ProjectError(ProjectError.RELATIVE_DATE)
-        clause['date_mode'] = DATE_RANGE
-        for name in ('date_since', 'date_until'):
-            if data[name]:
-                clause[name] = data[name]
-    elif data['date_mode'] != DATE_ALL:
-        clause['date_mode'] = data['date_mode']
-    if not clause:
-        raise ProjectError(ProjectError.EMPTY_RULE)
-    return clause
-
-
-def clause_query(clause: dict) -> DocumentQuery:
-    """A clause as the query it is. The active check is lifted: a document
-    whose values are not enabled yet belongs all the same."""
-    return DocumentQuery.from_dict({**clause, 'ignore_active': True})
-
-
-def rule_matches(rule: List[dict], item) -> bool:
-    """Whether any clause takes this document."""
-    return any(clause_query(clause).matches(item) for clause in rule)
-
-
-# Starting from a document
-
-def concept_words(item, dated: bool = True) -> List[str]:
-    """The words of its concept, once each. Without the years and dates when
-    `dated` is off: next year's document has others."""
-    found = {}
-    for word in re.split(r'[_\s]+', item.subtitle or ''):
-        if word and (dated or not _is_dated(word)):
-            found.setdefault(word.upper(), word)
-    return list(found.values())
-
-
-def _is_dated(word: str) -> bool:
-    return bool(re.fullmatch(r'(19|20)\d\d', word)
-                or re.fullmatch(r'(19|20)\d{6}', word) and parse_date(word))
-
-
-def clause_like(item, project=None) -> dict:
-    """A clause for documents like this one: who sent it and what for, inside
-    the period of the project."""
-    clause = {name: value for name, value in (
-        ('sentby', item.sentby_id), ('purpose', item.purpose)) if value}
-    if clause and project is not None and (project.period_from or project.period_to):
-        clause['date_mode'] = DATE_RANGE
-        if project.period_from:
-            clause['date_since'] = project.period_from
-        if project.period_to:
-            clause['date_until'] = project.period_to
-    return clause
-
-
-def label_like(item) -> str:
-    """What to call the next document like this one."""
-    return ' '.join(concept_words(item, dated=False) or concept_words(item))
-
-
 @dataclass
-class Expected:
-    """One document a project is waiting for."""
+class Task:
+    """One line of the list of a project."""
 
     id: str
-    label: str
-    rule: List[dict] = field(default_factory=list)
-    state: str = EXPECTED_OPEN
-    document: str = ''
-    reason: str = ''
-    # The day it is needed by, YYYYMMDD, when that is not the deadline.
-    due: str = ''
+    text: str
+    done: bool = False
     extra: dict = field(default_factory=dict)
 
     def to_dict(self) -> dict:
-        return {**self.extra, 'id': self.id, 'label': self.label,
-                'rule': self.rule, 'state': self.state,
-                'document': self.document, 'reason': self.reason,
-                'due': self.due}
+        return {**self.extra, 'id': self.id, 'text': self.text,
+                'done': self.done}
 
     @classmethod
     def from_dict(cls, data: dict):
-        known = {'id', 'label', 'rule', 'state', 'document', 'reason', 'due'}
-        return cls(id=str(data.get('id') or ''), label=str(data.get('label') or ''),
-                   rule=list(data.get('rule') or []),
-                   state=data.get('state') or EXPECTED_OPEN,
-                   document=data.get('document') or '',
-                   reason=data.get('reason') or '',
-                   due=data.get('due') or '',
+        known = {'id', 'text', 'done'}
+        return cls(id=str(data.get('id') or ''), text=str(data.get('text') or ''),
+                   done=data.get('done') is True,
                    extra={k: v for k, v in data.items() if k not in known})
 
-
-@dataclass
-class Progress:
-    """How far the expected documents have got."""
-
-    total: int = 0
-    received: int = 0
-    not_needed: int = 0
-
-    @property
-    def missing(self) -> int:
-        return self.total - self.received - self.not_needed
-
-    @property
-    def fraction(self) -> float:
-        return (self.total - self.missing) / self.total if self.total else 0.0
+    @classmethod
+    def from_expected(cls, data: dict):
+        """An expected document of early 0.6, as a task. Its date and the
+        reason it was not needed stay in the text."""
+        text = str(data.get('label') or '')
+        done = data.get('state') in ('received', 'not-needed')
+        due = parse_date(data.get('due') or '')
+        remark = data.get('reason') or (due.isoformat() if due and not done else '')
+        return cls(id=str(data.get('id') or ''), done=done,
+                   text=f'{text} ({remark})' if remark else text)
 
 
 @dataclass
@@ -214,15 +89,9 @@ class Project:
     deadline: str = ''
     status: str = OPEN
     notes: str = ''
-    rule: List[dict] = field(default_factory=list)
     members: List[str] = field(default_factory=list)
-    excluded: List[str] = field(default_factory=list)
-    expected: List[Expected] = field(default_factory=list)
+    tasks: List[Task] = field(default_factory=list)
     created: str = ''
-    # Months between one project like this and the next, 0 for one that does
-    # not come back, and the key of the next one once it was made.
-    repeat: int = 0
-    successor: str = ''
     # Fields a newer MiAZ wrote. Kept and written back untouched.
     extra: dict = field(default_factory=dict)
 
@@ -232,23 +101,25 @@ class Project:
                 'icon': self.icon,
                 'period': {'from': self.period_from, 'to': self.period_to},
                 'deadline': self.deadline, 'status': self.status,
-                'notes': self.notes, 'rule': self.rule,
-                'members': self.members, 'excluded': self.excluded,
-                'expected': [item.to_dict() for item in self.expected],
-                'created': self.created, 'repeat': self.repeat,
-                'successor': self.successor}
+                'notes': self.notes, 'members': self.members,
+                'tasks': [task.to_dict() for task in self.tasks],
+                'created': self.created}
 
     @classmethod
     def from_dict(cls, data: dict):
         """Rebuild a project. Raises KeyError or TypeError when it is not one."""
         known = {'format', 'key', 'title', 'icon', 'period', 'deadline',
-                 'status', 'notes', 'rule', 'members', 'excluded', 'expected',
-                 'created', 'repeat', 'successor'}
+                 'status', 'notes', 'members', 'tasks', 'created', *RETIRED}
         period = data.get('period') or {}
         members = data['members']
-        repeat = data.get('repeat')
+        expected = data.get('expected') or []
         if not isinstance(data['key'], str) or not isinstance(members, list):
             raise TypeError('key or members have the wrong type')
+        members = list(members)
+        members += [item['document'] for item in expected
+                    if item.get('document') and item['document'] not in members]
+        tasks = [Task.from_expected(item) for item in expected]
+        tasks += [Task.from_dict(item) for item in data.get('tasks') or []]
         return cls(
             key=data['key'], title=data.get('title') or data['key'],
             icon=data.get('icon') or '',
@@ -257,117 +128,59 @@ class Project:
             deadline=data.get('deadline') or '',
             status=data.get('status') or OPEN,
             notes=data.get('notes') or '',
-            rule=list(data.get('rule') or []), members=list(members),
-            excluded=list(data.get('excluded') or []),
-            expected=[Expected.from_dict(item)
-                      for item in data.get('expected') or []],
+            members=members, tasks=tasks,
             created=data.get('created') or '',
-            repeat=repeat if isinstance(repeat, int) and repeat > 0 else 0,
-            successor=data.get('successor') or '',
             extra={k: v for k, v in data.items() if k not in known})
 
     # Membership
-    def matcher(self):
-        """A function telling why a document is in the project, for asking
-        about many: the rule is read once."""
-        excluded, members = frozenset(self.excluded), frozenset(self.members)
-        queries = [clause_query(clause) for clause in self.rule]
-
-        def reasons(item) -> frozenset:
-            if item.id in excluded:
-                return frozenset()
-            found = set()
-            if item.id in members:
-                found.add(BY_HAND)
-            if any(query.matches(item) for query in queries):
-                found.add(BY_RULE)
-            return frozenset(found)
-        return reasons
-
-    def reasons(self, item) -> frozenset:
-        """Why this document is in the project. Empty when it is not."""
-        return self.matcher()(item)
-
     def includes(self, item) -> bool:
-        return bool(self.reasons(item))
+        return item.id in self.members
 
     def documents(self, items) -> list:
         """The members among these documents, newest first."""
-        reasons = self.matcher()
-        found = [item for item in items if reasons(item)]
+        members = frozenset(self.members)
+        found = [item for item in items if item.id in members]
         found.sort(key=lambda item: (item.date, item.id), reverse=True)
         return found
 
     def lost(self, items) -> List[str]:
-        """Names put here by hand that no document has any more: renamed or
-        deleted outside MiAZ."""
+        """Members that no document is called any more: renamed or deleted
+        outside MiAZ."""
         present = {item.id for item in items}
         return [name for name in self.members if name not in present]
 
-    # Expected documents
-    def progress(self) -> Progress:
-        states = [item.state for item in self.expected]
-        return Progress(total=len(states), received=states.count(RECEIVED),
-                        not_needed=states.count(NOT_NEEDED))
+    # Tasks
+    @property
+    def tasks_done(self) -> int:
+        return sum(1 for task in self.tasks if task.done)
 
-    def get_expected(self, expected_id: str) -> Optional[Expected]:
-        return next((item for item in self.expected if item.id == expected_id),
-                    None)
+    @property
+    def tasks_left(self) -> int:
+        return len(self.tasks) - self.tasks_done
 
-    def expected_matcher(self, expected: Expected):
-        """A function telling whether a document fits an expected one, inside
-        the period, for asking about many."""
-        queries = []
-        for clause in expected.rule:
-            if clause.get('date_mode', DATE_ALL) == DATE_ALL and (
-                    self.period_from or self.period_to):
-                clause = {**clause, 'date_mode': DATE_RANGE,
-                          'date_since': self.period_from or None,
-                          'date_until': self.period_to or None}
-            queries.append(clause_query(clause))
-        return lambda item: any(query.matches(item) for query in queries)
+    def get_task(self, task_id: str) -> Optional[Task]:
+        return next((task for task in self.tasks if task.id == task_id), None)
 
-    def expected_matches(self, expected: Expected, item) -> bool:
-        return self.expected_matcher(expected)(item)
+    def add_task(self, text: str) -> Task:
+        used = {task.id for task in self.tasks}
+        number = len(used) + 1
+        while f't{number}' in used:
+            number += 1
+        task = Task(f't{number}', text)
+        self.tasks.append(task)
+        return task
 
-    def _taken(self) -> set:
-        """Documents never suggested: they fill an expected one already, or
-        were taken out of the project."""
-        return {*self.excluded,
-                *(item.document for item in self.expected if item.document)}
-
-    def fits(self, item) -> List[Expected]:
-        """The missing documents this one may be."""
-        if item.id in self._taken():
-            return []
-        return [expected for expected in self.expected
-                if expected.state == EXPECTED_OPEN
-                and self.expected_matches(expected, item)]
-
-    def suggestions(self, items) -> Dict[str, str]:
-        """{expected id: document} for the open ones a document fits.
-
-        A document is suggested once, and never when it already fills another
-        expected one or was taken out of the project.
-        """
-        taken = self._taken()
-        found = {}
-        ordered = sorted(items, key=lambda item: (item.date, item.id), reverse=True)
-        for expected in self.expected:
-            if expected.state != EXPECTED_OPEN or not expected.rule:
-                continue
-            matches = self.expected_matcher(expected)
-            for item in ordered:
-                if item.id not in taken and matches(item):
-                    found[expected.id] = item.id
-                    taken.add(item.id)
-                    break
-        return found
-
-    def filled_by(self, document: str) -> Optional[Expected]:
-        """The expected document this one is linked to."""
-        return next((item for item in self.expected
-                     if item.document == document), None)
+    def move_task(self, task_id: str, steps: int) -> bool:
+        """Move a task down, or up with a negative number."""
+        task = self.get_task(task_id)
+        if task is None:
+            return False
+        position = self.tasks.index(task)
+        target = position + steps
+        if not 0 <= target < len(self.tasks):
+            return False
+        self.tasks.insert(target, self.tasks.pop(position))
+        return True
 
     def days_left(self, today=None) -> Optional[int]:
         """Days to the deadline, negative once it is past. None without one."""
@@ -378,17 +191,11 @@ class Project:
         """Whether there is still work to do on it."""
         return self.status in (OPEN, WAITING)
 
-    def due_dates(self) -> List[tuple]:
-        """[(YYYYMMDD, expected document or None for the deadline)] of what is
-        still to be done, the nearest first. Empty once the project is over."""
-        if not self.active:
-            return []
-        dates = [(self.deadline, None)]
-        dates += [(item.due, item) for item in self.expected
-                  if item.state == EXPECTED_OPEN]
-        # Sorted by date alone: on one day the deadline comes before the rest.
-        return sorted((pair for pair in dates if days_until(pair[0]) is not None),
-                      key=lambda pair: pair[0])
+    @property
+    def due(self) -> str:
+        """The deadline while it still counts, YYYYMMDD. Empty without a real
+        one, and once the project is over."""
+        return self.deadline if self.active and self.days_left() is not None else ''
 
 
 def days_until(value: str, today=None) -> Optional[int]:
@@ -439,15 +246,6 @@ def shift_date(value: str, months: int) -> str:
     return f'{year:04d}{month:02d}{day:02d}'
 
 
-def shift_rule(rule: List[dict], months: int) -> List[dict]:
-    moved = copy.deepcopy(rule)
-    for clause in moved:
-        for name in ('date_since', 'date_until'):
-            if clause.get(name):
-                clause[name] = shift_date(clause[name], months)
-    return moved
-
-
 def shift_title(title: str, months: int) -> str:
     """'Taxes 2025' a year later is 'Taxes 2026'."""
     if months % 12:
@@ -457,43 +255,20 @@ def shift_title(title: str, months: int) -> str:
                   lambda found: str(int(found.group()) + years), title)
 
 
-def new_from(source: Project, key: str, title: str, months: int = 0,
-             expect_members=None) -> Project:
-    """A new project with the shape of another and none of its documents.
+def new_from(source: Project, key: str, title: str, months: int = 0) -> Project:
+    """A new project like another, without its documents and its notes.
 
-    The rule, the period, the deadline and the expected documents come along,
-    dates moved by `months`, every expected document missing again.
-    `expect_members` are documents of the source to expect again: a tax
-    return filled by hand last year is next year's checklist.
+    The description and the tasks come along, none of them ticked, and the
+    dates, moved by `months`. So do the years in the tasks.
     """
-    expected = [Expected(id=item.id, label=item.label,
-                         rule=shift_rule(item.rule, months),
-                         due=shift_date(item.due, months))
-                for item in source.expected]
-    linked = {item.document for item in source.expected}
-    used = {item.id for item in expected}
-    seen = set()
-    for item in expect_members or ():
-        rule = {'sentby': item.sentby_id, 'purpose': item.purpose}
-        label = (item.subtitle or item.id).replace('_', ' ')
-        identity = (item.sentby_id, item.purpose, label.lower())
-        if item.id in linked or identity in seen:
-            continue
-        seen.add(identity)
-        expected.append(Expected(id=expected_id(label, used), label=label,
-                                 rule=[rule]))
-        used.add(expected[-1].id)
     return Project(
-        key=key, title=title, icon=source.icon,
+        key=key, title=title, icon=source.icon, notes=source.notes,
         period_from=shift_date(source.period_from, months),
         period_to=shift_date(source.period_to, months),
         deadline=shift_date(source.deadline, months),
-        rule=shift_rule(source.rule, months), expected=expected,
-        repeat=source.repeat, created=datetime.now().strftime('%Y%m%d'))
-
-
-def expected_id(label: str, taken=()) -> str:
-    return make_key(label, taken).lower()
+        tasks=[Task(task.id, shift_title(task.text, months))
+               for task in source.tasks],
+        created=datetime.now().strftime('%Y%m%d'))
 
 
 class ProjectStore:
@@ -648,75 +423,28 @@ class ProjectStore:
                 if project.includes(item)]
 
     def add(self, key: str, documents) -> int:
-        """Put documents in a project by hand. Returns how many were not there."""
+        """Put documents in a project. Returns how many were not there."""
         project = self.get(key)
         if project is None:
             return 0
-        added = 0
-        for name in documents:
-            if name in project.excluded:
-                project.excluded.remove(name)
-            if name not in project.members:
-                project.members.append(name)
-                added += 1
-        self.save(project)
-        return added
-
-    def remove(self, key: str, items) -> int:
-        """Take documents out of a project, and keep them out.
-
-        One the rule matches goes on the excluded list, or it would be back at
-        once. Returns how many left.
-        """
-        project = self.get(key)
-        if project is None:
-            return 0
-        removed = 0
-        for item in items:
-            reasons = project.reasons(item)
-            if not reasons:
-                continue
-            if BY_HAND in reasons:
-                project.members.remove(item.id)
-            if BY_RULE in reasons:
-                project.excluded.append(item.id)
-            self._unlink(project, item.id)
-            removed += 1
-        if removed:
+        added = [name for name in dict.fromkeys(documents)
+                 if name not in project.members]
+        if added:
+            project.members.extend(added)
             self.save(project)
-        return removed
+        return len(added)
 
-    @staticmethod
-    def _unlink(project: Project, document: str) -> bool:
-        expected = project.filled_by(document)
-        if expected is None:
-            return False
-        expected.document, expected.state = '', EXPECTED_OPEN
-        return True
-
-    def set_rule(self, key: str, rule: List[dict], keep=()) -> bool:
-        """Change the rule. `keep` are names to hold on to by hand."""
+    def remove(self, key: str, documents) -> int:
+        """Take documents out of a project. Returns how many left."""
         project = self.get(key)
         if project is None:
-            return False
-        project.rule = rule
-        project.members.extend(name for name in keep
-                               if name not in project.members)
-        return self.save(project)
-
-    def link(self, key: str, expected_id_: str, document: str) -> bool:
-        """This document is the expected one. It joins the project by hand."""
-        project = self.get(key)
-        expected = project.get_expected(expected_id_) if project else None
-        if expected is None:
-            return False
-        self._unlink(project, document)
-        expected.document, expected.state, expected.reason = document, RECEIVED, ''
-        if document in project.excluded:
-            project.excluded.remove(document)
-        if document not in project.members:
-            project.members.append(document)
-        return self.save(project)
+            return 0
+        removed = [name for name in documents if name in project.members]
+        if removed:
+            project.members = [name for name in project.members
+                               if name not in removed]
+            self.save(project)
+        return len(removed)
 
     def replace_member(self, key: str, old: str, new: Optional[str]) -> bool:
         """A document that went away is this one now, or nothing any more."""
@@ -724,44 +452,24 @@ class ProjectStore:
         if project is None or old not in project.members:
             return False
         project.members.remove(old)
-        expected = project.filled_by(old)
-        if new is None:
-            self._unlink(project, old)
-        else:
-            if expected is not None:
-                expected.document = new
-            if new in project.excluded:
-                project.excluded.remove(new)
-            if new not in project.members:
-                project.members.append(new)
+        if new is not None and new not in project.members:
+            project.members.append(new)
         return self.save(project)
-
-    def next_is_due(self, project: Project) -> bool:
-        """Whether a project that comes back is over and the next one was not
-        made, or was deleted since."""
-        return bool(project.repeat and not project.active
-                    and project.successor not in self._projects)
 
     # Keeping names in step
     def rename_document(self, old: str, new: str) -> int:
         """A document has a new name. Returns how many projects held it."""
         touched = []
         for project in self._projects.values():
-            hit = False
-            for names in (project.members, project.excluded):
-                if old in names:
-                    position = names.index(old)
-                    if new in names:
-                        names.pop(position)
-                    else:
-                        names[position] = new
-                    hit = True
-            for expected in project.expected:
-                if expected.document == old:
-                    expected.document = new
-                    hit = True
-            if hit:
-                touched.append(project)
+            names = project.members
+            if old not in names:
+                continue
+            position = names.index(old)
+            if new in names:
+                names.pop(position)
+            else:
+                names[position] = new
+            touched.append(project)
         if touched:
             self.save(*touched)
         return len(touched)
@@ -771,24 +479,13 @@ class ProjectStore:
         names = set(names)
         touched = []
         for project in self._projects.values():
-            hit = False
-            for listed in (project.members, project.excluded):
-                for name in [name for name in listed if name in names]:
-                    listed.remove(name)
-                    hit = True
-            for name in names:
-                hit = self._unlink(project, name) or hit
-            if hit:
+            kept = [name for name in project.members if name not in names]
+            if len(kept) != len(project.members):
+                project.members = kept
                 touched.append(project)
         if touched:
             self.save(*touched)
         return len(touched)
-
-    # Templates
-    def as_template(self, key: str) -> Optional[Project]:
-        """A project without anything that belongs to this one alone."""
-        project = self.get(key)
-        return new_from(project, project.key, project.title) if project else None
 
 
 class TemplateStore(ProjectStore):
@@ -806,7 +503,9 @@ class TemplateStore(ProjectStore):
         super().load()
 
     def add_template(self, project: Project, title: str) -> bool:
+        """Save the shape of a project. The dates are of that one alone."""
         template = new_from(project, make_key(title, self.keys()), title)
+        template.period_from = template.period_to = template.deadline = ''
         return self.save(template)
 
 

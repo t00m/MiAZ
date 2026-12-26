@@ -24,8 +24,7 @@ from gi.repository import Pango
 
 from MiAZ.backend.log import MiAZLog
 from MiAZ.backend.models import Project
-from MiAZ.backend.projects import (ARCHIVED, BY_RULE, NO_PROJECT, OPEN,
-                                   WAITING, TemplateStore, days_until)
+from MiAZ.backend.projects import ARCHIVED, NO_PROJECT, TemplateStore
 from MiAZ.frontend.desktop.widgets.projectdialogs import SOON_DAYS
 from MiAZ.frontend.desktop.widgets.projectspage import MiAZProjectsPage
 from MiAZ.frontend.desktop.widgets.projectticks import (MiAZProjectTab,
@@ -37,8 +36,6 @@ FILTER = 'projects'
 ANY = 'Any'
 COLUMN = 'projects'
 
-# Documents arrive in bursts. One message says what a burst may have brought.
-ARRIVAL_DELAY_MS = 500
 # Dates get nearer with nothing else happening.
 CLOCK_SECONDS = 600
 
@@ -76,12 +73,9 @@ class MiAZProjects(GObject.GObject):
         self._templates = None
         self._filter_cache = (None, None)
         self._populating = False
-        # {name: ids of the expected documents its earlier name fitted}
-        self._arrived = {}
-        self._arrival_id = None
         self._today = datetime.now().date()
         self._column = None
-        # What the column reads: (store state, matchers, {document: text})
+        # What the column reads: (store state, projects, {document: text})
         self._column_cache = (None, (), {})
 
         app.get_service('document-tabs').register(
@@ -89,7 +83,6 @@ class MiAZProjects(GObject.GObject):
             factory=lambda _app: MiAZProjectTab(self), icon_name=PAGE_ICON)
         self.repository.connect('repository-switched', self._on_repository_switched)
         self.util.connect('filename-added', self._on_filename_added)
-        self.util.connect('filename-renamed', self._on_filename_renamed)
         self.index.connect('index-loaded', self._on_index_loaded)
         self.index.connect('index-changed', self._on_index_changed)
         app.connect('application-started', self._bind_workspace)
@@ -121,7 +114,6 @@ class MiAZProjects(GObject.GObject):
     # Following the repository
     def _on_repository_switched(self, *_args):
         self.active_key = None
-        self._arrived.clear()
         if self.store is not None:
             self.store.on_changed = self._on_store_changed
         self._on_store_changed()
@@ -156,64 +148,18 @@ class MiAZProjects(GObject.GObject):
         project = self.get(self.active_key)
         if project is not None:
             self.store.add(project.key, [name])
-        self._say_joined(name)
-        self._note_arrival(name)
-
-    def _on_filename_renamed(self, _util, source, target):
-        name, before = os.path.basename(target), os.path.basename(source)
-        self._say_joined(name, before)
-        # One already announced is not news under a better name.
-        seen = self._arrived.pop(before, None)
-        self._note_arrival(name, self._fits(before) if seen is None else seen)
-
-    # Expected documents that may have arrived
-    def _fits(self, name) -> dict:
-        """{(project key, expected id): expected} this document may be."""
-        item = self.index.build_item(name)
-        return {(project.key, expected.id): expected
-                for project in self.all() if project.active
-                for expected in project.fits(item)}
-
-    def _note_arrival(self, name, seen=()):
-        self._arrived[name] = seen
-        if self._arrival_id is None:
-            self._arrival_id = GLib.timeout_add(ARRIVAL_DELAY_MS, self._say_arrived)
-
-    def _say_arrived(self):
-        self._arrival_id = None
-        arrived, self._arrived = self._arrived, {}
-        found = {}
-        for name, seen in arrived.items():
-            found.update((key, expected) for key, expected in self._fits(name).items()
-                         if key not in seen)
-        if not found:
-            return GLib.SOURCE_REMOVE
-        (key, _expected_id), expected = next(iter(found.items()))
-        if len(found) == 1:
-            text = _('“{label}” of {project} may have arrived').format(
-                label=expected.label, project=self.get(key).title)
-        else:
-            text = ngettext('{count} document you expect may have arrived',
-                            '{count} documents you expect may have arrived',
-                            len(found)).format(count=len(found))
-        self.srvdlg.show_toast(text, timeout=8, button_label=_('Show'),
-                               on_button=lambda: self.show_page(key=key))
-        return GLib.SOURCE_REMOVE
 
     # Dates to meet
-    def due_dates(self):
-        """[(YYYYMMDD, project, expected document or None for the deadline)]
-        of every project with work to do, the nearest first."""
-        return sorted(((value, project, expected) for project in self.all()
-                       for value, expected in project.due_dates()),
-                      key=lambda due: due[0])
+    def with_deadline(self):
+        """The projects with a deadline still to meet, the nearest first."""
+        return sorted((project for project in self.all() if project.due),
+                      key=lambda project: project.due)
 
     def _update_badge(self):
         """Say on the Projects button how many projects need attention."""
         if self._stack_page is None:
             return
-        nearest = [days_until(project.due_dates()[0][0])
-                   for project in self.all() if project.due_dates()]
+        nearest = [project.days_left() for project in self.with_deadline()]
         self._stack_page.set_badge_number(
             sum(1 for days in nearest if days <= SOON_DAYS))
         self._stack_page.set_needs_attention(any(days < 0 for days in nearest))
@@ -248,12 +194,12 @@ class MiAZProjects(GObject.GObject):
         state = (self.store, self.store.revision)
         if self._column_cache[0] != state:
             self._column_cache = (state, [
-                (project.title, project.matcher())
+                (project.title, frozenset(project.members))
                 for project in self.all(archived=False)], {})
-        _state, matchers, texts = self._column_cache
+        _state, projects, texts = self._column_cache
         if item.id not in texts:
-            texts[item.id] = ', '.join(title for title, reasons in matchers
-                                       if reasons(item))
+            texts[item.id] = ', '.join(title for title, members in projects
+                                       if item.id in members)
         return texts[item.id]
 
     def _on_cell_bind(self, _factory, cell):
@@ -266,21 +212,6 @@ class MiAZProjects(GObject.GObject):
         one, other = (self._projects_text(item).casefold()
                       for item in (first, second))
         return (one > other) - (one < other)
-
-    def _say_joined(self, name, before=None):
-        """Tell the user a rule took a document, since nobody put it there."""
-        def by_rule(document):
-            item = self.index.build_item(document)
-            return [project for project in self.all()
-                    if project.status in (OPEN, WAITING)
-                    and BY_RULE in project.reasons(item)]
-        joined = by_rule(name)
-        if before is not None and joined:
-            earlier = {project.key for project in by_rule(before)}
-            joined = [found for found in joined if found.key not in earlier]
-        if joined:
-            self.srvdlg.show_toast(_('In project {projects} now, by its rule').format(
-                projects=', '.join(project.title for project in joined)))
 
     # The window
     def menu(self):
@@ -389,15 +320,12 @@ class MiAZProjects(GObject.GObject):
         state = (key, self.store.revision)
         if self._filter_cache[0] != state:
             if key == NO_PROJECT:
-                matchers = [project.matcher() for project in self.all()]
-
-                def keep(document):
-                    return not any(reasons(document) for reasons in matchers)
+                chosen = self.all()
             else:
-                project = self.get(key)
-                keep = project.matcher() if project is not None else (lambda _d: False)
+                chosen = [project for project in [self.get(key)] if project]
+            keep = {name for project in chosen for name in project.members}
             self._filter_cache = (state, keep)
-        return bool(self._filter_cache[1](item))
+        return (item.id in self._filter_cache[1]) != (key == NO_PROJECT)
 
     def show_documents_of(self, key):
         """The Documents page with this project's documents and no others."""
@@ -437,11 +365,6 @@ class MiAZProjects(GObject.GObject):
         if project is not None:
             text = _('Working on {project}. Documents you add join it.').format(
                 project=project.title)
-            missing = project.progress().missing
-            if missing:
-                text += ' ' + ngettext('{count} document is missing.',
-                                       '{count} documents are missing.',
-                                       missing).format(count=missing)
             banner.set_title(GLib.markup_escape_text(text))
         banner.set_revealed(project is not None)
 
@@ -479,7 +402,7 @@ class MiAZProjects(GObject.GObject):
             self.store.add(key, [item.id for item in items])
             lines.append(_('Added to {project}').format(project=self.get(key).title))
         for key in remove:
-            self.store.remove(key, items)
+            self.store.remove(key, [item.id for item in items])
             lines.append(_('Removed from {project}').format(
                 project=self.get(key).title))
         if lines:
@@ -515,7 +438,7 @@ class MiAZProjects(GObject.GObject):
             if response != 'apply':
                 return
             for project in projects:
-                self.store.remove(project.key, items)
+                self.store.remove(project.key, [item.id for item in items])
             self.srvdlg.show_toast(ngettext(
                 '{count} document removed from {projects}',
                 '{count} documents removed from {projects}', count).format(

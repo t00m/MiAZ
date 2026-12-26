@@ -334,13 +334,10 @@ class MiAZCalendarView(Gtk.Box):
     def _read_due(self):
         """The dates of the projects, and a button for each in this period."""
         self._due = {}
-        for value, project, expected in (
-                self._projects.due_dates() if self._projects is not None else ()):
-            text = (_('Deadline of {project}').format(project=project.title)
-                    if expected is None else
-                    _('{label}, for {project}').format(label=expected.label,
-                                                       project=project.title))
-            self._due.setdefault(value, []).append((project.key, text))
+        for project in (
+                self._projects.with_deadline() if self._projects is not None else ()):
+            text = _('Deadline of {project}').format(project=project.title)
+            self._due.setdefault(project.due, []).append((project.key, text))
         prefix = f'{self._year:04d}'
         if self._mode == MODE_MONTH:
             prefix += f'{self._month:02d}'

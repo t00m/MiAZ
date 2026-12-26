@@ -93,7 +93,7 @@ tinted and carries a badge with the count; today has an outline.
   remove it to go back. Back in the calendar that tag is left out, so the
   other days keep their counts.
 
-- Days with a [project date](howto-projects.md#dates) carry a mark, and the dates
+- Days with a [project deadline](howto-projects.md#dates) carry a mark, and the deadlines
   of the month or year are listed above the calendar. Press one to open its
   project. The sidebar filters do not change them.
 

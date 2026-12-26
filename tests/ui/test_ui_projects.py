@@ -176,86 +176,83 @@ def test_the_list_puts_the_nearest_deadline_first(page, projects, clean_view):
     page.toggle_archived.set_active(False)
 
 
-def test_a_rule_says_who_joins_before_it_is_saved(page, projects, clean_view):
-    projects.store.create('Bank')
-    page.select('BANK')
-    act(page, 'add-rule')
-    clean_view.pump(0.3)
-    dialog = clean_view.widget('project-rule-dialog')
-    assert not dialog.get_response_enabled('apply')
-    dialog.form.set({'sentby': sender(FIRST)})
-    expected = [name for name in ALPHA_DOCS if sender(name) == sender(FIRST)]
-    assert dialog.label.get_text().startswith(f'{len(expected)} document')
-    dialog._respond('apply')
-    clean_view.pump(0.3)
-    project = projects.get('BANK')
-    assert project.rule == [{'sentby': sender(FIRST)}]
-    assert {item.id for item in projects.documents(project)} == set(expected)
-    # Documents by rule are not written down as members.
-    assert project.members == []
+def add_task(page, text):
+    page.view.task_entry.set_text(text)
+    page.view.task_entry.emit('apply')
 
 
-def test_the_sidebar_filters_become_the_rule(page, projects, clean_view):
-    projects.store.create('Bank')
-    clean_view.select_dropdown_value('SentBy', sender(FIRST))
-    page.select('BANK')
-    act(page, 'add-rule')
-    clean_view.pump(0.3)
-    dialog = clean_view.widget('project-rule-dialog')
-    assert dialog.form.get() == {'sentby': sender(FIRST)}
-    dialog._respond('cancel')
+def task_titles(page):
+    return titles(page.view.tasks_list)[:-1]
 
 
-def test_removing_a_rule_can_keep_its_documents(page, projects, clean_view):
-    projects.store.create('Bank', rule=[{'sentby': sender(FIRST)}])
-    page.select('BANK')
-    act(page, 'rule-remove', '0')
-    clean_view.pump(0.2)
-    clean_view.widget('project-remove-rule-dialog').emit('response', 'keep')
-    clean_view.pump(0.2)
-    project = projects.get('BANK')
-    assert project.rule == []
-    assert FIRST in project.members
-
-
-def test_a_document_taken_out_of_a_rule_stays_out(page, projects, clean_view):
-    projects.store.create('Bank', rule=[{'sentby': sender(FIRST)}])
-    page.select('BANK')
-    act(page, 'doc-remove', FIRST)
-    clean_view.pump(0.2)
-    assert FIRST not in {item.id for item in projects.documents(projects.get('BANK'))}
-    act(page, 'doc-keep', FIRST)
-    assert projects.get('BANK').members == [FIRST]
-
-
-def test_the_checklist_from_missing_to_received(page, projects, clean_view):
-    projects.store.create('Taxes')
+def test_tasks_are_written_ticked_and_moved(page, projects, clean_view):
+    project = projects.store.create('Taxes')
     page.select('TAXES')
-    act(page, 'add-expected')
-    clean_view.pump(0.3)
-    dialog = clean_view.widget('project-expected-dialog')
-    dialog.row.set_text('Bank certificate')
-    dialog.form.set({'sentby': sender(FIRST)})
+    assert task_titles(page) == []
+    for text in ('Bank & car', '  ', 'Payslips', 'Rent'):
+        add_task(page, text)
+    clean_view.pump(0.2)
+    assert task_titles(page) == ['Bank &amp; car', 'Payslips', 'Rent']
+    assert page.view.task_entry.get_text() in ('', '  ')
+    bank, payslips, _rent = (task.id for task in project.tasks)
+    check = page.view.checks[payslips]
+    check.set_active(True)
+    clean_view.pump(0.2)
+    assert [task.done for task in project.tasks] == [False, True, False]
+    # The row is the same one, so the keyboard stays on it.
+    assert page.view.checks[payslips] is check
+    assert '1 of 3' in page.view.tasks_group.description.get_label()
+    assert '2 tasks left' in page.listbox.get_row_at_index(0).get_subtitle()
+    act(page, 'task-down', bank)
+    assert task_titles(page) == ['Payslips', 'Bank &amp; car', 'Rent']
+    assert page.view.checks[payslips].get_active()
+    act(page, 'task-up', bank)
+    assert [task.id for task in project.tasks][0] == bank
+    page.view.checks[payslips].set_active(False)
+    assert project.tasks_done == 0
+
+
+def test_a_task_is_edited_and_deleted_with_undo(page, projects, clean_view, toasts):
+    project = projects.store.create('Taxes')
+    page.select('TAXES')
+    for text in ('One', 'Two', 'Three'):
+        add_task(page, text)
+    two = project.tasks[1].id
+    act(page, 'task-edit', two)
+    clean_view.pump(0.2)
+    dialog = clean_view.widget('project-task-dialog')
+    dialog.entry.set_text(' ')
+    assert not dialog.get_response_enabled('apply')
+    dialog.entry.set_text('Second')
     dialog._respond('apply')
-    clean_view.pump(0.3)
-    project = projects.get('TAXES')
-    expected = project.expected[0]
-    assert '0 of 1' in page.view.expected_group.description.get_label()
-    assert 'Suggested' in page.view.expected_list.get_row_at_index(0).get_subtitle()
-    act(page, 'expected-accept', expected.id)
     clean_view.pump(0.2)
-    assert expected.state == 'received'
-    assert expected.document in project.members
-    assert page.view.progress.get_fraction() == 1.0
-    act(page, 'expected-not-needed', expected.id)
+    assert task_titles(page) == ['One', 'Second', 'Three']
+    act(page, 'task-delete', two)
+    assert task_titles(page) == ['One', 'Three']
+    toasts[-1][1]()
+    assert task_titles(page) == ['One', 'Second', 'Three']
+
+
+def test_what_is_typed_stays_while_the_page_changes(page, projects, clean_view):
+    projects.store.create('Taxes')
+    projects.store.create('House')
+    page.select('TAXES')
+    page.view.task_entry.set_text('half a ta')
+    projects.store.add('TAXES', [FIRST])
     clean_view.pump(0.2)
-    dialog = clean_view.widget('project-not-needed-dialog')
-    dialog.entry.set_text('account closed')
-    dialog._respond('apply')
-    clean_view.pump(0.2)
-    assert 'account closed' in page.view.expected_list.get_row_at_index(0).get_subtitle()
-    act(page, 'expected-delete', expected.id)
-    assert project.expected == []
+    assert page.view.task_entry.get_text() == 'half a ta'
+    # It was meant for that project and no other.
+    page.select('HOUSE')
+    assert page.view.task_entry.get_text() == ''
+
+
+def test_a_document_is_taken_out_with_undo(page, projects, clean_view, toasts):
+    projects.store.create('House', members=[FIRST])
+    page.select('HOUSE')
+    act(page, 'doc-remove', FIRST)
+    assert projects.get('HOUSE').members == []
+    toasts[-1][1]()
+    assert projects.get('HOUSE').members == [FIRST]
 
 
 def test_a_lost_document_is_shown_and_found(page, projects, clean_view):
@@ -273,22 +270,32 @@ def test_a_lost_document_is_shown_and_found(page, projects, clean_view):
 
 
 def test_next_year_is_a_copy_without_documents(page, projects, clean_view):
-    projects.store.create('Taxes 2025', deadline='20260630', members=[FIRST])
+    project = projects.store.create('Taxes 2025', deadline='20260630',
+                                    notes='Ask Anna', members=[FIRST])
+    project.add_task('Certificate 2025').done = True
+    projects.store.save(project)
     page.select('TAXES2025')
     act(page, 'copy')
     clean_view.pump(0.3)
     dialog = clean_view.widget('project-copy-dialog')
-    assert dialog.rows[0].get_text() == 'Taxes 2026'
+    title, later = dialog.rows
+    assert title.get_text() == 'Taxes 2026'
+    later.set_active(False)
+    assert title.get_text() == 'Taxes 2025'
+    later.set_active(True)
     dialog._respond('apply')
     clean_view.pump(0.3)
     copy = projects.get('TAXES2026')
     assert page.get_key() == 'TAXES2026'
-    assert (copy.deadline, copy.members) == ('20270630', [])
-    assert len(copy.expected) == 1
+    assert (copy.deadline, copy.members, copy.notes) == ('20270630', [], 'Ask Anna')
+    assert [(task.text, task.done) for task in copy.tasks] == [
+        ('Certificate 2026', False)]
 
 
 def test_a_template_starts_a_new_project(page, projects, clean_view):
-    projects.store.create('Car', rule=[{'group': 'CAR'}])
+    project = projects.store.create('Car', deadline='20260630', notes='Papers')
+    project.add_task('Insurance')
+    projects.store.save(project)
     page.select('CAR')
     act(page, 'template')
     clean_view.pump(0.2)
@@ -302,7 +309,9 @@ def test_a_template_starts_a_new_project(page, projects, clean_view):
     dialog.form.row_start.set_selected(1)
     dialog._respond('apply')
     clean_view.pump(0.2)
-    assert projects.get('VAN').rule == [{'group': 'CAR'}]
+    van = projects.get('VAN')
+    assert [task.text for task in van.tasks] == ['Insurance']
+    assert (van.notes, van.deadline) == ('Papers', '')
 
 
 def test_deleting_a_project_leaves_the_documents(page, projects, clean_view):
@@ -335,7 +344,7 @@ def test_the_page_fits_a_phone(page, projects, clean_view):
 # Working on a project
 
 def test_documents_added_while_working_join(projects, clean_view, tmp_path):
-    projects.store.create('House', expected=[])
+    projects.store.create('House')
     projects.work_on('HOUSE')
     clean_view.pump(0.3)
     banner = clean_view.widget('workspace-project-banner')
@@ -379,23 +388,21 @@ def test_a_rename_is_followed_on_disk(projects, clean_view):
     assert projects.get('HOUSE').members == [FIRST]
 
 
-def test_the_rename_tab_ticks_and_fills(projects, clean_view):
-    from MiAZ.backend.projects import Expected
+def test_the_rename_tab_ticks(projects, clean_view):
     from MiAZ.frontend.desktop.widgets.projectticks import MiAZProjectTab
-    projects.store.create('Taxes', expected=[Expected('bank', 'Bank')])
-    projects.store.create('Rule', rule=[{'sentby': sender(FIRST)}])
+    projects.store.create('Taxes')
+    projects.store.create('House', members=[FIRST])
     names = [tab['name'] for tab in
              clean_view.service('document-tabs').get_registrations()]
     assert 'projects' in names
     tab = MiAZProjectTab(projects)
     tab.set_document(FIRST)
-    assert tab.checks['RULE'].get_active()
+    assert tab.checks['HOUSE'].get_active()
     assert tab.apply(FIRST, FIRST) is False
     tab.checks['TAXES'].set_active(True)
-    tab._fills['TAXES'][0].set_selected(1)
     assert projects.get('TAXES').members == []
     assert tab.apply(FIRST, FIRST) is True
-    assert projects.get('TAXES').get_expected('bank').document == FIRST
+    assert projects.get('TAXES').members == [FIRST]
 
 
 # Exporting
@@ -620,7 +627,7 @@ def test_a_note_is_attached_to_a_project(projects, notes, clean_view):
     clean_view.widget('notes-attach-dialog').force_close()
 
 
-# Dates, arrivals and the next one
+# Dates
 
 def day(offset):
     from datetime import datetime, timedelta
@@ -640,28 +647,6 @@ def toasts(projects, monkeypatch):
     return said
 
 
-def test_an_expected_document_that_arrives_is_announced(
-        projects, clean_view, toasts):
-    from MiAZ.backend.projects import Expected
-    projects.store.create('Home & car', expected=[
-        Expected('bank', 'Bank certificate', [{'sentby': sender(FIRST)}])])
-    projects._on_filename_added(None, FIRST)
-    clean_view.wait_until(lambda: toasts, message='the document is announced')
-    clean_view.pump(0.6)
-    (text, show), = toasts
-    assert 'Bank certificate' in text and 'Home & car' in text
-    show()
-    clean_view.pump(0.3)
-    assert clean_view.workspace.get_stack().get_visible_child_name() == 'projects'
-    assert projects.page.get_key() == 'HOMECAR'
-    assert '1 to confirm' in row_of(projects.page, 'HOMECAR')
-    # A new name for a document already announced says nothing.
-    toasts.clear()
-    projects._on_filename_renamed(None, FIRST, FIRST.replace('-INV-', '-INV-new_'))
-    clean_view.pump(0.8)
-    assert toasts == []
-
-
 def test_a_toast_shows_an_ampersand(projects, clean_view):
     toast = projects.srvdlg.show_toast('Home & car')
     assert toast.get_title() == 'Home & car' and not toast.get_use_markup()
@@ -669,27 +654,23 @@ def test_a_toast_shows_an_ampersand(projects, clean_view):
 
 
 def test_near_and_late_dates_are_counted_on_the_button(page, projects, clean_view):
-    from MiAZ.backend.projects import Expected
     button = projects._stack_page
     projects.store.create('Far', deadline=day(200))
     assert (button.get_badge_number(), button.get_needs_attention()) == (0, False)
-    projects.store.create('Soon', deadline=day(200), expected=[
-        Expected('bank', 'Bank', due=day(3))])
+    projects.store.create('Soon', deadline=day(3))
     assert (button.get_badge_number(), button.get_needs_attention()) == (1, False)
     late = projects.store.create('Late', deadline=day(-2))
     assert (button.get_badge_number(), button.get_needs_attention()) == (2, True)
     clean_view.pump(0.2)
     assert titles(page.listbox) == ['Late', 'Soon', 'Far']
-    assert 'Bank: 3 days left' in row_of(page, 'SOON')
+    assert '3 days left' in row_of(page, 'SOON')
     late.status = 'done'
     projects.store.save(late)
     assert (button.get_badge_number(), button.get_needs_attention()) == (1, False)
 
 
 def test_the_calendar_shows_the_dates(projects, clean_view):
-    from MiAZ.backend.projects import Expected
-    projects.store.create('Taxes', deadline='20260520', expected=[
-        Expected('bank', 'Bank', due='20260505')])
+    projects.store.create('Taxes', deadline='20260520')
     workspace = clean_view.workspace
     workspace.show_stack_page('workspace-default')
     workspace.show_view('calendar')
@@ -702,7 +683,7 @@ def test_the_calendar_shows_the_dates(projects, clean_view):
             clean_view.pump(0.3)
             assert view.due_box.get_visible()
             assert [text for _day, _key, text in view._due_shown] == [
-                'Bank, for Taxes', 'Deadline of Taxes']
+                'Deadline of Taxes']
         view.set_period(2026, 6)
         assert not view.due_box.get_visible()
         view.set_period(2026, 5)
@@ -737,139 +718,3 @@ def test_the_projects_column(projects, clean_view, monkeypatch):
         workspace.view.cv.sort_by_column(None, 0)
         column.set_visible(False)
         clean_view.pump(0.2)
-
-
-def test_an_expected_document_has_a_date_of_its_own(page, projects, clean_view):
-    projects.store.create('Taxes')
-    page.select('TAXES')
-    act(page, 'add-expected')
-    clean_view.pump(0.3)
-    dialog = clean_view.widget('project-expected-dialog')
-    dialog.row.set_text('Bank certificate')
-    dialog.due.entry.set_text(day(5))
-    dialog._respond('apply')
-    clean_view.pump(0.3)
-    assert projects.get('TAXES').expected[0].due == day(5)
-    assert '5 days left' in page.view.expected_list.get_row_at_index(0).get_subtitle()
-
-
-def test_a_project_that_repeats_offers_the_next_one(page, projects, clean_view):
-    project = projects.store.create('Taxes 2025', deadline='20260630')
-    page.select('TAXES2025')
-    act(page, 'edit')
-    clean_view.pump(0.3)
-    dialog = clean_view.widget('project-details-dialog')
-    dialog.form.row_repeat.set_selected(1)
-    dialog._respond('apply')
-    clean_view.pump(0.2)
-    assert project.repeat == 12
-    assert not page.view.banner_next.get_revealed()
-    page.view.status.set_selected(2)
-    clean_view.pump(0.2)
-    assert page.view.banner_next.get_revealed()
-    page.view.banner_next.emit('button-clicked')
-    clean_view.pump(0.3)
-    answer(clean_view, 'project-copy-dialog')
-    clean_view.pump(0.3)
-    copy = projects.get('TAXES2026')
-    assert (copy.deadline, copy.repeat) == ('20270630', 12)
-    page.select('TAXES2025')
-    clean_view.pump(0.2)
-    assert not page.view.banner_next.get_revealed()
-
-
-# Starting from a document
-
-def test_others_like_a_document_join(page, projects, clean_view):
-    projects.store.create('Bank', members=[FIRST])
-    clean_view.select_dropdown_value('SentBy', sender(SECOND))
-    page.select('BANK')
-    act(page, 'doc-rule', FIRST)
-    clean_view.pump(0.3)
-    dialog = clean_view.widget('project-rule-dialog')
-    # The document counts, not the filters of the sidebar.
-    purpose = FIRST.split('-')[4]
-    assert dialog.form.get() == {'sentby': sender(FIRST), 'purpose': purpose}
-    row = dialog.form.combo('country')
-    assert row.get_subtitle()
-    dialog.form.buttons['country'].emit('clicked')
-    assert dialog.form.get()['country'] == FIRST.split('-')[1]
-    assert not dialog.form.buttons['country'].get_visible()
-    assert projects.get('BANK').rule == []
-    dialog._respond('apply')
-    clean_view.pump(0.2)
-    assert projects.get('BANK').rule[0]['country'] == FIRST.split('-')[1]
-
-
-def test_a_word_of_the_name_narrows_the_rule(page, projects, clean_view):
-    projects.store.create('Bank')
-    page.select('BANK')
-    act(page, 'doc-rule', FIRST)
-    clean_view.pump(0.3)
-    form = clean_view.widget('project-rule-dialog').form
-    word, button = next(iter(form.words.items()))
-    button.set_active(True)
-    assert form.get()['concept'] == word
-    form.row_concept.set_text('something else')
-    assert not button.get_active()
-    assert form.get()['concept'] == 'something else'
-    button.set_active(True)
-    button.set_active(False)
-    assert 'concept' not in form.get()
-    clean_view.widget('project-rule-dialog')._respond('cancel')
-
-
-def test_the_rule_names_the_documents_that_join(page, projects, clean_view):
-    projects.store.create('Bank', members=[FIRST])
-    page.select('BANK')
-    act(page, 'add-rule')
-    clean_view.pump(0.3)
-    dialog = clean_view.widget('project-rule-dialog')
-    assert not dialog.names.get_visible()
-    dialog.form.set({'search': '-'})
-    assert set(dialog.names.names) == {
-        item.id for item in projects.index.documents()} - {FIRST}
-    dialog._respond('cancel')
-
-
-def test_a_form_starts_from_any_document(page, projects, clean_view):
-    projects.store.create('Taxes')
-    page.select('TAXES')
-    for action, widget in (('add-rule', 'project-rule-dialog'),
-                           ('add-expected', 'project-expected-dialog')):
-        act(page, action)
-        clean_view.pump(0.3)
-        dialog = clean_view.widget(widget)
-        dialog.button_document.emit('clicked')
-        clean_view.pump(0.3)
-        chooser = clean_view.widget('project-document-dialog')
-        chooser.picker.selection.set_selected(next(
-            i for i in range(chooser.picker.selection.get_n_items())
-            if chooser.picker.selection.set_selected(i) is None
-            and chooser.picker.get_document() == SECOND))
-        chooser._respond('apply')
-        clean_view.pump(0.3)
-        assert dialog.form.get()['sentby'] == sender(SECOND)
-        dialog._respond('cancel')
-        clean_view.pump(0.2)
-
-
-def test_a_document_is_expected_again(page, projects, clean_view):
-    projects.store.create('Taxes', members=[FIRST])
-    page.select('TAXES')
-    act(page, 'doc-expect', FIRST)
-    clean_view.pump(0.3)
-    dialog = clean_view.widget('project-expected-dialog')
-    assert dialog.row.get_text()
-    assert FIRST in dialog.names.names
-    dialog.row.set_text('My own words')
-    dialog.start_from(SECOND)
-    assert dialog.row.get_text() == 'My own words'
-    dialog.start_from(FIRST)
-    dialog._respond('apply')
-    clean_view.pump(0.2)
-    expected = projects.get('TAXES').expected[0]
-    assert expected.label == 'My own words'
-    assert expected.rule == [{'sentby': sender(FIRST), 'purpose': FIRST.split('-')[4]}]
-    # Nothing is confirmed without the user.
-    assert expected.state == 'open'

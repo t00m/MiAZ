@@ -3,7 +3,7 @@
 # File: projectview.py
 # Author: Tomás Vírseda
 # License: GPL v3
-# Description: One project: what is missing, what belongs, what is in it
+# Description: One project: its tasks, its documents, its notes
 
 from gettext import gettext as _
 from gettext import ngettext
@@ -18,21 +18,12 @@ from gi.repository import Pango
 from MiAZ.backend.icons import filetype_family, filetype_icon
 from MiAZ.backend.notes import label_of, suggest_documents
 from MiAZ.backend.projectnotes import without_ocr
-from MiAZ.backend.projects import (BY_HAND, BY_RULE, EXPECTED_OPEN, MISSING,
-                                   NOT_NEEDED, RECEIVED, STATUSES, SUGGESTED,
-                                   days_until, rule_matches)
+from MiAZ.backend.projects import STATUSES
 from MiAZ.frontend.desktop.widgets import projectdialogs as dialogs
 
-# Rows are widgets, not a list view. A project is 10 to 40 documents; a rule
-# that takes a thousand is seen on the Documents page.
+# Rows are widgets, not a list view. A project is 10 to 40 documents; more are
+# seen on the Documents page.
 MAX_ROWS = 100
-
-STATE_ICONS = {
-    RECEIVED: ('io.github.t00m.MiAZ-ok-symbolic', 'success', _('Received')),
-    SUGGESTED: ('io.github.t00m.MiAZ-dialog-question-symbolic', 'accent', _('Suggested')),
-    MISSING: ('io.github.t00m.MiAZ-dialog-warning-symbolic', 'warning', _('Missing')),
-    NOT_NEEDED: ('io.github.t00m.MiAZ-list-remove-symbolic', 'dim-label', _('Not needed')),
-}
 
 
 class MiAZProjectView(Adw.NavigationPage):
@@ -62,8 +53,6 @@ class MiAZProjectView(Adw.NavigationPage):
                 ('delete', lambda project: dialogs.ask_delete(self.service, project)),
                 ('show', lambda project: self.service.show_documents_of(project.key)),
                 ('work', self._on_work),
-                ('add-expected', lambda project: dialogs.ask_expected(self.service, project)),
-                ('add-rule', lambda project: dialogs.ask_clause(self.service, project)),
                 ('add-document', self._on_add_document),
                 ('add-note', lambda project: self.srvnotes.open_project_notes(
                     project, start_new=True)),
@@ -76,26 +65,15 @@ class MiAZProjectView(Adw.NavigationPage):
                 ('doc-open', lambda _p, name: self.app.get_service('actions').document_display(name)),
                 ('doc-show', lambda _p, name: self.service.workspace.reveal_documents([name])),
                 ('doc-rename', lambda _p, name: self.app.get_service('actions').document_rename_name(name)),
-                ('doc-keep', lambda project, name: self.service.store.add(project.key, [name])),
                 ('doc-remove', self._on_remove_document),
-                ('doc-rule', lambda project, name: dialogs.ask_clause(
-                    self.service, project, document=name)),
-                ('doc-expect', lambda project, name: dialogs.ask_expected(
-                    self.service, project, document=name)),
                 ('note-open', self._on_open_note),
                 ('note-delete', self._on_delete_note),
                 ('lost-find', self._on_find_lost),
                 ('lost-forget', self._on_forget_lost),
-                ('expected-choose', self._on_choose_expected),
-                ('expected-accept', self._on_accept),
-                ('expected-not-needed', self._with_expected(dialogs.ask_not_needed)),
-                ('expected-missing', self._on_missing_again),
-                ('expected-edit', self._with_expected(dialogs.ask_expected)),
-                ('expected-delete', self._on_delete_expected),
-                ('rule-edit', lambda project, index: dialogs.ask_clause(
-                    self.service, project, int(index))),
-                ('rule-remove', lambda project, index: dialogs.ask_remove_clause(
-                    self.service, project, int(index)))):
+                ('task-edit', self._on_edit_task),
+                ('task-up', lambda project, task: self._on_move_task(project, task, -1)),
+                ('task-down', lambda project, task: self._on_move_task(project, task, 1)),
+                ('task-delete', self._on_delete_task)):
             action = Gio.SimpleAction.new(name, GLib.VariantType.new('s'))
             action.connect('activate', self._run, handler)
             self.actions.add_action(action)
@@ -109,13 +87,6 @@ class MiAZProjectView(Adw.NavigationPage):
             handler(project)
         else:
             handler(project, parameter.get_string())
-
-    def _with_expected(self, ask):
-        def handler(project, expected_id):
-            expected = project.get_expected(expected_id)
-            if expected is not None:
-                ask(self.service, project, expected)
-        return handler
 
     def _select(self, key):
         self.service.page.select(key)
@@ -132,13 +103,9 @@ class MiAZProjectView(Adw.NavigationPage):
             lambda name: self.service.store.add(project.key, [name]))
 
     def _on_remove_document(self, project, name):
-        item = self.service.item_of(name)
-        by_rule = BY_RULE in project.reasons(item)
-        self.service.store.remove(project.key, [item])
-        text = (_('Removed. Its rule will not bring it back.') if by_rule
-                else _('Removed from the project'))
+        self.service.store.remove(project.key, [name])
         self.service.srvdlg.show_toast(
-            text, timeout=6, button_label=_('Undo'),
+            _('Removed from the project'), timeout=6, button_label=_('Undo'),
             on_button=lambda: self.service.store.add(project.key, [name]))
 
     def _on_open_note(self, project, path):
@@ -171,44 +138,46 @@ class MiAZProjectView(Adw.NavigationPage):
     def _on_forget_lost(self, project, name):
         self.service.store.replace_member(project.key, name, None)
 
-    def _on_choose_expected(self, project, expected_id):
-        expected = project.get_expected(expected_id)
-        if expected is None:
-            return
-        fits = project.expected_matcher(expected)
-        fitting = [item.id for item in self.service.index.documents() if fits(item)]
-        dialogs.ask_document(
-            self.service, expected.label,
-            lambda name: self.service.store.link(project.key, expected_id, name),
-            fitting)
-
-    def _on_accept(self, project, expected_id):
-        name = project.suggestions(self.service.index.documents()).get(expected_id)
-        if name is not None:
-            self.service.store.link(project.key, expected_id, name)
-
-    def _on_missing_again(self, project, expected_id):
-        expected = project.get_expected(expected_id)
-        if expected is not None:
-            expected.state, expected.document, expected.reason = EXPECTED_OPEN, '', ''
+    def _on_add_task(self, entry):
+        text = entry.get_text().strip()
+        project = self.service.get(self.key)
+        if text and project is not None:
+            project.add_task(text)
+            entry.set_text('')
             self.service.store.save(project)
 
-    def _on_delete_expected(self, project, expected_id):
-        expected = project.get_expected(expected_id)
-        if expected is None:
+    def _on_tick(self, check, task_id):
+        project = self.service.get(self.key)
+        task = project.get_task(task_id) if project is not None else None
+        if self._filling or task is None:
             return
-        position = project.expected.index(expected)
-        project.expected.remove(expected)
+        task.done = check.get_active()
+        self.service.store.save(project)
+
+    def _on_edit_task(self, project, task_id):
+        task = project.get_task(task_id)
+        if task is not None:
+            dialogs.ask_task(self.service, project, task)
+
+    def _on_move_task(self, project, task_id, steps):
+        if project.move_task(task_id, steps):
+            self.service.store.save(project)
+
+    def _on_delete_task(self, project, task_id):
+        task = project.get_task(task_id)
+        if task is None:
+            return
+        position = project.tasks.index(task)
+        project.tasks.remove(task)
         self.service.store.save(project)
 
         def undo():
             current = self.service.get(project.key)
-            if current is not None and current.get_expected(expected_id) is None:
-                current.expected.insert(position, expected)
+            if current is not None and current.get_task(task_id) is None:
+                current.tasks.insert(position, task)
                 self.service.store.save(current)
         self.service.srvdlg.show_toast(
-            _('{label} is no longer expected').format(label=expected.label),
-            timeout=6, button_label=_('Undo'), on_button=undo)
+            _('Task deleted'), timeout=6, button_label=_('Undo'), on_button=undo)
 
     # The page
     def _build(self):
@@ -244,30 +213,24 @@ class MiAZProjectView(Adw.NavigationPage):
         self.scroll.set_child(clamp)
 
         self.box.append(self._build_top())
-        self.expected_list, self.expected_group = self._add_group(
-            _('Expected documents'), _('Add…'), 'project.add-expected')
-        self.progress = Gtk.ProgressBar(margin_top=6, margin_bottom=6)
-        self.progress.update_property([Gtk.AccessibleProperty.LABEL],
-                                      [_('Expected documents')])
-        self.expected_group.insert_child_after(
-            self.progress, self.expected_group.get_first_child())
+        self.tasks_list, self.tasks_group = self._add_group(_('Tasks'))
+        # Stays while the rows above it are made again, with what is typed.
+        self.task_entry = Adw.EntryRow(title=_('Add a task'))
+        self.task_entry.set_show_apply_button(True)
+        self.task_entry.connect('apply', self._on_add_task)
+        self.tasks_list.append(self.task_entry)
+        # Task id to its check button, and what the rows were made from.
+        self.checks = {}
+        self._tasks_shown = None
         self.documents_list, self.documents_group = self._add_group(
             _('Documents'), _('Add…'), 'project.add-document')
         self.notes_list, self.notes_group = self._add_group(
             _('Notes'), _('Add…'), 'project.add-note')
         self.notes_group.append(self._build_notes_footer())
         self.money_list, self.money_group = self._add_group(_('Income and expenses'))
-        self.rule_list, self.rule_group = self._add_group(
-            _('Rule'), _('Add…'), 'project.add-rule')
 
         toolbar = Adw.ToolbarView()
         toolbar.add_top_bar(self.header)
-        self.banner_next = Adw.Banner(
-            title=_('This project is over and it repeats.'),
-            button_label=_('Create the next one…'))
-        self.banner_next.connect('button-clicked', lambda *_a: (
-            self.actions.activate_action('copy', None)))
-        toolbar.add_top_bar(self.banner_next)
         toolbar.set_content(self.scroll)
         self.set_child(toolbar)
 
@@ -353,6 +316,8 @@ class MiAZProjectView(Adw.NavigationPage):
     def show_project(self, key):
         """Fill the page with this project. The same one keeps its place."""
         moved = key != self.key
+        if moved:
+            self.task_entry.set_text('')
         self.key = key
         project = self.service.get(key)
         self.set_visible(project is not None)
@@ -385,7 +350,6 @@ class MiAZProjectView(Adw.NavigationPage):
                 date=dialogs.show_date(self.service, project.deadline),
                 left=dialogs.deadline_text(project.days_left())))
         self.window_title.set_subtitle(' · '.join(facts))
-        self.banner_next.set_revealed(self.service.store.next_is_due(project))
         self.description.set_text(project.notes)
         self.description.set_visible(bool(project.notes))
 
@@ -400,96 +364,64 @@ class MiAZProjectView(Adw.NavigationPage):
         self.status.set_selected(STATUSES.index(project.status)
                                  if project.status in STATUSES else 0)
 
-        self._fill_expected(project, items)
+        self._fill_tasks(project)
         self._fill_documents(project, members, items)
         self._fill_notes(project)
         self._fill_money(members)
-        self._fill_rule(project, items)
 
     @staticmethod
     def _clear(listbox):
         while (row := listbox.get_row_at_index(0)) is not None:
             listbox.remove(row)
 
-    def _fill_expected(self, project, items):
-        self._clear(self.expected_list)
-        progress = project.progress()
-        self.progress.set_visible(progress.total > 0)
-        self.progress.set_fraction(progress.fraction)
-        if not progress.total:
-            self._describe(self.expected_group, _(
-                'List what this project needs, and MiAZ says what is missing.'))
-            self.expected_list.set_visible(False)
-            return
-        parts = [ngettext('{received} of {total} received',
-                          '{received} of {total} received', progress.total).format(
-                              received=progress.received, total=progress.total)]
-        if progress.not_needed:
-            parts.append(ngettext('{count} not needed', '{count} not needed',
-                                  progress.not_needed).format(count=progress.not_needed))
-        parts.append(ngettext('{count} missing', '{count} missing',
-                              progress.missing).format(count=progress.missing)
-                     if progress.missing else _('nothing missing'))
-        self._describe(self.expected_group, ', '.join(parts))
-        suggestions = project.suggestions(items)
-        present = {item.id for item in items}
-        for expected in project.expected:
-            self.expected_list.append(self._expected_row(
-                expected, suggestions.get(expected.id), present))
-        self.expected_list.set_visible(True)
+    def _fill_tasks(self, project):
+        total = len(project.tasks)
+        self._describe(self.tasks_group, ngettext(
+            '{done} of {count} done', '{done} of {count} done', total).format(
+                done=project.tasks_done, count=total) if total else _(
+                    'Write what this project needs and tick it when you have it.'))
+        shown = (project.key, [(task.id, task.text) for task in project.tasks])
+        if shown != self._tasks_shown:
+            self._tasks_shown = shown
+            while (row := self.tasks_list.get_row_at_index(0)) is not self.task_entry:
+                self.tasks_list.remove(row)
+            self.checks = {}
+            for position, task in enumerate(project.tasks):
+                self.tasks_list.insert(
+                    self._task_row(task, position, total), position)
+        # A tick alone keeps the rows, and with them the keyboard focus.
+        for position, task in enumerate(project.tasks):
+            self.checks[task.id].set_active(task.done)
+            row = self.tasks_list.get_row_at_index(position)
+            if task.done:
+                row.add_css_class('dim-label')
+            else:
+                row.remove_css_class('dim-label')
 
-    def _expected_row(self, expected, suggestion, present):
-        state = expected.state
-        if state not in (RECEIVED, NOT_NEEDED):
-            state = SUGGESTED if suggestion else MISSING
-        icon, css, label = STATE_ICONS[state]
-        subtitle = {RECEIVED: expected.document, SUGGESTED: suggestion,
-                    NOT_NEEDED: expected.reason}.get(state) or ''
-        if state == RECEIVED and expected.document not in present:
-            icon, css, label = STATE_ICONS[MISSING]
-            label = _('Its document is not in the repository any more')
-        if state in (MISSING, SUGGESTED) and expected.due:
-            label = _('{state}, needed by {date}, {left}').format(
-                state=label, date=dialogs.show_date(self.service, expected.due),
-                left=dialogs.deadline_text(days_until(expected.due)))
-        row = self._row(expected.label,
-                        f'{label}: {subtitle}' if subtitle else label, icon, css)
-
-        document = expected.document if state == RECEIVED else suggestion
-        entries = []
-        if state == SUGGESTED:
-            button = Gtk.Button(label=_('Accept'), valign=Gtk.Align.CENTER)
-            button.set_detailed_action_name(
-                self._detailed('expected-accept', expected.id))
-            row.add_suffix(button)
-        if document:
-            entries.append([(_('Open document'), 'doc-open', document),
-                            (_('Show in Documents'), 'doc-show', document)])
-        change = [(_('Choose document…'), 'expected-choose', expected.id)]
-        if state != NOT_NEEDED:
-            change.append((_('Not needed…'), 'expected-not-needed', expected.id))
-        if state in (RECEIVED, NOT_NEEDED):
-            change.append((_('Mark as missing'), 'expected-missing', expected.id))
-        entries.append(change)
-        entries.append([(_('Edit…'), 'expected-edit', expected.id),
-                        (_('Remove from the list'), 'expected-delete', expected.id)])
-        self._add_menu(row, entries)
-        if document:
-            self._activate_with(row, 'doc-open', document)
-        else:
-            self._activate_with(row, 'expected-choose', expected.id)
+    def _task_row(self, task, position, total):
+        check = Gtk.CheckButton(valign=Gtk.Align.CENTER)
+        check.connect('toggled', self._on_tick, task.id)
+        row = Adw.ActionRow(title=GLib.markup_escape_text(task.text))
+        row.add_prefix(check)
+        row.set_activatable_widget(check)
+        self.checks[task.id] = check
+        move = []
+        if position > 0:
+            move.append((_('Move up'), 'task-up', task.id))
+        if position < total - 1:
+            move.append((_('Move down'), 'task-down', task.id))
+        self._add_menu(row, [[(_('Edit…'), 'task-edit', task.id)], move,
+                             [(_('Delete'), 'task-delete', task.id)]])
         return row
 
     def _fill_documents(self, project, members, items):
         self._clear(self.documents_list)
         lost = project.lost(items)
-        reasons = project.matcher()
         if members:
             text = ngettext('{count} document', '{count} documents',
                             len(members)).format(count=len(members))
         else:
-            text = _('Add documents here, from the Documents page with Ctrl+P, '
-                     'or say below which ones belong.')
+            text = _('Add documents here, or from the Documents page with Ctrl+P.')
         self._describe(self.documents_group, text)
         for name in lost:
             row = self._row(name, _('Not in the repository any more: renamed or '
@@ -500,8 +432,7 @@ class MiAZProjectView(Adw.NavigationPage):
             self._activate_with(row, 'lost-find', name)
             self.documents_list.append(row)
         for item in members[:MAX_ROWS]:
-            self.documents_list.append(
-                self._document_row(project, item, reasons(item)))
+            self.documents_list.append(self._document_row(item))
         if len(members) > MAX_ROWS:
             row = Adw.ActionRow(title=_('Show all of them in Documents'))
             row.set_activatable(True)
@@ -509,31 +440,17 @@ class MiAZProjectView(Adw.NavigationPage):
             self.documents_list.append(row)
         self.documents_list.set_visible(bool(members or lost))
 
-    def _document_row(self, project, item, reasons):
+    def _document_row(self, item):
         parts = [item.date_dsc or item.date, item.sentby_dsc or item.sentby_id,
                  item.purpose_dsc or item.purpose]
-        expected = project.filled_by(item.id)
-        if expected is not None:
-            parts.append(_('Expected: {label}').format(label=expected.label))
         row = self._row(item.subtitle or item.id,
                         ' · '.join(part for part in parts if part),
                         filetype_icon(filetype_family(item.extension)), None)
         row.set_tooltip_text(item.id)
-        if BY_HAND not in reasons:
-            how = Gtk.Label(label=_('By its rule'), valign=Gtk.Align.CENTER)
-            how.add_css_class('dim-label')
-            how.add_css_class('caption')
-            row.add_suffix(how)
         entries = [[(_('Open document'), 'doc-open', item.id),
                     (_('Show in Documents'), 'doc-show', item.id),
                     (_('Rename…'), 'doc-rename', item.id)],
-                   [],
-                   [(_('Add others like this…'), 'doc-rule', item.id),
-                    (_('Expect one like this…'), 'doc-expect', item.id)]]
-        if BY_HAND not in reasons:
-            entries[1].append((_('Keep in the project whatever its name'),
-                               'doc-keep', item.id))
-        entries[1].append((_('Remove from the project'), 'doc-remove', item.id))
+                   [(_('Remove from the project'), 'doc-remove', item.id)]]
         self._add_menu(row, entries)
         self._activate_with(row, 'doc-open', item.id)
         return row
@@ -610,33 +527,6 @@ class MiAZProjectView(Adw.NavigationPage):
             row.add_prefix(Gtk.Label(label=currency))
             self.money_list.append(row)
         self.money_group.set_visible(bool(totals))
-
-    def _fill_rule(self, project, items):
-        self._clear(self.rule_list)
-        if project.rule:
-            text = _('A document like any of these is in the project, the ones '
-                     'you add later too.')
-        else:
-            text = _('Describe them once, by sender or purpose for instance, and '
-                     'MiAZ puts them in the project for you.')
-        excluded = len(project.excluded)
-        if excluded:
-            text += ' ' + ngettext('{count} document was taken out by hand.',
-                                   '{count} documents were taken out by hand.',
-                                   excluded).format(count=excluded)
-        self._describe(self.rule_group, text)
-        for position, clause in enumerate(project.rule):
-            matching = sum(1 for item in items
-                           if rule_matches([clause], item))
-            row = self._row(dialogs.describe_clause(self.service, clause),
-                            ngettext('{count} document', '{count} documents',
-                                     matching).format(count=matching),
-                            'io.github.t00m.MiAZ-filter-symbolic', None)
-            self._add_menu(row, [[(_('Edit…'), 'rule-edit', str(position)),
-                                  (_('Remove…'), 'rule-remove', str(position))]])
-            self._activate_with(row, 'rule-edit', str(position))
-            self.rule_list.append(row)
-        self.rule_list.set_visible(bool(project.rule))
 
     # Rows
     @staticmethod

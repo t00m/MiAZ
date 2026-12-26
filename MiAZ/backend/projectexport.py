@@ -5,8 +5,8 @@
 
 """The package somebody else gets: an adviser, a bank, or the user in ten
 years. A folder or a ZIP file with the documents, `index.html` to read and
-`index.csv` for a spreadsheet. Both list what is still missing too, since that
-is the first thing the other person asks.
+`index.csv` for a spreadsheet. The tasks of the project stay out: they are the
+user's own.
 """
 
 import csv
@@ -19,7 +19,6 @@ from gettext import gettext as _
 from urllib.parse import quote
 
 from MiAZ.backend.exportnames import readable_name, unique_target
-from MiAZ.backend.projects import NOT_NEEDED, RECEIVED
 
 INDEX_HTML, INDEX_CSV = 'index.html', 'index.csv'
 
@@ -66,42 +65,23 @@ def package_names(items, readable: bool = True) -> list:
     return named
 
 
-def _rows(project, named):
-    """What both index files hold: the documents, then what is not there."""
-    documents = []
-    for item, name in named:
-        expected = project.filled_by(item.id)
-        documents.append([_date(item.date), item.sentby_dsc or item.sentby_id,
-                          item.purpose_dsc or item.purpose, item.subtitle,
-                          item.sentto_dsc or item.sentto_id,
-                          expected.label if expected else '', name])
-    missing = [item.label for item in project.expected
-               if item.state not in (RECEIVED, NOT_NEEDED)]
-    not_needed = [(item.label, item.reason) for item in project.expected
-                  if item.state == NOT_NEEDED]
-    return documents, missing, not_needed
+def _rows(named) -> list:
+    """What both index files hold, the file name last."""
+    return [[_date(item.date), item.sentby_dsc or item.sentby_id,
+             item.purpose_dsc or item.purpose, item.subtitle,
+             item.sentto_dsc or item.sentto_id, name] for item, name in named]
 
 
-def index_csv(project, named) -> str:
-    documents, missing, not_needed = _rows(project, named)
+def index_csv(named) -> str:
     out = io.StringIO()
     writer = csv.writer(out)
     writer.writerow([_('Date'), _('Sent by'), _('Purpose'), _('Concept'),
-                     _('Sent to'), _('Expected document'), _('File'),
-                     _('Status')])
-    for row in documents:
-        writer.writerow(row + [_('Included')])
-    for label in missing:
-        writer.writerow([''] * 5 + [label, '', _('Missing')])
-    for label, reason in not_needed:
-        status = _('Not needed')
-        writer.writerow([''] * 5 + [label, '',
-                                    f'{status}: {reason}' if reason else status])
+                     _('Sent to'), _('File')])
+    writer.writerows(_rows(named))
     return out.getvalue()
 
 
 def index_html(project, named, notes=()) -> str:
-    documents, missing, not_needed = _rows(project, named)
     escape = html.escape
     parts = []
     if project.period_from or project.period_to:
@@ -114,25 +94,14 @@ def index_html(project, named, notes=()) -> str:
     parts.append('<h2>{}</h2><table><tr>{}</tr>'.format(
         escape(_('Documents')),
         ''.join(f'<th>{escape(title)}</th>' for title in (
-            _('Date'), _('Sent by'), _('Purpose'), _('Concept'), _('Sent to'),
-            _('Expected document')))))
-    for row in documents:
-        cells = [escape(value) for value in row[:6]]
+            _('Date'), _('Sent by'), _('Purpose'), _('Concept'), _('Sent to')))))
+    for *row, name in _rows(named):
+        cells = [escape(value) for value in row]
         cells[3] = '<a href="{}">{}</a>'.format(
-            escape(_url(row[6])), cells[3] or escape(row[6]))
+            escape(_url(name)), cells[3] or escape(name))
         parts.append('<tr>{}</tr>'.format(
             ''.join(f'<td>{cell}</td>' for cell in cells)))
     parts.append('</table>')
-    if missing:
-        parts.append('<h2>{}</h2><ul>{}</ul>'.format(
-            escape(_('Missing')),
-            ''.join(f'<li>{escape(label)}</li>' for label in missing)))
-    if not_needed:
-        parts.append('<h2>{}</h2><ul>{}</ul>'.format(
-            escape(_('Not needed')),
-            ''.join('<li>{}</li>'.format(
-                escape(f'{label}: {reason}' if reason else label))
-                for label, reason in not_needed)))
     if notes:
         parts.append('<h2>{}</h2>'.format(escape(_('Notes'))))
         names = {item.id: name for item, name in named}
@@ -186,7 +155,7 @@ def export_project(project, items, docs_dir: str, target: str,
                     except FileNotFoundError:
                         failed.append(item.id)
                 package.writestr(INDEX_HTML, index_html(project, done, notes))
-                package.writestr(INDEX_CSV, index_csv(project, done))
+                package.writestr(INDEX_CSV, index_csv(done))
             os.replace(partial, target)
         finally:
             if os.path.exists(partial):
@@ -203,7 +172,7 @@ def export_project(project, items, docs_dir: str, target: str,
         except FileNotFoundError:
             failed.append(item.id)
     for name, text in ((INDEX_HTML, index_html(project, done, notes)),
-                       (INDEX_CSV, index_csv(project, done))):
+                       (INDEX_CSV, index_csv(done))):
         with open(os.path.join(target, name), 'w', encoding='utf-8',
                   newline='') as fout:
             fout.write(text)

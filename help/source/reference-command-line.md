@@ -88,13 +88,13 @@ not be deleted.
 
 | Command | Does |
 |---|---|
-| `miaz project list` | every project, its deadline and how much of what it expects is there; `--all` adds the archived ones |
-| `miaz project show PROJECT` | its documents; `--missing` prints what is still missing, with the date each is needed by |
+| `miaz project list` | every project, its deadline and how many of its tasks are done; `--all` adds the archived ones |
+| `miaz project show PROJECT` | its documents; `--todo` prints its tasks that are not done |
 | `miaz project export PROJECT --zip FILE` | its documents and an index; `--dir FOLDER` writes a folder, `--original-names` keeps the filenames, `--notes` puts the notes in the index |
 
 `PROJECT` is the key, or part of the title when only one project has it.
-`list` and `show` take `--json`. `show --missing` ends with code 1 when nothing
-is missing, so a script can test it. These commands change no project.
+`list` and `show` take `--json`. `show --todo` ends with code 1 when nothing
+is left to do, so a script can test it. These commands change no project.
 
 ## notes {#notes}
 

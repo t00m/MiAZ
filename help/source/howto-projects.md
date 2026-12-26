@@ -5,29 +5,32 @@ HelpId: projects, plugin-projects
 Order: 420
 Related: howto-notes.md, howto-search-filter.md, plugin-miazoikos.md
 Section: Notes and projects
-Summary: Gather the documents of one matter, see what is still missing, and start again next year.
+Summary: Gather the documents of one matter, list what is left to do, and start again next year.
 ---
 
 # Manage projects
 
 A project gathers the documents of one matter: a tax return, a car, a school
-year. It says what you have and what is still missing. A document can belong
-to several projects, and its name never changes because of them.
+year. It keeps them together, with a list of tasks you tick. A document can
+belong to several projects, and its name never changes because of them.
 
 Projects are on the **Projects** page, beside Documents and Notes
 (<kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>P</kbd>). The list shows the nearest
-date first. **Show archived projects** brings back the ones you put away.
+deadline first. **Show archived projects** brings back the ones you put away.
 
 ## Create a project {#create}
 
 1. On the Projects page press **+**, or **New project…** when there is none.
-2. Give it a title. An icon, a period, a deadline, how often it
-   [repeats](#copy) and a description are optional.
+2. Give it a title. An icon, start and end dates, a deadline and a
+   description are optional. With [templates](#copy) saved, **Start from** offers
+   them.
 3. Choose **Create**.
 
 **Edit…** in the menu of the project changes all of it later. The status
 (Open, Waiting, Done, Archived) is a list on the page itself. An archived
 project leaves the sidebar filter and keeps its documents.
+
+The start and end dates are for you to read. They do not choose documents.
 
 ## Put documents in it {#assign}
 
@@ -36,7 +39,8 @@ project leaves the sidebar filter and keeps its documents.
   dash means that only some of the documents are in that project.
 - **While renaming**: press <kbd>F2</kbd> and use the **Projects** tab.
 - **From the project**: **Add…** beside Documents.
-- **By themselves**: give the project a rule, below.
+
+A document is in a project only because you put it there.
 
 **Remove from all projects…** (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd>)
 names the projects and asks first.
@@ -44,67 +48,28 @@ names the projects and asks first.
 To see the projects of each document in **Details**, turn on the **Projects**
 column in **Choose the columns to show**. It leaves archived projects out.
 
-## Let documents join by themselves {#rule}
+## List what is left to do {#tasks}
 
-Under **Rule** press **Add…** and describe the documents: a sender, a purpose, a
-group, a text, dates. **Use the filters of the sidebar** copies the filters you
-have set. The dialog names the documents that join before you save.
+Under **Tasks** write a line in **Add a task** and press <kbd>Enter</kbd>, for
+example "Bank certificate". Tick it when you have it. MiAZ never ticks anything
+for you.
 
-The quickest way is to start from a document you already have:
+The menu of a task has **Edit…**, **Move up**, **Move down** and **Delete**,
+which can be undone. The list of projects says how many tasks are left in each.
 
-1. In the menu of a document of the project choose **Add others like this…**.
-   For a document that is not in the project, press **Add…** under **Rule** and
-   then **Start from a document…**.
-2. MiAZ fills in who sent it and its purpose, and the period of the project as
-   the dates. **Use** beside another field asks for that value too.
-3. To narrow it, press one of the **words of its concept**, for example a number
-   plate. Only one text can be asked for: press the word again to drop it, or
-   type a longer text in **Concept has this text**.
-4. Read the names at the bottom, then choose **Save**.
-
-Several rules add up: a document that fits any of them is in the project, and
-so are the ones you add later. Such a document is marked **By its rule**.
-
-- **Remove from the project** on one of them keeps it out for good.
-- **Keep in the project whatever its name** makes it stay even if you rename it.
-- Removing a rule asks whether its documents stay or leave.
-
-## List what you expect {#expected}
-
-Under **Expected documents** press **Add…** and name a document you need, for
-example "Bank certificate". Describe how it looks and MiAZ suggests the
-document when it arrives; press **Accept** to confirm. MiAZ never decides that
-on its own.
-
-When you add or rename a document that fits, a message says so and **Show**
-opens the project. Until you confirm it, the list of projects says
-**1 to confirm**.
-
-To expect again what you had last year, press **Start from a document…** and
-choose last year's. MiAZ takes its sender and purpose, and names the line after
-its concept without the year. For a document of the project, **Expect one like
-this…** in its menu does the same.
-
-Each line stands for one document. If several look like it, add a line for each
-and press a word that tells them apart.
-
-**Needed by** gives one document a date of its own, for example a certificate
-you need in March for a return due in June.
-
-The menu of each line has **Choose document…**, **Not needed…** (with a reason)
-and **Mark as missing**. The bar and the list of projects count what is missing.
+A task is only text. To keep the document you were waiting for, add it to the
+project too.
 
 ## See what is due {#dates}
 
-The dates that count are the deadline of a project and the **Needed by** date of
-each document still missing. Projects that are Done or Archived have none.
+The deadline of a project counts until its status is Done or Archived.
 
-- The number on the **Projects** button says how many projects have a date in the
-  next 14 days or already past.
-- The list of projects names the nearest date of each, with a warning sign in the
-  same cases, red when it is late.
+- The number on the **Projects** button says how many projects have a
+  deadline in the next 14 days or already past.
+- The list of projects says how many days are left for each, with a warning sign in
+  the same cases, red when it is late.
 - The [Calendar view](reference-views.md#calendar) marks the days and lists the
-  dates of the month or year above it. Press one to open its project.
+  deadlines of the month or year above it. Press one to open its project.
 
 MiAZ shows these while it is open. It sends no reminders.
 
@@ -139,24 +104,21 @@ also the ones waiting for review.
 
 ## Do it again next year {#copy}
 
-**Copy as new project…** moves the year in the title, the period, the deadline
-and the dates of the rule, and marks every expected document as missing. The
-documents and the notes stay in the old project. The dates of the expected
-documents move too.
+**Copy as new project…** makes a project with the same description and tasks,
+none of them done. The documents and the notes stay in the old one.
 
-For a project that comes back, choose how often under **Repeats** in **Edit…**.
-When you set its status to Done or Archived, its page offers **Create the next
-one…**, with the dates already moved by that time. Nothing is created until you
-confirm.
+**One year later** moves the start, the end and the deadline by a year, and the
+years written in the title and in the tasks: "Taxes 2025" becomes "Taxes 2026".
+Turn it off to keep them as they are.
 
-**Save as template…** keeps the rule and the expected documents under a name.
-**New project** then offers it, in every repository.
+**Save as template…** keeps the description and the tasks under a name, without
+dates. **New project** then offers it under **Start from**, in every repository.
 
 ## Hand it over {#export}
 
 **Export…** writes the documents to a ZIP file or a new folder, with readable
-names if you want, and an index to open in a browser or a spreadsheet. The
-index also lists what is missing.
+names if you want, and an index to open in a browser or a spreadsheet. Your
+tasks are not in it.
 
 **Include notes** adds the notes of the project and of its documents to the
 index, without OCR text. It is off: notes are often not for the person you give

@@ -13,32 +13,28 @@ from gi.repository import GLib
 from gi.repository import Gtk
 
 from MiAZ.backend.icons import project_icon
-from MiAZ.backend.projects import ARCHIVED, OPEN, STATUSES, days_until
+from MiAZ.backend.projects import ARCHIVED, OPEN, STATUSES
 from MiAZ.frontend.desktop.widgets import projectdialogs
 from MiAZ.frontend.desktop.widgets.projectdialogs import (SOON_DAYS,
                                                           STATUS_LABELS,
-                                                          due_text)
+                                                          deadline_text)
 from MiAZ.frontend.desktop.widgets.projectview import MiAZProjectView
 
 # Below this width the project takes the place of the list.
 COLLAPSE_BELOW = 720
 
-def summary(project, documents: int, to_confirm: int = 0) -> str:
+def summary(project, documents: int) -> str:
     """One line on where a project stands."""
     parts = []
     if project.status != OPEN:
         parts.append(STATUS_LABELS.get(project.status, project.status))
-    progress = project.progress()
-    if progress.missing:
-        parts.append(ngettext('{count} missing', '{count} missing',
-                              progress.missing).format(count=progress.missing))
-    if to_confirm:
-        parts.append(ngettext('{count} to confirm', '{count} to confirm',
-                              to_confirm).format(count=to_confirm))
+    if project.tasks_left:
+        parts.append(ngettext('{count} task left', '{count} tasks left',
+                              project.tasks_left).format(count=project.tasks_left))
     parts.append(ngettext('{count} document', '{count} documents',
                           documents).format(count=documents))
-    for value, expected in project.due_dates()[:1]:
-        parts.append(due_text(expected, days_until(value)))
+    if project.due:
+        parts.append(deadline_text(project.days_left()))
     return ' · '.join(part for part in parts if part)
 
 
@@ -46,9 +42,7 @@ def order(project):
     """What needs attention first: by status, then by deadline, then title."""
     status = STATUSES.index(project.status) if project.status in STATUSES else 0
     # Waiting is still work to do, so it is not pushed under the open ones.
-    due = project.due_dates()
-    return (0 if status < 2 else status,
-            due[0][0] if due else project.deadline or '99999999',
+    return (0 if status < 2 else status, project.deadline or '99999999',
             project.title.casefold())
 
 
@@ -80,8 +74,8 @@ class MiAZProjectsPage(Adw.BreakpointBin):
             icon_name='io.github.t00m.MiAZ-project-symbolic',
             title=_('No projects yet'),
             description=_('A project gathers the documents of one matter: a '
-                          'tax return, a car, a school year. It says what you '
-                          'have and what is still missing.'))
+                          'tax return, a car, a school year. It keeps them '
+                          'together with a list of what is left to do.'))
         button = Gtk.Button(label=_('New project…'), halign=Gtk.Align.CENTER)
         button.add_css_class('pill')
         button.add_css_class('suggested-action')
@@ -163,9 +157,7 @@ class MiAZProjectsPage(Adw.BreakpointBin):
                 self.listbox.remove(row)
             self._rows = {}
             for project in shown:
-                waiting = (project.suggestions(items) if project.active else ())
-                row = self._build_row(project, len(project.documents(items)),
-                                      len(waiting))
+                row = self._build_row(project, len(project.documents(items)))
                 self.listbox.append(row)
                 self._rows[project.key] = row
             if self._key not in self._rows:
@@ -178,17 +170,16 @@ class MiAZProjectsPage(Adw.BreakpointBin):
         self.stack.set_visible_child_name('projects' if projects else 'empty')
         self.view.show_project(self._key)
 
-    def _build_row(self, project, documents, to_confirm):
+    def _build_row(self, project, documents):
         row = Adw.ActionRow(title=GLib.markup_escape_text(project.title),
                             subtitle=GLib.markup_escape_text(
-                                summary(project, documents, to_confirm)))
+                                summary(project, documents)))
         row.set_title_lines(1)
         row.add_prefix(Gtk.Image.new_from_icon_name(project_icon(project.icon)))
-        due = project.due_dates()
-        days = days_until(due[0][0]) if due else None
+        days = project.days_left() if project.due else None
         if days is not None and days <= SOON_DAYS:
             alarm = Gtk.Image.new_from_icon_name('io.github.t00m.MiAZ-dialog-warning-symbolic')
-            alarm.set_tooltip_text(due_text(due[0][1], days))
+            alarm.set_tooltip_text(deadline_text(days))
             alarm.add_css_class('error' if days < 0 else 'warning')
             row.add_suffix(alarm)
         if project.key == self.service.active_key:
