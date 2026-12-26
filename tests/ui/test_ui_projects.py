@@ -1036,3 +1036,86 @@ def test_the_dots_carry_their_task(tasks, page, monkeypatch):
     assert provider.ref_formats().contain_gtype(TaskDrag)
     assert page.view.task_drop.get_formats().contain_gtype(TaskDrag)
     assert offered == [('TAXES', tasks.tasks[1].id)]
+
+
+# A document on a task
+
+def test_a_document_is_linked_and_unlinked(tasks, page, projects, clean_view, toasts):
+    view, one = page.view, tasks.tasks[0].id
+    projects.store.add('TAXES', [FIRST, SECOND])
+    clean_view.pump(0.2)
+    act(page, 'task-link', one)
+    clean_view.pump(0.3)
+    dialog = clean_view.widget('project-document-dialog')
+    # Those of the project first, and the choice is left to the user.
+    assert dialog.picker.get_document() is None
+    model = dialog.picker.selection.get_model()
+    assert {model.get_item(0).name, model.get_item(1).name} == {FIRST, SECOND}
+    position = 0 if model.get_item(0).name == FIRST else 1
+    dialog.picker.selection.set_selected(position)
+    dialog._respond('apply')
+    clean_view.pump(0.3)
+    assert tasks.tasks[0].document == FIRST
+    assert view.checks[one].get_active()
+    row = view.tasks_list.get_row_at_index(0)
+    assert row.get_expanded() and row.get_subtitle() == ''
+    assert '1 of 4' in view.tasks_group.description.get_label()
+    assert len(titles(view.documents_list)) == 1
+    assert view.documents_group.description.get_label() == '2 documents, 1 under its task'
+    row.set_expanded(False)
+    assert row.get_subtitle() == projects.item_of(FIRST).subtitle.replace('&', '&amp;')
+    act(page, 'task-unlink', one)
+    assert not view.checks[one].get_active()
+    assert len(titles(view.documents_list)) == 2
+    toasts[-1][1]()
+    assert (tasks.tasks[0].document, tasks.tasks[0].done) == (FIRST, True)
+
+
+def test_a_document_from_outside_joins_the_project(tasks, page, projects, clean_view):
+    projects.store.link('TAXES', tasks.tasks[1].id, THIRD)
+    clean_view.pump(0.2)
+    assert tasks.members == [THIRD]
+    assert titles(page.view.documents_list) == []
+    projects.show_documents_of('TAXES')
+    clean_view.pump(0.4)
+    assert clean_view.displayed() == [THIRD]
+
+
+def test_undo_brings_back_the_document_and_its_task(tasks, page, projects, clean_view, toasts):
+    one = tasks.tasks[0].id
+    projects.store.link('TAXES', one, FIRST)
+    act(page, 'doc-remove', FIRST)
+    assert (tasks.members, tasks.tasks[0].document) == ([], '')
+    toasts[-1][1]()
+    assert (tasks.members, tasks.tasks[0].document) == ([FIRST], FIRST)
+    act(page, 'task-delete', one)
+    assert len(titles(page.view.documents_list)) == 1
+    projects.store.link('TAXES', tasks.tasks[0].id, FIRST)
+    toasts[-1][1]()
+    assert [task.document for task in tasks.tasks] == ['', FIRST, '', '']
+
+
+def test_a_lost_document_stays_on_its_task(tasks, page, projects, clean_view):
+    gone = FIRST.replace('-INV-', '-INV-old_')
+    projects.store.link('TAXES', tasks.tasks[0].id, gone)
+    clean_view.pump(0.2)
+    assert titles(page.view.documents_list) == []
+    assert page.view.tasks_list.get_row_at_index(0).get_subtitle() == gone
+    act(page, 'lost-find', gone)
+    clean_view.pump(0.3)
+    clean_view.widget('project-document-dialog')._respond('apply')
+    clean_view.pump(0.2)
+    assert tasks.tasks[0].document == FIRST
+
+
+def test_a_narrow_page_leaves_out_the_arrows(tasks, page, clean_view):
+    page.view.set_compact(True)
+    try:
+        add_task(page, 'Five')
+        clean_view.pump(0.2)
+        assert not any(button.get_visible() for buttons in
+                       page.view.move_buttons.values() for button in buttons)
+    finally:
+        page.view.set_compact(False)
+    assert all(button.get_visible() for buttons in
+               page.view.move_buttons.values() for button in buttons)

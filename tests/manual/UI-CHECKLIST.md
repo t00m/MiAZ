@@ -365,6 +365,9 @@ automated UI suite, **[K]** needs a paid API key (skip unless you have one).
       the list on the left counts the tasks left. Delete one and undo it.
       Drag a task by its dots: a line shows where it lands. Press the up arrow
       of the last task with Enter until it is the first.
+- [ ] **10.18i [A]** Projects: open a task and link a document. The task is
+      ticked, the document is under it and not under Documents. Right click on
+      it opens its menu and not the one of the task. Unlink, then Undo.
 - [ ] **10.18f [A]** Projects: Copy as new project… moves the year in the title,
       the dates and the tasks, and none is ticked. Save as template…, then New
       project offers it under Start from.

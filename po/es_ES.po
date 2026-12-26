@@ -9864,3 +9864,29 @@ msgstr "Proyectos de {category}"
 
 msgid "Drag to move the task"
 msgstr "Arrastre para mover la tarea"
+
+msgid "Document unlinked, it stays in the project"
+msgstr "Documento desvinculado; sigue en el proyecto"
+
+msgid "In this project"
+msgstr "En este proyecto"
+
+msgid "Link"
+msgstr "Vincular"
+
+msgid "Link a document"
+msgstr "Vincular un documento"
+
+msgid "Link a document…"
+msgstr "Vincular un documento…"
+
+msgid "Link another document…"
+msgstr "Vincular otro documento…"
+
+msgid "Unlink"
+msgstr "Desvincular"
+
+msgid "{count} under its task"
+msgid_plural "{count} under their tasks"
+msgstr[0] "{count} bajo su tarea"
+msgstr[1] "{count} bajo sus tareas"

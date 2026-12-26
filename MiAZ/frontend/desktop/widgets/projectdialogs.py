@@ -392,17 +392,17 @@ def ask_category_projects(service, category=''):
     return _present(service, dialog, 'project-category-projects-dialog')
 
 
-def ask_document(service, title, on_chosen, suggested=()):
-    """Pick one document of the repository."""
+def ask_document(service, title, on_chosen, suggested=(), hint='', action=''):
+    """Pick one document of the repository, the `suggested` ones first."""
     from MiAZ.frontend.desktop.widgets.notesallview import DocumentPicker
     suggested = list(suggested)
     names = suggested + sorted(
         (item.id for item in service.index.documents() if item.id not in suggested),
         reverse=True)
-    picker = DocumentPicker(names, suggested)
+    picker = DocumentPicker(names, suggested, hint=hint)
     dialog = service.srvdlg.show_action(title=title, widget=picker,
                                         width=640, height=520)
-    dialog.set_response_label('apply', _('Choose'))
+    dialog.set_response_label('apply', action or _('Choose'))
     dialog.picker = picker
 
     def sync(*_args):

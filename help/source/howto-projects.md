@@ -79,17 +79,27 @@ column in **Choose the columns to show**. It leaves archived projects out.
 ## List what is left to do {#tasks}
 
 Under **Tasks** write a line in **Add a task** and press <kbd>Enter</kbd>, for
-example "Bank certificate". Tick it when you have it. MiAZ never ticks anything
-for you.
+example "Bank certificate". Tick it when it is done.
 
 To put the tasks in your order, drag one by the dots on its left, or use the two
-arrows on its right. The order is kept in copies and templates.
+arrows on its right. A narrow window has no room for the arrows. The order is kept in copies and templates.
 
 The menu of a task has **Edit…**, **Move up**, **Move down** and **Delete**,
 which can be undone. The list of projects says how many tasks are left in each.
 
-A task is only text. To keep the document you were waiting for, add it to the
-project too.
+### Link a document to a task {#link}
+
+When the document you were waiting for arrives, press the task to open it and
+choose **Link a document…**. The documents of the project come first, then the
+rest of the repository; one of those joins the project too.
+
+- The task is ticked. You can still tick and untick any task yourself.
+- The document is shown under its task, and no longer under **Documents**. It is
+  still in the project: filters and exports have it.
+- **Unlink** puts it back under **Documents** and unticks the task.
+
+A task has one document at most, and a document is on one task. Linking it to
+another task moves it there. Copies and templates start without links.
 
 ## See what is due {#dates}
 

@@ -1447,6 +1447,8 @@ class MiAZWorkspace(Gtk.Box):
             " background-image: image(alpha(currentColor, 0.08));"
             " outline: 2px dashed alpha(currentColor, 0.45);"
             " outline-offset: -4px; }"
+            # The text of a ticked task, and not the document under it.
+            " .miaz-task-done row.header box.title { opacity: 0.55; }"
             # Where a dragged task would land.
             " .miaz-drop-above { box-shadow: inset 0 2px @accent_color; }"
             " .miaz-drop-below { box-shadow: inset 0 -2px @accent_color; }"

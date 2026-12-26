@@ -24,6 +24,8 @@ from MiAZ.frontend.desktop.widgets.projectview import MiAZProjectView
 
 # Below this width the project takes the place of the list.
 COLLAPSE_BELOW = 720
+# Below this one a task has no room for its arrows.
+COMPACT_BELOW = 480
 
 # App config key: the categories folded in the list, in lower case.
 FOLDED_CONFIG_KEY = 'projects-folded'
@@ -109,6 +111,13 @@ class MiAZProjectsPage(Adw.BreakpointBin):
             Adw.BreakpointCondition.parse(f'max-width: {COLLAPSE_BELOW}sp'))
         narrow.add_setter(self.split, 'collapsed', True)
         self.add_breakpoint(narrow)
+        # Only the last one that fits is applied, so it does both.
+        phone = Adw.Breakpoint.new(
+            Adw.BreakpointCondition.parse(f'max-width: {COMPACT_BELOW}sp'))
+        phone.add_setter(self.split, 'collapsed', True)
+        phone.connect('apply', lambda *_a: self.view.set_compact(True))
+        phone.connect('unapply', lambda *_a: self.view.set_compact(False))
+        self.add_breakpoint(phone)
 
         service.connect('projects-changed', self._on_projects_changed)
         self.app.get_service('notes').connect('notes-changed', self._on_notes_changed)

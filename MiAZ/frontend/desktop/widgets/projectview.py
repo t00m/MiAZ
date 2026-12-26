@@ -52,6 +52,7 @@ class MiAZProjectView(Adw.NavigationPage):
         self.key = None
         self._filling = False
         self._show_ocr = False
+        self._compact = False
         self._install_actions()
         self._build()
 
@@ -86,6 +87,8 @@ class MiAZProjectView(Adw.NavigationPage):
                 ('task-edit', self._on_edit_task),
                 ('task-up', lambda project, task: self._on_move_task(project, task, -1)),
                 ('task-down', lambda project, task: self._on_move_task(project, task, 1)),
+                ('task-link', self._on_link_task),
+                ('task-unlink', self._on_unlink_task),
                 ('task-delete', self._on_delete_task)):
             action = Gio.SimpleAction.new(name, GLib.VariantType.new('s'))
             action.connect('activate', self._run, handler)
@@ -116,10 +119,60 @@ class MiAZProjectView(Adw.NavigationPage):
             lambda name: self.service.store.add(project.key, [name]))
 
     def _on_remove_document(self, project, name):
+        task = project.task_of(name)
+        done = task is not None and task.done
         self.service.store.remove(project.key, [name])
+
+        def undo():
+            if task is None or not self._link_again(project.key, task.id, name, done):
+                self.service.store.add(project.key, [name])
         self.service.srvdlg.show_toast(
             _('Removed from the project'), timeout=6, button_label=_('Undo'),
-            on_button=lambda: self.service.store.add(project.key, [name]))
+            on_button=undo)
+
+    def _link_again(self, key, task_id, name, done):
+        """Undo: back on its task, unless that one is gone or taken."""
+        project = self.service.get(key)
+        task = project.get_task(task_id) if project is not None else None
+        if task is None or task.document or project.task_of(name) is not None:
+            return False
+        self.service.store.link(key, task_id, name)
+        if not done:
+            task.done = False
+            self.service.store.save(project)
+        return True
+
+    def _on_link_task(self, project, task_id):
+        task = project.get_task(task_id)
+        if task is None:
+            return
+        free = [item.id for item in project.documents(self.service.index.documents())
+                if project.task_of(item.id) is None]
+
+        def link(name):
+            self._expanded.add(task_id)
+            self.service.store.link(project.key, task_id, name)
+            self._focus_task(task_id)
+        dialogs.ask_document(
+            self.service, _('Link a document'), link, free,
+            hint=_('In this project'), action=_('Link'))
+
+    def _on_unlink_task(self, project, task_id):
+        task = project.get_task(task_id)
+        if task is None or not task.document:
+            return
+        name, done = task.document, task.done
+        self.service.store.unlink(project.key, task_id)
+        self._focus_task(task_id)
+        self.service.srvdlg.show_toast(
+            _('Document unlinked, it stays in the project'), timeout=6,
+            button_label=_('Undo'),
+            on_button=lambda: self._link_again(project.key, task_id, name, done))
+
+    def _focus_task(self, task_id):
+        """Its row is a new one: the keyboard goes back to it."""
+        if task_id in self.checks:
+            self.checks[task_id].grab_focus()
 
     def _on_open_note(self, project, path):
         """In the window every note is read and written in."""
@@ -255,6 +308,10 @@ class MiAZProjectView(Adw.NavigationPage):
         def undo():
             current = self.service.get(project.key)
             if current is not None and current.get_task(task_id) is None:
+                # Its document may have left, or be on another task by now.
+                if (task.document not in current.members
+                        or current.task_of(task.document) is not None):
+                    task.document = ''
                 current.tasks.insert(position, task)
                 self.service.store.save(current)
         self.service.srvdlg.show_toast(
@@ -306,6 +363,8 @@ class MiAZProjectView(Adw.NavigationPage):
         # Task id to its two buttons, and the row with the drop line.
         self.move_buttons = {}
         self._drop_mark = None
+        # The tasks of this project that are open to see their document.
+        self._expanded = set()
         self.task_drop = Gtk.DropTarget.new(TaskDrag, Gdk.DragAction.MOVE)
         self.task_drop.connect('enter', self._on_drag_over)
         self.task_drop.connect('motion', self._on_drag_over)
@@ -408,6 +467,7 @@ class MiAZProjectView(Adw.NavigationPage):
         moved = key != self.key
         if moved:
             self.task_entry.set_text('')
+            self._expanded.clear()
         self.key = key
         project = self.service.get(key)
         self.set_visible(project is not None)
@@ -454,7 +514,7 @@ class MiAZProjectView(Adw.NavigationPage):
         self.status.set_selected(STATUSES.index(project.status)
                                  if project.status in STATUSES else 0)
 
-        self._fill_tasks(project)
+        self._fill_tasks(project, {item.id: item for item in members})
         self._fill_documents(project, members, items)
         self._fill_notes(project)
         self._fill_money(members)
@@ -464,13 +524,14 @@ class MiAZProjectView(Adw.NavigationPage):
         while (row := listbox.get_row_at_index(0)) is not None:
             listbox.remove(row)
 
-    def _fill_tasks(self, project):
+    def _fill_tasks(self, project, members):
         total = len(project.tasks)
         self._describe(self.tasks_group, ngettext(
             '{done} of {count} done', '{done} of {count} done', total).format(
                 done=project.tasks_done, count=total) if total else _(
                     'Write what this project needs and tick it when you have it.'))
-        shown = (project.key, [(task.id, task.text) for task in project.tasks])
+        shown = (project.key, [(task.id, task.text, task.document,
+                                task.document in members) for task in project.tasks])
         if shown != self._tasks_shown:
             self._tasks_shown = shown
             self._mark_drop()
@@ -479,22 +540,39 @@ class MiAZProjectView(Adw.NavigationPage):
             self.checks, self.move_buttons = {}, {}
             for position, task in enumerate(project.tasks):
                 self.tasks_list.insert(
-                    self._task_row(task, position, total), position)
+                    self._task_row(task, position, total,
+                                   members.get(task.document)), position)
         # A tick alone keeps the rows, and with them the keyboard focus.
         for position, task in enumerate(project.tasks):
             self.checks[task.id].set_active(task.done)
             row = self.tasks_list.get_row_at_index(position)
             if task.done:
-                row.add_css_class('dim-label')
+                row.add_css_class('miaz-task-done')
             else:
-                row.remove_css_class('dim-label')
+                row.remove_css_class('miaz-task-done')
 
-    def _task_row(self, task, position, total):
+    def _task_row(self, task, position, total, item):
+        """A task, and under it its document or the way to link one."""
         check = Gtk.CheckButton(valign=Gtk.Align.CENTER)
         check.connect('toggled', self._on_tick, task.id)
-        row = Adw.ActionRow(title=GLib.markup_escape_text(task.text))
-        row.add_prefix(check)
-        row.set_activatable_widget(check)
+        check.update_property([Gtk.AccessibleProperty.LABEL], [task.text])
+        row = Adw.ExpanderRow(title=GLib.markup_escape_text(task.text))
+        # One box on each side: an expander row orders them its own way.
+        start, end = Gtk.Box(spacing=12), Gtk.Box()
+        start.append(check)
+        row.add_prefix(start)
+        row.add_suffix(end)
+        row.add_row(self._task_document_row(task, item))
+        name = (item.subtitle or item.id) if item is not None else task.document
+
+        def on_expanded(*_args):
+            opened = row.get_expanded()
+            (self._expanded.add if opened else self._expanded.discard)(task.id)
+            # Closed, it still says which document it has.
+            row.set_subtitle('' if opened else GLib.markup_escape_text(name))
+        row.set_expanded(task.id in self._expanded)
+        row.connect('notify::expanded', on_expanded)
+        on_expanded()
         self.checks[task.id] = check
         if total > 1:
             handle = Gtk.Image.new_from_icon_name(
@@ -502,55 +580,80 @@ class MiAZProjectView(Adw.NavigationPage):
             handle.add_css_class('dim-label')
             handle.set_tooltip_text(_('Drag to move the task'))
             handle.set_cursor(Gdk.Cursor.new_from_name('grab'))
-            row.add_prefix(handle)
+            start.prepend(handle)
             self._add_drag(handle, row, task.id)
-            self._add_move_buttons(row, task, position, total)
+            self._add_move_buttons(end, task, position, total)
         move = []
         if position > 0:
             move.append((_('Move up'), 'task-up', task.id))
         if position < total - 1:
             move.append((_('Move down'), 'task-down', task.id))
         self._add_menu(row, [[(_('Edit…'), 'task-edit', task.id)], move,
-                             [(_('Delete'), 'task-delete', task.id)]])
+                             [(_('Delete'), 'task-delete', task.id)]], end)
         return row
 
-    def _add_move_buttons(self, row, task, position, total):
+    def _task_document_row(self, task, item):
+        if not task.document:
+            row = Adw.ActionRow(title=_('Link a document…'))
+            row.add_prefix(Gtk.Image.new_from_icon_name(
+                'io.github.t00m.MiAZ-list-add-symbolic'))
+            self._activate_with(row, 'task-link', task.id)
+            return row
+        unlink = Gtk.Button(label=_('Unlink'), valign=Gtk.Align.CENTER)
+        unlink.add_css_class('flat')
+        unlink.set_detailed_action_name(self._detailed('task-unlink', task.id))
+        entries = [[(_('Link another document…'), 'task-link', task.id),
+                    (_('Unlink'), 'task-unlink', task.id)]]
+        if item is None:
+            return self._lost_row(task.document, unlink, entries)
+        return self._document_row(item, unlink, entries)
+
+    def set_compact(self, compact):
+        """With little room the text of a task goes before its arrows. Dragging
+        and the menu still move it."""
+        self._compact = compact
+        for buttons in self.move_buttons.values():
+            for button in buttons:
+                button.set_visible(not compact)
+
+    def _add_move_buttons(self, box, task, position, total):
         buttons = []
         for icon, label, action, possible in (
                 ('move-up', _('Move up'), 'task-up', position > 0),
                 ('move-down', _('Move down'), 'task-down', position < total - 1)):
             button = Gtk.Button(icon_name=f'io.github.t00m.MiAZ-{icon}-symbolic',
                                 tooltip_text=label, valign=Gtk.Align.CENTER,
-                                sensitive=possible)
+                                sensitive=possible,
+                                visible=not self._compact)
             button.add_css_class('flat')
             # Not an action name: that would turn the button on by itself.
             button.connect('clicked', lambda _b, name=action:
                            self.actions.activate_action(
                                name, GLib.Variant('s', task.id)))
             buttons.append(button)
-        box = Gtk.Box(valign=Gtk.Align.CENTER)
-        for button in buttons:
             box.append(button)
-        row.add_suffix(box)
         self.move_buttons[task.id] = tuple(buttons)
 
     def _fill_documents(self, project, members, items):
+        """The documents of the project, but those shown under their task."""
         self._clear(self.documents_list)
-        lost = project.lost(items)
-        if members:
+        total = len(members)
+        members = [item for item in members if project.task_of(item.id) is None]
+        lost = [name for name in project.lost(items)
+                if project.task_of(name) is None]
+        linked = total - len(members)
+        if total:
             text = ngettext('{count} document', '{count} documents',
-                            len(members)).format(count=len(members))
+                            total).format(count=total)
+            if linked:
+                text += ', ' + ngettext('{count} under its task',
+                                        '{count} under their tasks',
+                                        linked).format(count=linked)
         else:
             text = _('Add documents here, or from the Documents page with Ctrl+P.')
         self._describe(self.documents_group, text)
         for name in lost:
-            row = self._row(name, _('Not in the repository any more: renamed or '
-                                    'deleted outside MiAZ'),
-                            'io.github.t00m.MiAZ-dialog-warning-symbolic', 'warning')
-            self._add_menu(row, [[(_('Find it…'), 'lost-find', name),
-                                  (_('Forget it'), 'lost-forget', name)]])
-            self._activate_with(row, 'lost-find', name)
-            self.documents_list.append(row)
+            self.documents_list.append(self._lost_row(name))
         for item in members[:MAX_ROWS]:
             self.documents_list.append(self._document_row(item))
         if len(members) > MAX_ROWS:
@@ -560,16 +663,29 @@ class MiAZProjectView(Adw.NavigationPage):
             self.documents_list.append(row)
         self.documents_list.set_visible(bool(members or lost))
 
-    def _document_row(self, item):
+    def _lost_row(self, name, button=None, entries=()):
+        row = self._row(name, _('Not in the repository any more: renamed or '
+                                'deleted outside MiAZ'),
+                        'io.github.t00m.MiAZ-dialog-warning-symbolic', 'warning')
+        if button is not None:
+            row.add_suffix(button)
+        self._add_menu(row, [[(_('Find it…'), 'lost-find', name),
+                              (_('Forget it'), 'lost-forget', name)], *entries])
+        self._activate_with(row, 'lost-find', name)
+        return row
+
+    def _document_row(self, item, button=None, entries=()):
         parts = [item.date_dsc or item.date, item.sentby_dsc or item.sentby_id,
                  item.purpose_dsc or item.purpose]
         row = self._row(item.subtitle or item.id,
                         ' · '.join(part for part in parts if part),
                         filetype_icon(filetype_family(item.extension)), None)
         row.set_tooltip_text(item.id)
+        if button is not None:
+            row.add_suffix(button)
         entries = [[(_('Open document'), 'doc-open', item.id),
                     (_('Show in Documents'), 'doc-show', item.id),
-                    (_('Rename…'), 'doc-rename', item.id)],
+                    (_('Rename…'), 'doc-rename', item.id)], *entries,
                    [(_('Remove from the project'), 'doc-remove', item.id)]]
         self._add_menu(row, entries)
         self._activate_with(row, 'doc-open', item.id)
@@ -669,8 +785,9 @@ class MiAZProjectView(Adw.NavigationPage):
         row.set_activatable(True)
         row.set_detailed_action_name(self._detailed(action, value))
 
-    def _add_menu(self, row, sections):
-        """The actions of a row: behind its button, and on a right click."""
+    def _add_menu(self, row, sections, box=None):
+        """The actions of a row: behind its button, and on a right click. The
+        button goes in `box`, or straight in the row."""
         menu = Gio.Menu()
         for entries in sections:
             section = Gio.Menu()
@@ -681,9 +798,17 @@ class MiAZProjectView(Adw.NavigationPage):
                                 valign=Gtk.Align.CENTER,
                                 tooltip_text=_('More actions'))
         button.add_css_class('flat')
-        row.add_suffix(button)
+        if box is not None:
+            box.append(button)
+        else:
+            row.add_suffix(button)
         click = Gtk.GestureClick(button=Gdk.BUTTON_SECONDARY)
-        click.connect('pressed', lambda *_a: button.popup())
+
+        def pressed(gesture, *_args):
+            # A document is inside the row of its task, which has a menu too.
+            gesture.set_state(Gtk.EventSequenceState.CLAIMED)
+            button.popup()
+        click.connect('pressed', pressed)
         row.add_controller(click)
 
     def _on_status(self, dropdown, _pspec):

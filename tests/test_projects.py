@@ -518,3 +518,75 @@ def test_choosing_the_projects_of_a_category(store):
     store.create('Boat', category='Fun')
     assert store.choose_category('Health', set(), leaving={'BOAT'})
     assert store.get('BOAT').category == 'Fun'
+
+
+# A document on a task
+
+def test_a_document_is_linked_to_one_task(store, conf):
+    project = store.create('Taxes')
+    one, two = project.add_task('Bank').id, project.add_task('Job').id
+    assert store.link('TAXES', one, BANK.id)
+    assert (project.members, project.tasks_done) == ([BANK.id], 1)
+    # On another task it leaves the first, which is open again.
+    assert store.link('TAXES', two, BANK.id)
+    assert [(t.document, t.done) for t in project.tasks] == [('', False), (BANK.id, True)]
+    # Another document for the same task: the old one stays in the project.
+    assert store.link('TAXES', two, JOB.id)
+    assert project.members == [BANK.id, JOB.id]
+    assert project.task_of(BANK.id) is None
+    again = prj.ProjectStore(str(conf.parent), str(conf)).get('TAXES')
+    assert [(t.document, t.done) for t in again.tasks] == [('', False), (JOB.id, True)]
+    assert store.unlink('TAXES', two)
+    assert (project.tasks[1].document, project.tasks[1].done) == ('', False)
+    assert project.members == [BANK.id, JOB.id]
+    assert not store.unlink('TAXES', two)
+    assert not store.link('TAXES', 'gone', BANK.id)
+    assert not store.link('GONE', two, BANK.id)
+
+
+@pytest.mark.parametrize('leave', [
+    lambda store: store.remove('TAXES', [BANK.id]),
+    lambda store: store.forget_documents([BANK.id]),
+    lambda store: store.replace_member('TAXES', BANK.id, None)])
+def test_a_document_that_leaves_opens_its_task(store, leave):
+    project = store.create('Taxes')
+    store.link('TAXES', project.add_task('Bank').id, BANK.id)
+    leave(store)
+    assert project.members == []
+    assert (project.tasks[0].document, project.tasks[0].done) == ('', False)
+
+
+def test_a_link_follows_the_name_of_its_document(store):
+    project = store.create('Taxes')
+    one, two = project.add_task('Bank').id, project.add_task('Job').id
+    store.link('TAXES', one, BANK.id)
+    store.rename_document(BANK.id, CAR.id)
+    assert (project.tasks[0].document, project.tasks[0].done) == (CAR.id, True)
+    store.replace_member('TAXES', CAR.id, BANK.id)
+    assert project.tasks[0].document == BANK.id
+    # The new name is on a task already: it is not on two.
+    store.link('TAXES', two, JOB.id)
+    store.rename_document(BANK.id, JOB.id)
+    assert [t.document for t in project.tasks] == ['', JOB.id]
+    assert project.members == [JOB.id]
+
+
+def test_a_copy_has_no_linked_documents(store):
+    project = store.create('Taxes')
+    store.link('TAXES', project.add_task('Bank').id, BANK.id)
+    copy = prj.new_from(project, 'NEXT', 'Next')
+    assert [(t.text, t.document, t.done) for t in copy.tasks] == [('Bank', '', False)]
+
+
+def test_a_file_with_odd_links_is_put_right():
+    project = prj.Project.from_dict({'key': 'T', 'members': [], 'tasks': [
+        {'id': 'a', 'text': 'A', 'done': True, 'document': BANK.id},
+        {'id': 'b', 'text': 'B', 'done': True, 'document': BANK.id}]})
+    assert project.members == [BANK.id]
+    assert [t.document for t in project.tasks] == [BANK.id, '']
+
+
+def test_an_expected_document_that_arrived_is_linked():
+    project = prj.Project.from_dict({'key': 'T', 'members': [], 'expected': [
+        {'id': 'a', 'label': 'Bank', 'state': 'received', 'document': BANK.id}]})
+    assert (project.tasks[0].document, project.tasks[0].done) == (BANK.id, True)

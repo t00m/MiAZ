@@ -1,4 +1,4 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg height="16px" viewBox="0 0 16 16" width="16px" xmlns="http://www.w3.org/2000/svg">
-    <path d="m 8 12.4 l 6.4 -6.4 l -1.4 -1.4 l -5 5 l -5 -5 l -1.4 1.4 z" fill="#2e3436"/>
+    <path d="M 8 14.4 L 2.6 9 L 4 7.6 L 7 10.6 V 2 H 9 V 10.6 L 12 7.6 L 13.4 9 z" fill="#2e3436"/>
 </svg>

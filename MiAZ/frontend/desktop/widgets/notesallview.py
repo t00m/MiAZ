@@ -1056,12 +1056,15 @@ class PickerRow(GObject.Object):
 
 class DocumentPicker(Gtk.Box):
     """A searchable list of document names, the likely ones first. With
-    `projects`, as (key, title), these come between those and the rest."""
+    `projects`, as (key, title), these come between those and the rest. `hint`
+    says why the first ones are first, when it is not for a similar name; then
+    none is chosen beforehand."""
 
-    def __init__(self, names, suggested=(), projects=()):
+    def __init__(self, names, suggested=(), projects=(), hint=''):
         super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=6,
                          hexpand=True, vexpand=True)
         self._suggested = set(suggested)
+        self._hint = hint or _('Similar name')
         self._words = []
         self.search_entry = Gtk.SearchEntry()
         self.search_entry.set_placeholder_text(
@@ -1082,7 +1085,7 @@ class DocumentPicker(Gtk.Box):
                                              can_unselect=True)
         # With nothing to suggest, choosing is left to the user.
         self.selection.set_selected(
-            0 if self._suggested else Gtk.INVALID_LIST_POSITION)
+            0 if self._suggested and not hint else Gtk.INVALID_LIST_POSITION)
         factory = Gtk.SignalListItemFactory()
         factory.connect('setup', self._on_setup)
         factory.connect('bind', self._on_bind)
@@ -1121,7 +1124,7 @@ class DocumentPicker(Gtk.Box):
         hint = list_item.get_child().get_last_child()
         # The key too: two projects may have the same title.
         hint.set_label(_('Project {title}').format(title=row.project)
-                       if row.project else _('Similar name'))
+                       if row.project else self._hint)
         hint.set_visible(bool(row.project) or row.name in self._suggested)
 
     def has_choice(self) -> bool:

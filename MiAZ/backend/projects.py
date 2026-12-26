@@ -7,7 +7,8 @@
 
 Each project is one file, <repo>/.conf/projects/<KEY>.json. It holds the names
 of its documents, put there by hand, and a list of tasks: lines of text the
-user ticks. MiAZ adds no document and ticks no task on its own.
+user ticks. The user can link one document of the project to a task, which ticks
+it. MiAZ adds and links no document on its own.
 
 Nothing here imports Gtk, Adw or Gdk: `miaz project` runs with no display.
 """
@@ -52,17 +53,23 @@ class Task:
     id: str
     text: str
     done: bool = False
+    # The member it was waiting for, or none. A document is on one task only.
+    document: str = ''
     extra: dict = field(default_factory=dict)
 
     def to_dict(self) -> dict:
-        return {**self.extra, 'id': self.id, 'text': self.text,
+        data = {**self.extra, 'id': self.id, 'text': self.text,
                 'done': self.done}
+        if self.document:
+            data['document'] = self.document
+        return data
 
     @classmethod
     def from_dict(cls, data: dict):
-        known = {'id', 'text', 'done'}
+        known = {'id', 'text', 'done', 'document'}
         return cls(id=str(data.get('id') or ''), text=str(data.get('text') or ''),
                    done=data.get('done') is True,
+                   document=str(data.get('document') or ''),
                    extra={k: v for k, v in data.items() if k not in known})
 
     @classmethod
@@ -74,6 +81,7 @@ class Task:
         due = parse_date(data.get('due') or '')
         remark = data.get('reason') or (due.isoformat() if due and not done else '')
         return cls(id=str(data.get('id') or ''), done=done,
+                   document=str(data.get('document') or '') if done else '',
                    text=f'{text} ({remark})' if remark else text)
 
 
@@ -122,6 +130,14 @@ class Project:
                     if item.get('document') and item['document'] not in members]
         tasks = [Task.from_expected(item) for item in expected]
         tasks += [Task.from_dict(item) for item in data.get('tasks') or []]
+        linked = set()
+        for task in tasks:
+            if task.document in linked:
+                task.document = ''
+            if task.document:
+                linked.add(task.document)
+                if task.document not in members:
+                    members.append(task.document)
         return cls(
             key=data['key'], title=data.get('title') or data['key'],
             icon=data.get('icon') or '',
@@ -163,6 +179,20 @@ class Project:
 
     def get_task(self, task_id: str) -> Optional[Task]:
         return next((task for task in self.tasks if task.id == task_id), None)
+
+    def task_of(self, document: str) -> Optional[Task]:
+        """The task a document is linked to."""
+        return next((task for task in self.tasks
+                     if document and task.document == document), None)
+
+    def replace_link(self, old: str, new: str = ''):
+        """A linked document is called `new` now, or left the project."""
+        task = self.task_of(old)
+        if task is None:
+            return
+        task.document = new if self.task_of(new) is None else ''
+        if not task.document:
+            task.done = False
 
     def add_task(self, text: str) -> Task:
         used = {task.id for task in self.tasks}
@@ -506,6 +536,8 @@ class ProjectStore:
         if removed:
             project.members = [name for name in project.members
                                if name not in removed]
+            for name in removed:
+                project.replace_link(name)
             self.save(project)
         return len(removed)
 
@@ -517,6 +549,33 @@ class ProjectStore:
         project.members.remove(old)
         if new is not None and new not in project.members:
             project.members.append(new)
+        project.replace_link(old, new or '')
+        return self.save(project)
+
+    # Tasks with a document
+    def link(self, key: str, task_id: str, document: str) -> bool:
+        """Link a document to a task and tick it. The document joins the
+        project, and leaves the task it was on. One that was here before stays
+        in the project."""
+        project = self.get(key)
+        task = project.get_task(task_id) if project is not None else None
+        if task is None or not document:
+            return False
+        if project.task_of(document) is not task:
+            project.replace_link(document)
+        task.document, task.done = document, True
+        if document not in project.members:
+            project.members.append(document)
+        return self.save(project)
+
+    def unlink(self, key: str, task_id: str) -> bool:
+        """Take the document off a task, which is open again. The document
+        stays in the project."""
+        project = self.get(key)
+        task = project.get_task(task_id) if project is not None else None
+        if task is None or not task.document:
+            return False
+        project.replace_link(task.document)
         return self.save(project)
 
     # Keeping names in step
@@ -532,6 +591,7 @@ class ProjectStore:
                 names.pop(position)
             else:
                 names[position] = new
+            project.replace_link(old, new)
             touched.append(project)
         if touched:
             self.save(*touched)
@@ -544,6 +604,8 @@ class ProjectStore:
         for project in self._projects.values():
             kept = [name for name in project.members if name not in names]
             if len(kept) != len(project.members):
+                for name in names:
+                    project.replace_link(name)
                 project.members = kept
                 touched.append(project)
         if touched:
