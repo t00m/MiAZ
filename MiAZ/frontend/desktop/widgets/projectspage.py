@@ -137,12 +137,16 @@ class MiAZProjectsPage(Adw.BreakpointBin):
             tooltip_text=_('Show archived projects'))
         self.toggle_archived.connect('toggled', lambda *_a: self.refresh())
         actions = Gio.SimpleActionGroup()
-        action = Gio.SimpleAction.new('templates', None)
-        action.connect('activate', self._on_manage_templates)
-        actions.add_action(action)
-        self.insert_action_group('projects', actions)
         menu = Gio.Menu()
-        menu.append(_('Manage templates…'), 'projects.templates')
+        for name, label, handler in (
+                ('category', _('New category…'),
+                 lambda *_a: projectdialogs.ask_category_projects(self.service)),
+                ('templates', _('Manage templates…'), self._on_manage_templates)):
+            action = Gio.SimpleAction.new(name, None)
+            action.connect('activate', handler)
+            actions.add_action(action)
+            menu.append(label, f'projects.{name}')
+        self.insert_action_group('projects', actions)
         header.pack_end(Gtk.MenuButton(
             icon_name='view-more-symbolic', menu_model=menu,
             tooltip_text=_('More actions')))
@@ -258,6 +262,8 @@ class MiAZProjectsPage(Adw.BreakpointBin):
         for name, label, handler in (
                 ('show', _('Show documents'),
                  lambda: self.service.show_documents_of_category(category)),
+                ('choose', _('Choose projects…'),
+                 lambda: projectdialogs.ask_category_projects(self.service, category)),
                 ('rename', _('Rename…'),
                  lambda: projectdialogs.ask_category_name(self.service, category)),
                 ('remove', _('Remove category'),

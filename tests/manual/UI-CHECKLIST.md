@@ -369,6 +369,7 @@ automated UI suite, **[K]** needs a paid API key (skip unless you have one).
 - [ ] **10.18g [A]** Projects: give two projects the category Health. They sit
       under that heading, which folds with a click and with Enter, and is still
       folded after a restart. Show documents in its menu lists those of both.
+      New category… and Choose projects… group several with ticks.
       Remove category leaves both projects in the list, and Undo brings it back.
 - [ ] **10.18h [A]** Projects: Manage templates… in the menu above the list
       renames a template and deletes one, with Undo inside the dialog. Save as

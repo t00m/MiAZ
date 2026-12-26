@@ -37,10 +37,12 @@ The start and end dates are for you to read. They do not choose documents.
 A category keeps related projects together: every tax year under **Taxes**, the
 doctors and dentists of the whole family under **Health**.
 
-1. In the menu of the project choose **Edit…**.
-2. Type a name in **Category**, or press the arrow in that field to choose one
-   you use already.
+1. Open the menu above the list of projects and choose **New category…**.
+2. Type its name and tick the projects that belong to it.
 3. Choose **Save**.
+
+For one project, **Edit…** in its menu has a **Category** field too. Type a name
+there, or press the arrow to choose one you use already.
 
 The list then shows the projects under the name of their category, and those
 without one at the end. Press a name to fold or unfold it.
@@ -48,9 +50,11 @@ without one at the end. Press a name to fold or unfold it.
 - **All its documents**: in the menu of the category choose **Show documents**, or
   pick it in the **Project** filter of the sidebar, for example **Health (all
   projects)**. Archived projects count too.
-- **Rename…** in the same menu changes it in all its projects. The name of
+- **Choose projects…** in the same menu adds and takes out several projects at
+  once. A project of another category moves to this one.
+- **Rename…**, also there, changes it in all its projects. The name of
   another category joins both.
-- **Remove category**, also there, takes the category off its projects. The
+- **Remove category** takes the category off its projects. The
   projects stay.
 
 A project has one category at most, and a category goes away with its last

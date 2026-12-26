@@ -893,3 +893,37 @@ def test_a_category_is_removed_from_its_heading(grouped, projects, clean_view, m
     undo[0]()
     clean_view.pump(0.3)
     assert len(projects.store.in_category('Health')) == 2
+
+
+def test_the_projects_of_a_category_are_ticked(grouped, projects, clean_view):
+    button = grouped.headings['Health'].get_child().get_last_child()
+    button.activate_action('category.choose')
+    clean_view.pump(0.3)
+    dialog = clean_view.widget('project-category-projects-dialog')
+    assert list(dialog.checks) == ['BRACES', 'DENTIST', 'COOKING', 'TAXES2025']
+    assert [check.get_active() for check in dialog.checks.values()] == [
+        True, True, False, False]
+    dialog.checks['BRACES'].set_active(False)
+    dialog.checks['TAXES2025'].set_active(True)
+    dialog._respond('apply')
+    clean_view.pump(0.3)
+    assert listed(grouped) == ['HEALTH', 'Dentist', 'Taxes 2025',
+                               'NONE', 'Braces', 'Cooking']
+
+
+def test_a_new_category_takes_several_projects(page, projects, clean_view):
+    for title in ('One', 'Two', 'Three'):
+        projects.store.create(title)
+    page.activate_action('projects.category')
+    clean_view.pump(0.3)
+    dialog = clean_view.widget('project-category-projects-dialog')
+    save = dialog._buttons['apply']
+    dialog.entry.set_text('Health')
+    assert not save.get_sensitive()
+    dialog.checks['ONE'].set_active(True)
+    dialog.checks['TWO'].set_active(True)
+    assert save.get_sensitive()
+    dialog._respond('apply')
+    clean_view.pump(0.3)
+    assert [one.title for one in projects.store.in_category('Health')] == ['One', 'Two']
+    assert projects.get('THREE').category == ''

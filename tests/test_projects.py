@@ -500,3 +500,21 @@ def test_a_removed_category_leaves_its_projects(store):
     assert store.put_in_category('Health', keys)
     assert [store.get(key).category for key in ('DENTIST', 'BRACES')] == ['Health', 'Teeth']
     assert store.remove_category('') == []
+
+
+def test_choosing_the_projects_of_a_category(store):
+    store.create('Dentist', category='Health')
+    store.create('Braces', category='Health')
+    store.create('Return', category='Taxes')
+    store.create('Cooking')
+    before = store.revision
+    assert store.choose_category('health', {'RETURN', 'COOKING'},
+                                 leaving={'BRACES'})
+    assert store.revision == before + 1
+    assert {key: store.get(key).category for key in store.keys()} == {
+        'DENTIST': 'Health', 'BRACES': '', 'RETURN': 'Health', 'COOKING': 'Health'}
+    assert not store.choose_category('  ', {'BRACES'})
+    # Only the ones in the category can leave it.
+    store.create('Boat', category='Fun')
+    assert store.choose_category('Health', set(), leaving={'BOAT'})
+    assert store.get('BOAT').category == 'Fun'

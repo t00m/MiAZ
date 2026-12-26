@@ -9852,3 +9852,12 @@ msgid "{count} task"
 msgid_plural "{count} tasks"
 msgstr[0] "{count} tarea"
 msgstr[1] "{count} tareas"
+
+msgid "A project has one category. Ticking one that is in another category moves it here."
+msgstr "Un proyecto tiene una sola categoría. Al marcar uno que está en otra, pasa a esta."
+
+msgid "Choose projects…"
+msgstr "Elegir proyectos…"
+
+msgid "Projects in {category}"
+msgstr "Proyectos de {category}"

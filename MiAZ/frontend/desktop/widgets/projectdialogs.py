@@ -329,6 +329,69 @@ def ask_category_name(service, name):
     return _present(service, dialog, 'project-category-dialog')
 
 
+def ask_category_projects(service, category=''):
+    """Tick the projects of a category. Without one, name a new one too."""
+    projects = sorted(service.store.all(), key=lambda project: (
+        not category or project.category != category, bool(project.category),
+        project.category.casefold(), project.title.casefold()))
+    before = {project.key for project in projects
+              if category and project.category == category}
+    entry = Adw.EntryRow(title=_('Category'), text=category)
+    listbox = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE,
+                          valign=Gtk.Align.START)
+    listbox.add_css_class('boxed-list')
+    checks = {}
+    for project in projects:
+        # Its own category goes without saying.
+        parts = [project.category if project.key not in before else '',
+                 STATUS_LABELS[ARCHIVED] if project.status == ARCHIVED else '']
+        check = Gtk.CheckButton(valign=Gtk.Align.CENTER, active=project.key in before)
+        row = Adw.ActionRow(
+            title=GLib.markup_escape_text(project.title),
+            subtitle=GLib.markup_escape_text(' · '.join(filter(None, parts))))
+        row.add_prefix(check)
+        row.set_activatable_widget(check)
+        listbox.append(row)
+        checks[project.key] = check
+    children = [listbox]
+    if not category:
+        entry.set_activates_default(True)
+        group = Adw.PreferencesGroup()
+        group.add(entry)
+        children.insert(0, group)
+    dialog = service.srvdlg.show_action(
+        title=(_('Projects in {category}').format(category=category)
+               if category else _('New category')),
+        body=_('A project has one category. Ticking one that is in another '
+               'category moves it here.'),
+        widget=_scrolled(*children), width=WIDTH, height=600)
+    dialog.set_response_label('apply', _('Save'))
+    dialog.entry, dialog.checks = entry, checks
+
+    def ticked():
+        return {key for key, check in checks.items() if check.get_active()}
+
+    def sync(*_args):
+        # A category exists only while a project has it.
+        dialog.set_response_enabled('apply', bool(category) or bool(
+            entry.get_text().strip() and ticked()))
+    entry.connect('changed', sync)
+    for check in checks.values():
+        check.connect('toggled', sync)
+
+    def on_response(_dialog, response):
+        if response != 'apply':
+            return
+        # Only what was changed here: the rest is left as it is.
+        chosen = ticked()
+        if not service.store.choose_category(entry.get_text(), chosen - before,
+                                             leaving=before - chosen):
+            _not_saved(service)
+    dialog.connect('response', on_response)
+    sync()
+    return _present(service, dialog, 'project-category-projects-dialog')
+
+
 def ask_document(service, title, on_chosen, suggested=()):
     """Pick one document of the repository."""
     from MiAZ.frontend.desktop.widgets.notesallview import DocumentPicker

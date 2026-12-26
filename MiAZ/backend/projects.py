@@ -446,6 +446,22 @@ class ProjectStore:
             project.category = new
         return self.save(*projects)
 
+    def choose_category(self, name: str, keys, leaving=()) -> bool:
+        """Put these projects in a category, whatever theirs was, and take
+        the `leaving` ones out of it."""
+        name = self.spell_category(name)
+        if not name:
+            return False
+        touched = []
+        for project in self.all():
+            wanted = (name if project.key in keys
+                      else '' if project.key in leaving and project.category == name
+                      else project.category)
+            if wanted != project.category:
+                project.category = wanted
+                touched.append(project)
+        return not touched or self.save(*touched)
+
     def remove_category(self, name: str) -> List[str]:
         """Its projects stay, without a category. Returns their keys."""
         projects = self.in_category(name) if name else []
