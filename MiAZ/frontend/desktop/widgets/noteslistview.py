@@ -40,6 +40,8 @@ class NotesListView(Adw.Window):
         self.backup = backup
         self.category_store = category_store
         self.document_id = document_id
+        # A project comes with a title of its own.
+        self.about_document = not title
         # Every document a new note is filed against. It is the one document
         # for the usual case; the workspace passes the whole selection when
         # the user asks for a note on several documents at once. The list
@@ -92,12 +94,25 @@ class NotesListView(Adw.Window):
         # the header bar with text buttons.
         actions = Gio.SimpleActionGroup()
         for name, handler in (('refresh', lambda *_a: self.refresh()),
+                              ('open-document', self._on_open_document),
+                              ('show-document', self._on_show_document),
                               ('backup', self._on_backup_clicked),
                               ('restore', self._on_restore_clicked)):
             action = Gio.SimpleAction.new(name, None)
             action.connect('activate', handler)
             actions.add_action(action)
         self.insert_action_group('notes', actions)
+        self.actions = actions
+
+        self.btn_open = Gtk.Button(label=_('Open document'),
+                                   action_name='notes.open-document',
+                                   visible=self.about_document
+                                   and len(self.document_ids) == 1)
+        self.btn_show = Gtk.Button(label=_('Show in Documents'),
+                                   action_name='notes.show-document',
+                                   visible=self.about_document)
+        header.pack_start(self.btn_open)
+        header.pack_start(self.btn_show)
 
         menu = Gio.Menu()
         menu.append(_('Refresh'), 'notes.refresh')
@@ -206,6 +221,43 @@ class NotesListView(Adw.Window):
         self._draft_path = None
         self.editor.clear()
         self.editor.set_sensitive(False)
+        self.sync_document()
+
+    # The document
+    def _documents(self) -> List[str]:
+        """The documents of this window that are still in the repository."""
+        docs = self.app.get_service('repo').docs
+        return [name for name in self.document_ids if self.about_document
+                and os.path.isfile(os.path.join(docs, name))]
+
+    def sync_document(self):
+        """A document that is gone cannot be opened or shown."""
+        there = bool(self._documents())
+        for name in ('open-document', 'show-document'):
+            self.actions.lookup_action(name).set_enabled(there)
+
+    def follow_rename(self, old_id: str, new_id: str):
+        self.document_ids = [new_id if name == old_id else name
+                             for name in self.document_ids]
+        if self.document_id == old_id:
+            self.document_id = new_id
+            if len(self.document_ids) == 1:
+                self.set_title(_('Notes - {document}').format(document=new_id))
+
+    def _on_open_document(self, *_args):
+        for name in self._documents():
+            self.app.get_service('actions').document_display(name)
+
+    def _on_show_document(self, *_args):
+        names = self._documents()
+        if not names:
+            return
+        self.app.get_widget('workspace').reveal_documents(
+            names, _('Documents of the selected notes'))
+        # This window stays in front of the documents. A note being written
+        # is not thrown away for that.
+        if not self.editor.is_editable():
+            self.close()
 
     def _notify_changed(self):
         if self._on_changed is not None:

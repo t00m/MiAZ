@@ -89,6 +89,10 @@ pin button, and press **Edit**, then **Save** or **Discard**. In the Notes
 page a double click also starts editing, and selecting another note saves what
 you wrote. **Delete** asks first; it cannot be undone.
 
+At the top of the window with the notes of a document, **Open document** opens
+it, and **Show in Documents** selects it in the list and closes the window. The
+window stays while you are writing a note.
+
 ## Back up and restore notes {#backup}
 
 Right-click: the notes entries are at the top of the menu.

@@ -163,3 +163,57 @@ def test_a_new_note_shows_its_pin_without_a_refresh(clean_view, monkeypatch):
         notes._notes_changed()
         clean_view.pump(0.6)
     assert len(_visible_note_counts(view)) == before
+
+
+@pytest.fixture
+def note_window(clean_view, monkeypatch):
+    """The notes window on a note of the first document."""
+    notes, workspace = clean_view.service('notes'), clean_view.workspace
+    document = clean_view.displayed()[0]
+    path = notes.store.create(document, notes.store.default_header(), 'paid')
+    revealed = []
+    monkeypatch.setattr(workspace, 'reveal_documents',
+                        lambda names, *_label: revealed.append(list(names)))
+    notes.open_document_note(document, path)
+    clean_view.pump(0.3)
+    yield notes._win_per_doc, document, revealed
+    notes._close_windows()
+    notes.store.delete(path)
+    notes._notes_changed()
+    clean_view.pump(0.2)
+
+
+def test_the_notes_window_opens_its_document(note_window, clean_view, monkeypatch):
+    window, document, _revealed = note_window
+    opened = []
+    monkeypatch.setattr(clean_view.service('actions'), 'document_display',
+                        opened.append)
+    assert window.btn_open.get_mapped() and window.btn_open.get_sensitive()
+    window.btn_open.emit('clicked')
+    assert opened == [document]
+    # It stays, to read the note beside the document.
+    assert clean_view.service('notes')._win_per_doc is window
+
+
+def test_the_notes_window_shows_its_document_and_goes(note_window, clean_view):
+    window, document, revealed = note_window
+    window.editor.set_editable(True)
+    window.btn_show.emit('clicked')
+    assert revealed == [[document]]
+    # What is being written is not lost.
+    assert clean_view.service('notes')._win_per_doc is window
+    window.editor.set_editable(False)
+    window.btn_show.emit('clicked')
+    assert revealed == [[document]] * 2
+    assert clean_view.service('notes')._win_per_doc is None
+
+
+def test_the_notes_window_of_a_lost_document_offers_nothing(note_window):
+    window, document, _revealed = note_window
+    window.follow_rename(document, 'gone.pdf')
+    window.sync_document()
+    assert 'gone.pdf' in window.get_title()
+    assert not window.btn_open.get_sensitive() and not window.btn_show.get_sensitive()
+    window.follow_rename('gone.pdf', document)
+    window.sync_document()
+    assert window.btn_open.get_sensitive() and window.btn_show.get_sensitive()

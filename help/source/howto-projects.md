@@ -133,7 +133,9 @@ The same list shows the notes of the documents in the project, marked with a
 pin and the document they are on. They are the same notes, not copies: a change
 made here is a change to the note of the document.
 
-- Press a note to read or edit it. Its menu goes to its document, or deletes it.
+- Press a note to read or edit it. For a note on a document, that window has
+  **Open document** and **Show in Documents**. The menu of the note has them too,
+  and deletes it.
 - **Show … OCR texts** adds the text read by [OCR](plugin-miazocr.md), left out at
   first because it was not written by you.
 - **Show in Notes** opens the [Notes page](howto-notes.md#page) with these notes

@@ -38,6 +38,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Fill from document.** A button beside **Suggest** in the rename dialog reads every field it can from the document in one go. It was two levels down in the menu.
 
+- **The notes window leads to its document.** **Open document** and **Show in Documents** are at the top of it. The name was only in the title.
+
 ### Changed
 
 - **The MiAZProjectMgt plugin is retired.** Its projects are brought over the first time a repository is opened; the old files are left where they were. **Manage projects** opens the Projects page, and Projects is no longer in Repository settings. A project with documents can now be deleted, after a question; the documents stay.

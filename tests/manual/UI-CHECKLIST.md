@@ -356,6 +356,9 @@ automated UI suite, **[K]** needs a paid API key (skip unless you have one).
 - [ ] **10.18b [A]** Projects page: Add… beside Notes writes a note on the
       project. The notes of its documents are listed under it, with the
       document each is on; Show … OCR texts appears only when there is some.
+- [ ] **10.18l [A]** Projects page: press a note marked with a document. Open
+      document opens it. Show in Documents selects it in the list and closes the
+      notes window, but not while a note is being written.
 - [ ] **10.18c [A]** Notes page, a note on a project: Attach to… lists the
       projects as well as the documents, and moves the note to the one chosen.
 - [ ] **10.18d [A]** Projects: a deadline in three days puts a number on the

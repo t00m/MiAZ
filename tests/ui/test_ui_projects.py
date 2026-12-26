@@ -544,6 +544,7 @@ def test_a_note_on_a_project_is_written_in_the_notes_window(
     clean_view.pump(0.3)
     window = notes._win_per_doc
     assert 'House' in window.get_title()
+    assert not window.btn_open.get_visible() and not window.btn_show.get_visible()
     window.editor.body_buffer.set_text('ask for two quotes')
     window.editor.emit('save-requested')
     clean_view.pump(0.3)

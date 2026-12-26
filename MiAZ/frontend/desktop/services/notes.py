@@ -701,10 +701,7 @@ class MiAZNotes(GObject.GObject):
         self.store.rename_for_document(old_id, new_id)
         if self._win_per_doc is not None:
             try:
-                if self._win_per_doc.document_id == old_id:
-                    self._win_per_doc.document_id = new_id
-                    self._win_per_doc.set_title(
-                        _('Notes - {document}').format(document=new_id))
+                self._win_per_doc.follow_rename(old_id, new_id)
                 self._win_per_doc.refresh()
             except Exception as error:
                 self.log.debug(f"Refresh per-doc after rename: {error}")
@@ -734,14 +731,21 @@ class MiAZNotes(GObject.GObject):
         return len(paths)
 
     def _on_deleted(self, _util, _filepaths):
+        self._sync_window()
         if self._all_notes is not None:
             self._all_notes.refresh()
 
     def _on_added(self, _util, _filepath):
+        self._sync_window()
         if self._all_notes is not None:
             self._all_notes.refresh()
 
+    def _sync_window(self):
+        if self._win_per_doc is not None:
+            self._win_per_doc.sync_document()
+
     def _on_repo_updated(self, *_args):
+        self._sync_window()
         if self._all_notes is not None:
             self._all_notes.refresh()
         self._refresh_notes_filter()
