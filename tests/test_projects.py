@@ -410,3 +410,45 @@ def test_a_deadline_counts_until_the_project_is_over(taxes):
     assert taxes.due == '20260630'
     taxes.status = prj.DONE
     assert taxes.due == ''
+
+
+# Categories
+
+def test_a_category_is_a_name_on_its_projects(store, conf):
+    store.create('Dentist', category='Health')
+    store.create('Taxes 2024', category='Taxes')
+    store.create('Taxes 2025', category='Taxes')
+    store.create('Cooking')
+    again = prj.ProjectStore(str(conf.parent), str(conf))
+    assert again.categories() == ['Health', 'Taxes']
+    assert [found.key for found in again.in_category('Taxes')] == ['TAXES2024', 'TAXES2025']
+    # The last project takes it along.
+    again.delete('DENTIST')
+    assert again.categories() == ['Taxes']
+
+
+def test_a_typed_category_is_the_one_there_is(store):
+    store.create('Dentist', category='Health')
+    assert store.spell_category('  health ') == 'Health'
+    assert store.spell_category('My   car') == 'My car'
+    assert store.spell_category(None) == ''
+
+
+def test_renaming_a_category_changes_every_project(store):
+    for title, category in (('A', 'Health'), ('B', 'Health'), ('C', 'Taxes')):
+        store.create(title, category=category)
+    assert store.rename_category('Health', 'health')
+    assert store.categories() == ['health', 'Taxes']
+    assert store.rename_category('health', 'TAXES')
+    assert store.categories() == ['Taxes']
+    assert not store.rename_category('Taxes', ' ')
+    assert not store.rename_category('', 'Other')
+    assert not store.rename_category('Gone', 'Other')
+
+
+def test_a_copy_and_a_template_keep_the_category(tmp_path, store, taxes):
+    taxes.category = 'Taxes'
+    assert prj.new_from(taxes, 'N', 'N', 12).category == 'Taxes'
+    templates = prj.TemplateStore(str(tmp_path))
+    templates.add_template(taxes, 'T')
+    assert templates.get('T').category == 'Taxes'

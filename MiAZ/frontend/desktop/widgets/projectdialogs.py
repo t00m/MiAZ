@@ -107,11 +107,12 @@ class DateRow(Adw.ActionRow):
 
 
 class DetailsForm(Gtk.Box):
-    """Title, icon, period, deadline, description."""
+    """Title, icon, category, period, deadline, description."""
 
     def __init__(self, service, project, on_changed, start_from=None):
         super().__init__(orientation=Gtk.Orientation.VERTICAL, vexpand=True)
         self._on_changed = on_changed
+        self._store = service.store
         self.icon = project_icon(project.icon)
 
         first = Adw.PreferencesGroup()
@@ -120,6 +121,12 @@ class DetailsForm(Gtk.Box):
         self.row_title.set_activates_default(True)
         self.row_title.add_prefix(self._build_icon_button())
         first.add(self.row_title)
+        self.row_category = Adw.EntryRow(title=_('Category'), text=project.category)
+        self.row_category.set_activates_default(True)
+        known = self._store.categories()
+        if known:
+            self.row_category.add_suffix(self._build_category_button(known))
+        first.add(self.row_category)
         self.row_start = None
         if start_from:
             self.row_start = Adw.ComboRow(
@@ -165,6 +172,29 @@ class DetailsForm(Gtk.Box):
         self.icon_button.set_popover(popover)
         return self.icon_button
 
+    def _build_category_button(self, known):
+        """The categories there are already, to choose instead of typing."""
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        popover = Gtk.Popover(child=Gtk.ScrolledWindow(
+            child=box, hscrollbar_policy=Gtk.PolicyType.NEVER,
+            propagate_natural_height=True, propagate_natural_width=True,
+            max_content_height=240))
+        for name in known:
+            button = Gtk.Button(child=Gtk.Label(label=name, xalign=0.0))
+            button.add_css_class('flat')
+            button.connect('clicked', self._on_category, name, popover)
+            box.append(button)
+        self.category_choices = box
+        button = Gtk.MenuButton(icon_name='pan-down-symbolic', popover=popover,
+                                valign=Gtk.Align.CENTER,
+                                tooltip_text=_('Choose a category'))
+        button.add_css_class('flat')
+        return button
+
+    def _on_category(self, _button, name, popover):
+        self.row_category.set_text(name)
+        popover.popdown()
+
     def _on_icon(self, _button, name, popover):
         self.icon = name
         self.icon_button.set_icon_name(name)
@@ -183,6 +213,7 @@ class DetailsForm(Gtk.Box):
     def values(self) -> dict:
         buffer = self.description.get_buffer()
         return {'title': self.row_title.get_text().strip(), 'icon': self.icon,
+                'category': self._store.spell_category(self.row_category.get_text()),
                 'period_from': self.row_from.get(), 'period_to': self.row_to.get(),
                 'deadline': self.row_deadline.get(),
                 'notes': buffer.get_text(*buffer.get_bounds(), False).strip()}
@@ -209,7 +240,8 @@ def ask_new(service, on_created=None):
         if chosen:
             template = new_from(templates[chosen - 1], '', '')
             fields['tasks'] = template.tasks
-            fields['notes'] = fields['notes'] or template.notes
+            for name in ('notes', 'category'):
+                fields[name] = fields[name] or getattr(template, name)
             if fields['icon'] == PROJECT_ICONS[0]:
                 fields['icon'] = template.icon
         project = service.store.create(**fields)
@@ -269,6 +301,32 @@ def ask_task(service, project, task):
             service.store.save(project)
     dialog.connect('response', on_response)
     return _present(service, dialog, 'project-task-dialog')
+
+
+def ask_category_name(service, name):
+    """Rename a category in all its projects."""
+    entry = Adw.EntryRow(title=_('Category'), text=name)
+    entry.set_activates_default(True)
+    group = Adw.PreferencesGroup()
+    group.add(entry)
+    count = len(service.store.in_category(name))
+    dialog = service.srvdlg.show_action(
+        title=_('Rename category'),
+        body=ngettext('It changes in {count} project. The name of another '
+                      'category joins both.',
+                      'It changes in {count} projects. The name of another '
+                      'category joins both.', count).format(count=count),
+        widget=group, width=WIDTH)
+    dialog.set_response_label('apply', _('Save'))
+    dialog.entry = entry
+    entry.connect('changed', lambda *_a: dialog.set_response_enabled(
+        'apply', bool(entry.get_text().strip())))
+
+    def on_response(_dialog, response):
+        if response == 'apply':
+            service.store.rename_category(name, entry.get_text())
+    dialog.connect('response', on_response)
+    return _present(service, dialog, 'project-category-dialog')
 
 
 def ask_document(service, title, on_chosen, suggested=()):
@@ -332,7 +390,8 @@ def ask_copy(service, project, on_created=None):
             return
         copy = new_from(project, '', '', months())
         created = service.store.create(
-            title.get_text().strip(), icon=copy.icon, notes=copy.notes,
+            title.get_text().strip(), icon=copy.icon, category=copy.category,
+            notes=copy.notes,
             period_from=copy.period_from, period_to=copy.period_to,
             deadline=copy.deadline, tasks=copy.tasks)
         if created is None:

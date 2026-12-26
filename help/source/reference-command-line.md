@@ -88,7 +88,7 @@ not be deleted.
 
 | Command | Does |
 |---|---|
-| `miaz project list` | every project, its deadline and how many of its tasks are done; `--all` adds the archived ones |
+| `miaz project list` | every project, its category, its deadline and how many of its tasks are done; `--all` adds the archived ones |
 | `miaz project show PROJECT` | its documents; `--todo` prints its tasks that are not done |
 | `miaz project export PROJECT --zip FILE` | its documents and an index; `--dir FOLDER` writes a folder, `--original-names` keeps the filenames, `--notes` puts the notes in the index |
 

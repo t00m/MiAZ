@@ -64,7 +64,7 @@ class MiAZProjectTicks(Gtk.Box):
         while (row := self.listbox.get_row_at_index(0)) is not None:
             self.listbox.remove(row)
         self.checks, self._before = {}, {}
-        for project in self.service.all():
+        for project in self.service.by_category():
             count = sum(1 for item in self._items if project.includes(item))
             if project.status == ARCHIVED and not count:
                 continue
@@ -83,7 +83,8 @@ class MiAZProjectTicks(Gtk.Box):
         check.set_inconsistent(state is None)
         # A click on a half tick settles it.
         check.connect('toggled', lambda button: button.set_inconsistent(False))
-        row = Adw.ActionRow(title=GLib.markup_escape_text(project.title))
+        row = Adw.ActionRow(title=GLib.markup_escape_text(project.title),
+                            subtitle=GLib.markup_escape_text(project.category))
         row.add_prefix(check)
         row.set_activatable_widget(check)
         self.listbox.append(row)

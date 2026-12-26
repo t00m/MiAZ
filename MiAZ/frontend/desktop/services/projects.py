@@ -34,6 +34,8 @@ PAGE = 'projects'
 PAGE_ICON = 'io.github.t00m.MiAZ-project-symbolic'
 FILTER = 'projects'
 ANY = 'Any'
+# In the filter, before the name of a category. No project key has a space in front.
+CATEGORY = ' category '
 COLUMN = 'projects'
 
 # Dates get nearer with nothing else happening.
@@ -103,6 +105,11 @@ class MiAZProjects(GObject.GObject):
 
     def all(self, archived=True):
         return self.store.all(archived) if self.store is not None else []
+
+    def by_category(self, archived=True):
+        """Every project, those of one category together, the rest last."""
+        return sorted(self.all(archived), key=lambda project: (
+            not project.category, project.category.casefold(), project.category))
 
     def item_of(self, name):
         """The document of this name as the index has it, or read from it."""
@@ -282,9 +289,17 @@ class MiAZProjects(GObject.GObject):
         selected = self._selected_key()
         items = [Project(id=ANY, title=_('Any project')),
                  Project(id=NO_PROJECT, title=_('No project'))]
-        items += [Project(id=project.key, title=project.title)
-                  for project in self.all()
-                  if project.status != ARCHIVED or project.key == selected]
+        category = ''
+        for project in self.by_category():
+            if (project.status == ARCHIVED and selected not in (
+                    project.key, CATEGORY + project.category)):
+                continue
+            if project.category != category:
+                category = project.category
+                if category:
+                    items.append(self._category_choice(category))
+            if project.status != ARCHIVED or project.key == selected:
+                items.append(Project(id=project.key, title=project.title))
         self._populating = True
         try:
             model = self.dropdown.get_model().get_model().get_model()
@@ -292,6 +307,11 @@ class MiAZProjects(GObject.GObject):
             self._select_in_dropdown(selected)
         finally:
             self._populating = False
+
+    @staticmethod
+    def _category_choice(name):
+        return Project(id=CATEGORY + name,
+                       title=_('{category} (all projects)').format(category=name))
 
     def _select_in_dropdown(self, key):
         model = self.dropdown.get_model()
@@ -303,7 +323,8 @@ class MiAZProjects(GObject.GObject):
         return False
 
     def _selected_key(self):
-        """The filter: a project key, NO_PROJECT, or None for any."""
+        """The filter: a project key, CATEGORY and a name, NO_PROJECT, or None
+        for any."""
         item = self.dropdown.get_selected_item() if self.dropdown is not None else None
         return None if item is None or item.id == ANY else item.id
 
@@ -321,6 +342,8 @@ class MiAZProjects(GObject.GObject):
         if self._filter_cache[0] != state:
             if key == NO_PROJECT:
                 chosen = self.all()
+            elif key.startswith(CATEGORY):
+                chosen = self.store.in_category(key[len(CATEGORY):])
             else:
                 chosen = [project for project in [self.get(key)] if project]
             keep = {name for project in chosen for name in project.members}
@@ -329,16 +352,22 @@ class MiAZProjects(GObject.GObject):
 
     def show_documents_of(self, key):
         """The Documents page with this project's documents and no others."""
+        project = self.get(key)
+        self._show_choice(Project(id=key, title=project.title)
+                          if project is not None else None)
+
+    def show_documents_of_category(self, name):
+        """The same with the documents of every project of a category."""
+        self._show_choice(self._category_choice(name))
+
+    def _show_choice(self, choice):
         self.workspace.show_stack_page('workspace-default')
         self.workspace.clear_filters()
-        project = self.get(key)
-        if project is None:
-            return
-        if not self._select_in_dropdown(key):
+        if choice is not None and not self._select_in_dropdown(choice.id):
             # An archived project is not in the list until it is asked for.
             model = self.dropdown.get_model().get_model().get_model()
-            model.append(Project(id=key, title=project.title))
-            self._select_in_dropdown(key)
+            model.append(choice)
+            self._select_in_dropdown(choice.id)
 
     # Working on a project
     def work_on(self, key):

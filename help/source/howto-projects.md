@@ -16,12 +16,12 @@ belong to several projects, and its name never changes because of them.
 
 Projects are on the **Projects** page, beside Documents and Notes
 (<kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>P</kbd>). The list shows the nearest
-deadline first. **Show archived projects** brings back the ones you put away.
+deadline first, inside each [category](#category). **Show archived projects** brings back the ones you put away.
 
 ## Create a project {#create}
 
 1. On the Projects page press **+**, or **New project…** when there is none.
-2. Give it a title. An icon, start and end dates, a deadline and a
+2. Give it a title. An icon, a category, start and end dates, a deadline and a
    description are optional. With [templates](#copy) saved, **Start from** offers
    them.
 3. Choose **Create**.
@@ -31,6 +31,28 @@ deadline first. **Show archived projects** brings back the ones you put away.
 project leaves the sidebar filter and keeps its documents.
 
 The start and end dates are for you to read. They do not choose documents.
+
+## Group projects in categories {#category}
+
+A category keeps related projects together: every tax year under **Taxes**, the
+doctors and dentists of the whole family under **Health**.
+
+1. In the menu of the project choose **Edit…**.
+2. Type a name in **Category**, or press the arrow in that field to choose one
+   you use already.
+3. Choose **Save**.
+
+The list then shows the projects under the name of their category, and those
+without one at the end. Press a name to fold or unfold it.
+
+- **All its documents**: in the menu of the category choose **Show documents**, or
+  pick it in the **Project** filter of the sidebar, for example **Health (all
+  projects)**. Archived projects count too.
+- **Rename…** in the same menu changes it in all its projects. The name of
+  another category joins both.
+
+A project has one category at most, and a category goes away with its last
+project. Copies and templates keep it.
 
 ## Put documents in it {#assign}
 

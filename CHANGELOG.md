@@ -14,6 +14,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **A project has a list of tasks.** Write what you need, tick it when you have it. Tasks can be edited, moved and deleted, and are only text: MiAZ adds no document and ticks no task on its own.
 
+- **Projects can be grouped in categories.** Give a project a category, such as Taxes or Health, and the list shows it under that name, which folds. The Project filter of the sidebar shows the documents of a whole category at once.
+
 - **Project dates are visible outside the Projects page.** The Projects button counts the projects with a deadline in the next 14 days or already past, and the Calendar view marks the deadlines and lists them, each a way to its project.
 
 - **A Projects column in Details.** It names the projects of each document. Hidden until chosen in the column chooser.

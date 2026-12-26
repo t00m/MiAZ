@@ -261,7 +261,8 @@ in the app, with a column in the workspace showing which documents have them
 and a sidebar switch to show only those. They were a plugin until 0.3.
 
 Projects are built in too: the documents of one matter, a deadline, and a list
-of tasks to tick. A project can have notes of its own, be copied for next year,
+of tasks to tick. Projects can be grouped in
+categories. A project can have notes of its own, be copied for next year,
 be saved as a template and exported with an index, and the filename never
 changes. They were a plugin until 0.6.
 

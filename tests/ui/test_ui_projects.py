@@ -718,3 +718,95 @@ def test_the_projects_column(projects, clean_view, monkeypatch):
         workspace.view.cv.sort_by_column(None, 0)
         column.set_visible(False)
         clean_view.pump(0.2)
+
+
+# Categories
+
+@pytest.fixture
+def grouped(page, projects, clean_view):
+    page._folded.clear()
+    projects.store.create('Dentist', category='Health', members=[FIRST])
+    projects.store.create('Braces', category='Health', members=[SECOND])
+    projects.store.create('Taxes 2025', category='Taxes', members=[THIRD])
+    projects.store.create('Cooking')
+    clean_view.pump(0.2)
+    yield page
+    page._folded.clear()
+
+
+def listed(page):
+    """What the list shows, headings in capitals."""
+    found, position = [], 0
+    while (row := page.listbox.get_row_at_index(position)) is not None:
+        if row.get_visible():
+            found.append(row.get_title() if hasattr(row, 'project_key')
+                         else (row.category or 'none').upper())
+        position += 1
+    return found
+
+
+def test_projects_are_listed_under_their_category(grouped, projects, clean_view):
+    assert listed(grouped) == ['HEALTH', 'Braces', 'Dentist', 'TAXES',
+                               'Taxes 2025', 'NONE', 'Cooking']
+    grouped.select('TAXES2025')
+    grouped.listbox.emit('row-activated', grouped.headings['Health'])
+    clean_view.pump(0.2)
+    assert listed(grouped)[:3] == ['HEALTH', 'TAXES', 'Taxes 2025']
+    assert grouped.get_key() == 'TAXES2025'
+    assert grouped._read_folded() == {'health'}
+    # Asking for a project in it opens it.
+    grouped.select('BRACES')
+    assert 'Braces' in listed(grouped)
+
+
+def test_without_categories_the_list_has_no_headings(page, projects, clean_view):
+    projects.store.create('One')
+    clean_view.pump(0.2)
+    assert listed(page) == ['One']
+
+
+def test_a_category_is_typed_or_chosen(grouped, projects, clean_view):
+    grouped.select('COOKING')
+    act(grouped, 'edit')
+    clean_view.pump(0.3)
+    dialog = clean_view.widget('project-details-dialog')
+    dialog.form.category_choices.get_last_child().emit('clicked')
+    assert dialog.form.row_category.get_text() == 'Taxes'
+    dialog.form.row_category.set_text(' health')
+    dialog._respond('apply')
+    clean_view.pump(0.2)
+    assert projects.get('COOKING').category == 'Health'
+    assert 'NONE' not in listed(grouped)
+
+
+def test_a_category_is_renamed_from_its_heading(grouped, projects, clean_view):
+    from MiAZ.frontend.desktop.widgets import projectdialogs
+    dialog = projectdialogs.ask_category_name(projects, 'Health')
+    dialog.entry.set_text('Family health')
+    dialog._respond('apply')
+    clean_view.pump(0.2)
+    assert projects.store.categories() == ['Family health', 'Taxes']
+    assert listed(grouped)[0] == 'FAMILY HEALTH'
+
+
+def test_the_filter_shows_a_whole_category(grouped, projects, clean_view):
+    model = projects.dropdown.get_model()
+    assert [model.get_item(i).title for i in range(model.get_n_items())][2:] == [
+        'Health (all projects)', 'Braces', 'Dentist', 'Taxes (all projects)',
+        'Taxes 2025', 'Cooking']
+    project = projects.get('BRACES')
+    project.status = 'archived'
+    projects.store.save(project)
+    projects.show_documents_of_category('Health')
+    clean_view.pump(0.4)
+    assert set(clean_view.displayed()) == {FIRST, SECOND}
+    projects.store.remove('DENTIST', [FIRST])
+    clean_view.pump(0.4)
+    assert clean_view.displayed() == [SECOND]
+
+
+def test_a_long_category_fits_a_phone(grouped, projects, clean_view):
+    from gi.repository import Gtk
+    projects.store.rename_category('Health', 'Everything about the health of the family')
+    clean_view.pump(0.3)
+    assert grouped.measure(Gtk.Orientation.HORIZONTAL, -1).minimum <= 360

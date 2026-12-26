@@ -366,6 +366,9 @@ automated UI suite, **[K]** needs a paid API key (skip unless you have one).
 - [ ] **10.18f [A]** Projects: Copy as new project… moves the year in the title,
       the dates and the tasks, and none is ticked. Save as template…, then New
       project offers it under Start from.
+- [ ] **10.18g [A]** Projects: give two projects the category Health. They sit
+      under that heading, which folds with a click and with Enter, and is still
+      folded after a restart. Show documents in its menu lists those of both.
 - [ ] **10.19** MiAZPeriodicity: set a periodicity and filter by it. Set, Unset
       and Manage sit directly under Documents > Periodicity.
 - [ ] **10.20** MiAZColumnVisibility: hide and show columns. The choice survives

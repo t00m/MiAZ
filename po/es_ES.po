@@ -9788,3 +9788,20 @@ msgid "{done} of {count} done"
 msgid_plural "{done} of {count} done"
 msgstr[0] "{done} de {count} hecha"
 msgstr[1] "{done} de {count} hechas"
+
+msgid "Choose a category"
+msgstr "Elegir una categoría"
+
+msgid "It changes in {count} project. The name of another category joins both."
+msgid_plural "It changes in {count} projects. The name of another category joins both."
+msgstr[0] "Cambia en {count} proyecto. El nombre de otra categoría une las dos."
+msgstr[1] "Cambia en {count} proyectos. El nombre de otra categoría une las dos."
+
+msgid "No category"
+msgstr "Sin categoría"
+
+msgid "Rename category"
+msgstr "Renombrar categoría"
+
+msgid "{category} (all projects)"
+msgstr "{category} (todos los proyectos)"

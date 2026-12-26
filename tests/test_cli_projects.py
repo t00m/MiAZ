@@ -29,7 +29,7 @@ def run(tmp_path, miaz_env, make_repo, register_repo):
              'members': [BANK],
              'tasks': [{'id': 'a', 'text': 'Bank certificate', 'done': True},
                        {'id': 'b', 'text': 'Property tax', 'done': False}]},
-            {'key': 'CAR', 'title': 'Car', 'members': [CAR]},
+            {'key': 'CAR', 'title': 'Car', 'category': 'Vehicles', 'members': [CAR]},
             {'key': 'TAX2020', 'title': 'Taxes 2020', 'members': [],
              'status': 'archived'}):
         with open(os.path.join(folder, project['key'] + '.json'), 'w',
@@ -59,7 +59,7 @@ def test_a_project_has_to_be_one(run):
 def test_list(run):
     code, out, _err = run('project', 'list')
     assert code == 0
-    assert out.splitlines()[1].split() == ['CAR', 'Car', 'open', '1']
+    assert out.splitlines()[1].split() == ['CAR', 'Car', 'Vehicles', 'open', '1']
     assert '1/2' in out and 'TAX2020' not in out
     records = json.loads(run('project', 'list', '--all', '--json')[1])
     assert [record['key'] for record in records] == ['CAR', 'TAX2020', 'TAX2025']

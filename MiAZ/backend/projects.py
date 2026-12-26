@@ -84,6 +84,8 @@ class Project:
     key: str
     title: str = ''
     icon: str = ''
+    # One name shared with other projects, or none. There is no list of them.
+    category: str = ''
     period_from: str = ''
     period_to: str = ''
     deadline: str = ''
@@ -98,7 +100,7 @@ class Project:
     def to_dict(self) -> dict:
         return {**self.extra,
                 'format': FORMAT, 'key': self.key, 'title': self.title,
-                'icon': self.icon,
+                'icon': self.icon, 'category': self.category,
                 'period': {'from': self.period_from, 'to': self.period_to},
                 'deadline': self.deadline, 'status': self.status,
                 'notes': self.notes, 'members': self.members,
@@ -108,8 +110,8 @@ class Project:
     @classmethod
     def from_dict(cls, data: dict):
         """Rebuild a project. Raises KeyError or TypeError when it is not one."""
-        known = {'format', 'key', 'title', 'icon', 'period', 'deadline',
-                 'status', 'notes', 'members', 'tasks', 'created', *RETIRED}
+        known = {'format', 'key', 'title', 'icon', 'category', 'period',
+                 'deadline', 'status', 'notes', 'members', 'tasks', 'created', *RETIRED}
         period = data.get('period') or {}
         members = data['members']
         expected = data.get('expected') or []
@@ -123,6 +125,7 @@ class Project:
         return cls(
             key=data['key'], title=data.get('title') or data['key'],
             icon=data.get('icon') or '',
+            category=str(data.get('category') or ''),
             period_from=period.get('from') or '',
             period_to=period.get('to') or '',
             deadline=data.get('deadline') or '',
@@ -262,7 +265,8 @@ def new_from(source: Project, key: str, title: str, months: int = 0) -> Project:
     dates, moved by `months`. So do the years in the tasks.
     """
     return Project(
-        key=key, title=title, icon=source.icon, notes=source.notes,
+        key=key, title=title, icon=source.icon, category=source.category,
+        notes=source.notes,
         period_from=shift_date(source.period_from, months),
         period_to=shift_date(source.period_to, months),
         deadline=shift_date(source.deadline, months),
@@ -415,6 +419,32 @@ class ProjectStore:
         self.revision += 1
         self._notify()
         return True
+
+    # Categories
+    def categories(self) -> List[str]:
+        """The categories in use, by name."""
+        return sorted({project.category for project in self._projects.values()
+                       if project.category}, key=str.casefold)
+
+    def in_category(self, name: str) -> List[Project]:
+        return [project for project in self.all() if project.category == name]
+
+    def spell_category(self, name: str, leaving: str = '') -> str:
+        """A typed category the way it is written already: 'taxes' is Taxes.
+        `leaving` is one about to go, whose spelling does not count."""
+        name = ' '.join((name or '').split())
+        return next((known for known in self.categories() if known != leaving
+                     and known.casefold() == name.casefold()), name)
+
+    def rename_category(self, old: str, new: str) -> bool:
+        """Change a category in all its projects. The name of another one
+        joins both."""
+        new, projects = self.spell_category(new, leaving=old), self.in_category(old)
+        if not old or not new or new == old or not projects:
+            return False
+        for project in projects:
+            project.category = new
+        return self.save(*projects)
 
     # Membership
     def projects_of(self, item, archived: bool = True) -> List[Project]:

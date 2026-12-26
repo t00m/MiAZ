@@ -9,8 +9,10 @@ from gettext import gettext as _
 from gettext import ngettext
 
 from gi.repository import Adw
+from gi.repository import Gio
 from gi.repository import GLib
 from gi.repository import Gtk
+from gi.repository import Pango
 
 from MiAZ.backend.icons import project_icon
 from MiAZ.backend.projects import ARCHIVED, OPEN, STATUSES
@@ -22,6 +24,9 @@ from MiAZ.frontend.desktop.widgets.projectview import MiAZProjectView
 
 # Below this width the project takes the place of the list.
 COLLAPSE_BELOW = 720
+
+# App config key: the categories folded in the list, in lower case.
+FOLDED_CONFIG_KEY = 'projects-folded'
 
 def summary(project, documents: int) -> str:
     """One line on where a project stands."""
@@ -39,10 +44,12 @@ def summary(project, documents: int) -> str:
 
 
 def order(project):
-    """What needs attention first: by status, then by deadline, then title."""
+    """By category, those without one last. Inside it what needs attention
+    first: by status, then by deadline, then title."""
     status = STATUSES.index(project.status) if project.status in STATUSES else 0
     # Waiting is still work to do, so it is not pushed under the open ones.
-    return (0 if status < 2 else status, project.deadline or '99999999',
+    return (not project.category, project.category.casefold(), project.category,
+            0 if status < 2 else status, project.deadline or '99999999',
             project.title.casefold())
 
 
@@ -58,6 +65,9 @@ class MiAZProjectsPage(Adw.BreakpointBin):
         self.app = service.app
         self._key = None
         self._rows = {}
+        # Category to the row that heads it. Empty when no project has one.
+        self.headings = {}
+        self._folded = self._read_folded()
         self._rebuilding = False
         # Set while the page is off screen and something changed meanwhile.
         self._stale = True
@@ -155,11 +165,18 @@ class MiAZProjectsPage(Adw.BreakpointBin):
         try:
             while (row := self.listbox.get_row_at_index(0)) is not None:
                 self.listbox.remove(row)
-            self._rows = {}
+            self._rows, self.headings = {}, {}
+            grouped = any(project.category for project in shown)
             for project in shown:
+                if grouped and project.category not in self.headings:
+                    heading = self._build_heading(project.category, [
+                        one for one in shown if one.category == project.category])
+                    self.listbox.append(heading)
+                    self.headings[project.category] = heading
                 row = self._build_row(project, len(project.documents(items)))
                 self.listbox.append(row)
                 self._rows[project.key] = row
+                row.set_visible(not (grouped and self._is_folded(project.category)))
             if self._key not in self._rows:
                 self._key = shown[0].key if shown else None
             if self._key is not None:
@@ -170,6 +187,84 @@ class MiAZProjectsPage(Adw.BreakpointBin):
         self.stack.set_visible_child_name('projects' if projects else 'empty')
         self.view.show_project(self._key)
 
+    # Categories
+    def _read_folded(self):
+        appconf = self.app.get_config('App')
+        folded = appconf.get(FOLDED_CONFIG_KEY) if appconf is not None else None
+        return set(folded) if isinstance(folded, list) else set()
+
+    def _is_folded(self, category):
+        return category.casefold() in self._folded
+
+    def _fold(self, category, folded):
+        if folded:
+            self._folded.add(category.casefold())
+        else:
+            self._folded.discard(category.casefold())
+        appconf = self.app.get_config('App')
+        if appconf is not None:
+            appconf.set(FOLDED_CONFIG_KEY, sorted(self._folded))
+
+    def _build_heading(self, category, projects):
+        """The name of a category. Pressing it hides or shows its projects."""
+        folded = self._is_folded(category)
+        name = category or _('No category')
+        box = Gtk.Box(spacing=6)
+        box.append(Gtk.Image.new_from_icon_name(
+            'pan-end-symbolic' if folded else 'pan-down-symbolic'))
+        label = Gtk.Label(label=name, xalign=0.0, hexpand=True,
+                          ellipsize=Pango.EllipsizeMode.END)
+        label.add_css_class('heading')
+        box.append(label)
+        if folded:
+            # What the hidden rows would say.
+            days = min((project.days_left() for project in projects if project.due),
+                       default=None)
+            if days is not None and days <= SOON_DAYS:
+                box.append(self._build_alarm(days))
+            count = Gtk.Label(label=str(len(projects)))
+            count.add_css_class('dim-label')
+            box.append(count)
+        if category:
+            box.append(self._build_heading_menu(category))
+        row = Gtk.ListBoxRow(child=box, selectable=False)
+        row.update_property([Gtk.AccessibleProperty.LABEL], [name])
+        row.update_state([Gtk.AccessibleState.EXPANDED], [not folded])
+        row.category = category
+        return row
+
+    def _build_heading_menu(self, category):
+        actions = Gio.SimpleActionGroup()
+        menu = Gio.Menu()
+        for name, label, handler in (
+                ('show', _('Show documents'),
+                 lambda: self.service.show_documents_of_category(category)),
+                ('rename', _('Rename…'),
+                 lambda: projectdialogs.ask_category_name(self.service, category))):
+            action = Gio.SimpleAction.new(name, None)
+            action.connect('activate', lambda _a, _p, run=handler: run())
+            actions.add_action(action)
+            menu.append(label, f'category.{name}')
+        button = Gtk.MenuButton(icon_name='view-more-symbolic', menu_model=menu,
+                                valign=Gtk.Align.CENTER,
+                                tooltip_text=_('More actions'))
+        button.add_css_class('flat')
+        button.insert_action_group('category', actions)
+        return button
+
+    def _toggle_heading(self, category):
+        self._fold(category, not self._is_folded(category))
+        self.refresh()
+        # The rows are new ones: the keyboard stays where it was.
+        self.headings[category].grab_focus()
+
+    @staticmethod
+    def _build_alarm(days):
+        alarm = Gtk.Image.new_from_icon_name('io.github.t00m.MiAZ-dialog-warning-symbolic')
+        alarm.set_tooltip_text(deadline_text(days))
+        alarm.add_css_class('error' if days < 0 else 'warning')
+        return alarm
+
     def _build_row(self, project, documents):
         row = Adw.ActionRow(title=GLib.markup_escape_text(project.title),
                             subtitle=GLib.markup_escape_text(
@@ -178,10 +273,7 @@ class MiAZProjectsPage(Adw.BreakpointBin):
         row.add_prefix(Gtk.Image.new_from_icon_name(project_icon(project.icon)))
         days = project.days_left() if project.due else None
         if days is not None and days <= SOON_DAYS:
-            alarm = Gtk.Image.new_from_icon_name('io.github.t00m.MiAZ-dialog-warning-symbolic')
-            alarm.set_tooltip_text(deadline_text(days))
-            alarm.add_css_class('error' if days < 0 else 'warning')
-            row.add_suffix(alarm)
+            row.add_suffix(self._build_alarm(days))
         if project.key == self.service.active_key:
             mark = Gtk.Image.new_from_icon_name('io.github.t00m.MiAZ-document-edit-symbolic')
             mark.set_tooltip_text(_('You are working on this project'))
@@ -193,9 +285,12 @@ class MiAZProjectsPage(Adw.BreakpointBin):
     # Choosing
     def select(self, key):
         """Show a project, archived or not."""
-        if self.service.get(key) is None:
+        project = self.service.get(key)
+        if project is None:
             return
         self._key = key
+        if self._is_folded(project.category):
+            self._fold(project.category, False)
         self.refresh()
         self.split.set_show_content(True)
 
@@ -208,7 +303,10 @@ class MiAZProjectsPage(Adw.BreakpointBin):
         self._key = row.project_key
         self.view.show_project(self._key)
 
-    def _on_row_activated(self, _listbox, _row):
+    def _on_row_activated(self, _listbox, row):
+        if not hasattr(row, 'project_key'):
+            self._toggle_heading(row.category)
+            return
         self.split.set_show_content(True)
 
     def _on_new(self, *_args):

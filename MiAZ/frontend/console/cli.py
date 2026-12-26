@@ -247,7 +247,7 @@ def find_project(app, text, stderr):
     return None
 
 
-PROJECT_COLUMNS = (('KEY', None), ('TITLE', None), ('STATUS', None),
+PROJECT_COLUMNS = (('KEY', None), ('TITLE', None), ('CATEGORY', None), ('STATUS', None),
                    ('DEADLINE', None), ('TASKS', None), ('DOCUMENTS', None))
 
 
@@ -273,7 +273,8 @@ def _project_list(app, args, documents, stdout, stderr):
     records = []
     for project in projects:
         records.append({
-            'key': project.key, 'title': project.title, 'status': project.status,
+            'key': project.key, 'title': project.title,
+            'category': project.category, 'status': project.status,
             'deadline': project.deadline, 'days_left': project.days_left(),
             'tasks': len(project.tasks), 'tasks_done': project.tasks_done,
             'documents': len(project.documents(documents))})
@@ -282,7 +283,8 @@ def _project_list(app, args, documents, stdout, stderr):
         stdout.write('\n')
         return 0
     write_table(PROJECT_COLUMNS, [
-        [record['key'], record['title'], record['status'], record['deadline'],
+        [record['key'], record['title'], record['category'], record['status'],
+         record['deadline'],
          f"{record['tasks_done']}/{record['tasks']}"
          if record['tasks'] else '', str(record['documents'])]
         for record in records], stdout)
