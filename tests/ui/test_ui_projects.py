@@ -418,6 +418,46 @@ def test_a_rename_is_followed_on_disk(projects, clean_view):
     assert projects.get('HOUSE').members == [FIRST]
 
 
+def test_the_ticks_are_grouped_and_can_be_searched(projects, clean_view):
+    projects.store.create('Ortodoncia Tirso', category='Health')
+    projects.store.create('AOK', category='Health')
+    projects.store.create('Clínico & más', category='Health')
+    projects.store.create('Enpal.de', category='Housing')
+    projects.store.create('Trip')
+    dialog, ticks = open_ticks(projects, clean_view, FIRST)
+
+    def shown():
+        found, position = [], 0
+        while (row := ticks.listbox.get_row_at_index(position)) is not None:
+            if row.get_child_visible():
+                if row.get_header() is not None:
+                    found.append(row.get_header().get_text().upper())
+                found.append(row.get_title())
+            position += 1
+        return found
+
+    def search(text):
+        ticks.search.set_text(text)
+        clean_view.pump(0.4)
+        return shown()
+    assert shown() == ['HEALTH', 'AOK', 'Clínico & más', 'Ortodoncia Tirso',
+                       'HOUSING', 'Enpal.de', 'NO CATEGORY', 'Trip']
+    assert search('tirso') == ['HEALTH', 'Ortodoncia Tirso']
+    assert search('health clinico') == ['HEALTH', 'Clínico & más']
+    assert search('housing') == ['HOUSING', 'Enpal.de']
+    ticks.checks['ENPALDE'].set_active(True)
+    assert search('nothing like it') == []
+    # A tick out of sight still counts, and a new project is in sight.
+    assert ticks.get_changes() == (['ENPALDE'], [])
+    ticks.entry.set_text('Zoo')
+    ticks.entry.emit('apply')
+    clean_view.pump(0.4)
+    assert ticks.search.get_text() == ''
+    assert shown()[-3:] == ['NO CATEGORY', 'Trip', 'Zoo']
+    dialog.close()
+    clean_view.pump(0.2)
+
+
 def test_the_rename_tab_ticks(projects, clean_view):
     from MiAZ.frontend.desktop.widgets.projectticks import MiAZProjectTab
     projects.store.create('Taxes')
@@ -1024,6 +1064,9 @@ def middle(page, position, offset):
 def test_a_task_is_dropped_where_the_line_is(tasks, page, projects, clean_view,
                                              dragged, over, offset, expected):
     from MiAZ.frontend.desktop.widgets.projectview import TaskDrag
+    # A busy machine may not have placed the rows yet.
+    clean_view.wait_until(lambda: middle(page, 0, 0) < middle(page, 4, 0),
+                          message='the tasks to be laid out')
     view, y = page.view, middle(page, over, offset)
     revision = projects.store.revision
     view.task_drop.emit('motion', 10, y)

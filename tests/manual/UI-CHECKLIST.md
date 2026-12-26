@@ -379,6 +379,9 @@ automated UI suite, **[K]** needs a paid API key (skip unless you have one).
 - [ ] **10.18j [A]** Projects: in the menu above the list, Sort by Name and
       Deadline change the order inside each category. The choice is still there
       after a restart.
+- [ ] **10.18k [A]** Rename a document, Projects tab: the projects are under
+      their category, and Search projects stays on top while the list scrolls. A
+      part of a name or of a category narrows it. The same in Add to project….
 - [ ] **10.18h [A]** Projects: Manage templates… in the menu above the list
       renames a template and deletes one, with Undo inside the dialog. Save as
       template… under a name in use asks before replacing it.

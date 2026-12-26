@@ -14,7 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **A project has a list of tasks.** Write what you need, tick it when you have it. Tasks can be edited, deleted, and moved by dragging or with two arrow buttons, and work without documents. When a document arrives you can link it to its task: the task is ticked and shows the document under it, until you press **Unlink**. MiAZ links nothing on its own.
 
-- **Projects can be grouped in categories.** Give a project a category, such as Taxes or Health, and the list shows it under that name, which folds. The Project filter of the sidebar shows the documents of a whole category at once. **New category…** and **Choose projects…** group several projects in one go, and the menu of a category renames or removes it.
+- **Projects can be grouped in categories.** Give a project a category, such as Taxes or Health, and the list shows it under that name, which folds. The Project filter of the sidebar shows the documents of a whole category at once. **New category…** and **Choose projects…** group several projects in one go, and the menu of a category renames or removes it. Adding a document to a project, from the menu or while renaming, lists the projects under their category too, with a search box above.
 
 - **Project dates are visible outside the Projects page.** The Projects button counts the projects with a deadline in the next 14 days or already past, and the Calendar view marks the deadlines and lists them, each a way to its project.
 

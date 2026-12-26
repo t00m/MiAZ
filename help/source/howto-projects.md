@@ -73,6 +73,10 @@ project. Copies and templates keep it.
 - **While renaming**: press <kbd>F2</kbd> and use the **Projects** tab.
 - **From the project**: **Add…** beside Documents.
 
+The first two list the projects under their category. When there are many, type
+part of a name or of a category in **Search projects**. What you ticked stays
+ticked when the search hides it.
+
 A document is in a project only because you put it there.
 
 **Remove from all projects…** (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd>)

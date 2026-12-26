@@ -9893,3 +9893,9 @@ msgstr[1] "{count} bajo sus tareas"
 
 msgid "Sort by"
 msgstr "Ordenar por"
+
+msgid "Search projects"
+msgstr "Buscar proyectos"
+
+msgid "No project found"
+msgstr "No se ha encontrado ningún proyecto"
