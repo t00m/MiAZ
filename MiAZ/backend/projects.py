@@ -239,6 +239,13 @@ def days_until(value: str, today=None) -> Optional[int]:
     return (day - (today or datetime.now().date())).days
 
 
+def title_key(title: str) -> str:
+    """What titles are sorted by: case and accents make no difference."""
+    plain = unicodedata.normalize('NFKD', title or '')
+    return ''.join(char for char in plain
+                   if not unicodedata.combining(char)).casefold()
+
+
 # Keys
 
 def make_key(title: str, taken=()) -> str:
@@ -400,7 +407,7 @@ class ProjectStore:
         """Every project, by title."""
         found = [project for project in self._projects.values()
                  if archived or project.status != ARCHIVED]
-        return sorted(found, key=lambda project: (project.title.casefold(),
+        return sorted(found, key=lambda project: (title_key(project.title),
                                                   project.key))
 
     def get(self, key: str) -> Optional[Project]:

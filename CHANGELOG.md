@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- **Projects have a page of their own.** Projects used to be a plugin with a name and a list of documents. They are now part of MiAZ, on a **Projects** page beside Documents and Notes, with an icon, period, deadline, status and description. The list puts the nearest deadline first and says how many tasks are left.
+- **Projects have a page of their own.** Projects used to be a plugin with a name and a list of documents. They are now part of MiAZ, on a **Projects** page beside Documents and Notes, with an icon, period, deadline, status and description. The list is sorted by name or by deadline, as you choose in its menu, and says how many tasks are left.
 
 - **A project has a list of tasks.** Write what you need, tick it when you have it. Tasks can be edited, deleted, and moved by dragging or with two arrow buttons, and work without documents. When a document arrives you can link it to its task: the task is ticked and shows the document under it, until you press **Unlink**. MiAZ links nothing on its own.
 

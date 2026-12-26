@@ -15,8 +15,13 @@ year. It keeps them together, with a list of tasks you tick. A document can
 belong to several projects, and its name never changes because of them.
 
 Projects are on the **Projects** page, beside Documents and Notes
-(<kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>P</kbd>). The list shows the nearest
-deadline first, inside each [category](#category). **Show archived projects** brings back the ones you put away.
+(<kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>P</kbd>). The list is in order of
+name, inside each [category](#category). **Show archived projects** brings back
+the ones you put away.
+
+To change the order, open the menu above the list and choose **Sort by**
+**Name** or **Deadline**. Deadline puts the nearest one first, and finished
+projects after the others. MiAZ remembers your choice.
 
 ## Create a project {#create}
 

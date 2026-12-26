@@ -162,7 +162,37 @@ def test_the_page_starts_with_an_invitation(page, clean_view):
     assert '30/06/2026' in page.view.window_title.get_subtitle()
 
 
-def test_the_list_puts_the_nearest_deadline_first(page, projects, clean_view):
+@pytest.fixture
+def by_deadline(page):
+    page.actions.change_action_state('sort', GLib.Variant('s', 'deadline'))
+    yield page
+    page.actions.change_action_state('sort', GLib.Variant('s', 'name'))
+
+
+def test_the_list_is_by_name_until_told_otherwise(page, projects, clean_view):
+    projects.store.create('Taxes 2026', category='Taxes', deadline='20200101')
+    done = projects.store.create('taxes 2025', category='Taxes')
+    done.status = 'done'
+    projects.store.save(done)
+    projects.store.create('Taxes 2024', category='Taxes')
+    projects.store.create('Álbum')
+    projects.store.create('Boat')
+    clean_view.pump(0.2)
+    assert listed(page) == ['TAXES', 'Taxes 2024', 'taxes 2025', 'Taxes 2026',
+                            'NONE', 'Álbum', 'Boat']
+    page.select('BOAT')
+    try:
+        page.actions.change_action_state('sort', GLib.Variant('s', 'deadline'))
+        assert listed(page)[:4] == ['TAXES', 'Taxes 2026', 'Taxes 2024',
+                                    'taxes 2025']
+        assert page.get_key() == 'BOAT'
+        assert page._read_order() == 'deadline'
+    finally:
+        page.actions.change_action_state('sort', GLib.Variant('s', 'name'))
+    assert page._read_order() == 'name'
+
+
+def test_the_nearest_deadline_goes_first(by_deadline, page, projects, clean_view):
     projects.store.create('Aunt', deadline='')
     projects.store.create('Late', deadline='20200101')
     projects.store.create('Soon', deadline='20990101')
@@ -653,7 +683,8 @@ def test_a_toast_shows_an_ampersand(projects, clean_view):
     toast.dismiss()
 
 
-def test_near_and_late_dates_are_counted_on_the_button(page, projects, clean_view):
+def test_near_and_late_dates_are_counted_on_the_button(by_deadline, page,
+                                                       projects, clean_view):
     button = projects._stack_page
     projects.store.create('Far', deadline=day(200))
     assert (button.get_badge_number(), button.get_needs_attention()) == (0, False)

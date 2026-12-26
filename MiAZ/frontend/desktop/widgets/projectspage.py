@@ -15,7 +15,7 @@ from gi.repository import Gtk
 from gi.repository import Pango
 
 from MiAZ.backend.icons import project_icon
-from MiAZ.backend.projects import ARCHIVED, OPEN, STATUSES
+from MiAZ.backend.projects import ARCHIVED, OPEN, STATUSES, title_key
 from MiAZ.frontend.desktop.widgets import projectdialogs
 from MiAZ.frontend.desktop.widgets.projectdialogs import (SOON_DAYS,
                                                           STATUS_LABELS,
@@ -29,6 +29,10 @@ COMPACT_BELOW = 480
 
 # App config key: the categories folded in the list, in lower case.
 FOLDED_CONFIG_KEY = 'projects-folded'
+# App config key: what the projects of a category are sorted by.
+ORDER_CONFIG_KEY = 'projects-order'
+BY_NAME, BY_DEADLINE = 'name', 'deadline'
+
 
 def summary(project, documents: int) -> str:
     """One line on where a project stands."""
@@ -45,14 +49,17 @@ def summary(project, documents: int) -> str:
     return ' · '.join(part for part in parts if part)
 
 
-def order(project):
-    """By category, those without one last. Inside it what needs attention
-    first: by status, then by deadline, then title."""
+def order(project, by=BY_NAME):
+    """By category, those without one last. Inside it by name, or what needs
+    attention first: by status, then by deadline, then name."""
+    group = (not project.category, project.category.casefold(), project.category)
+    name = (title_key(project.title), project.key)
+    if by != BY_DEADLINE:
+        return group + name
     status = STATUSES.index(project.status) if project.status in STATUSES else 0
     # Waiting is still work to do, so it is not pushed under the open ones.
-    return (not project.category, project.category.casefold(), project.category,
-            0 if status < 2 else status, project.deadline or '99999999',
-            project.title.casefold())
+    return group + (0 if status < 2 else status,
+                    project.deadline or '99999999') + name
 
 
 class MiAZProjectsPage(Adw.BreakpointBin):
@@ -70,6 +77,7 @@ class MiAZProjectsPage(Adw.BreakpointBin):
         # Category to the row that heads it. Empty when no project has one.
         self.headings = {}
         self._folded = self._read_folded()
+        self._order = self._read_order()
         self._rebuilding = False
         # Set while the page is off screen and something changed meanwhile.
         self._stale = True
@@ -155,6 +163,15 @@ class MiAZProjectsPage(Adw.BreakpointBin):
             action.connect('activate', handler)
             actions.add_action(action)
             menu.append(label, f'projects.{name}')
+        sort = Gio.SimpleAction.new_stateful(
+            'sort', GLib.VariantType.new('s'), GLib.Variant('s', self._order))
+        sort.connect('change-state', self._on_sort)
+        actions.add_action(sort)
+        section = Gio.Menu()
+        section.append(_('Name'), f'projects.sort::{BY_NAME}')
+        section.append(_('Deadline'), f'projects.sort::{BY_DEADLINE}')
+        menu.append_section(_('Sort by'), section)
+        self.actions = actions
         self.insert_action_group('projects', actions)
         header.pack_end(Gtk.MenuButton(
             icon_name='view-more-symbolic', menu_model=menu,
@@ -189,7 +206,7 @@ class MiAZProjectsPage(Adw.BreakpointBin):
         shown = [project for project in projects
                  if project.status != ARCHIVED or project.key == self._key
                  or self.toggle_archived.get_active()]
-        shown.sort(key=order)
+        shown.sort(key=lambda project: order(project, self._order))
         items = self.service.index.documents()
 
         self._rebuilding = True
@@ -218,6 +235,19 @@ class MiAZProjectsPage(Adw.BreakpointBin):
         self.stack.set_visible_child_name('projects' if projects else 'empty')
         self.button_templates.set_visible(bool(self.service.templates.keys()))
         self.view.show_project(self._key)
+
+    def _read_order(self):
+        appconf = self.app.get_config('App')
+        by = appconf.get(ORDER_CONFIG_KEY) if appconf is not None else None
+        return BY_DEADLINE if by == BY_DEADLINE else BY_NAME
+
+    def _on_sort(self, action, value):
+        action.set_state(value)
+        self._order = value.get_string()
+        appconf = self.app.get_config('App')
+        if appconf is not None:
+            appconf.set(ORDER_CONFIG_KEY, self._order)
+        self.refresh()
 
     # Categories
     def _read_folded(self):

@@ -9890,3 +9890,6 @@ msgid "{count} under its task"
 msgid_plural "{count} under their tasks"
 msgstr[0] "{count} bajo su tarea"
 msgstr[1] "{count} bajo sus tareas"
+
+msgid "Sort by"
+msgstr "Ordenar por"

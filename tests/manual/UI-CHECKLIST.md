@@ -376,6 +376,9 @@ automated UI suite, **[K]** needs a paid API key (skip unless you have one).
       folded after a restart. Show documents in its menu lists those of both.
       New category… and Choose projects… group several with ticks.
       Remove category leaves both projects in the list, and Undo brings it back.
+- [ ] **10.18j [A]** Projects: in the menu above the list, Sort by Name and
+      Deadline change the order inside each category. The choice is still there
+      after a restart.
 - [ ] **10.18h [A]** Projects: Manage templates… in the menu above the list
       renames a template and deletes one, with Undo inside the dialog. Save as
       template… under a name in use asks before replacing it.
