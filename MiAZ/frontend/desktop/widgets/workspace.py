@@ -1447,6 +1447,9 @@ class MiAZWorkspace(Gtk.Box):
             " background-image: image(alpha(currentColor, 0.08));"
             " outline: 2px dashed alpha(currentColor, 0.45);"
             " outline-offset: -4px; }"
+            # Where a dragged task would land.
+            " .miaz-drop-above { box-shadow: inset 0 2px @accent_color; }"
+            " .miaz-drop-below { box-shadow: inset 0 -2px @accent_color; }"
             # The actions bar under the views bar is a tinted band with no
             # line of its own; the separator under it closes it off. Adwaita
             # draws that line as a border on some versions and as an inset

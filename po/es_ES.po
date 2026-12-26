@@ -9861,3 +9861,6 @@ msgstr "Elegir proyectos…"
 
 msgid "Projects in {category}"
 msgstr "Proyectos de {category}"
+
+msgid "Drag to move the task"
+msgstr "Arrastre para mover la tarea"

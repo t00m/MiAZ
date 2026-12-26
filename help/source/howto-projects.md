@@ -82,6 +82,9 @@ Under **Tasks** write a line in **Add a task** and press <kbd>Enter</kbd>, for
 example "Bank certificate". Tick it when you have it. MiAZ never ticks anything
 for you.
 
+To put the tasks in your order, drag one by the dots on its left, or use the two
+arrows on its right. The order is kept in copies and templates.
+
 The menu of a task has **Edit…**, **Move up**, **Move down** and **Delete**,
 which can be undone. The list of projects says how many tasks are left in each.
 

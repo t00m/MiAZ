@@ -363,6 +363,8 @@ automated UI suite, **[K]** needs a paid API key (skip unless you have one).
 - [ ] **10.18e [A]** Projects: write three tasks one after another with Enter,
       without the mouse. Tick one with the space bar: the focus stays on it and
       the list on the left counts the tasks left. Delete one and undo it.
+      Drag a task by its dots: a line shows where it lands. Press the up arrow
+      of the last task with Enter until it is the first.
 - [ ] **10.18f [A]** Projects: Copy as new project… moves the year in the title,
       the dates and the tasks, and none is ticked. Save as template…, then New
       project offers it under Start from.

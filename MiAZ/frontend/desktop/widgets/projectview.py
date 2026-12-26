@@ -12,6 +12,7 @@ from gi.repository import Adw
 from gi.repository import Gdk
 from gi.repository import Gio
 from gi.repository import GLib
+from gi.repository import GObject
 from gi.repository import Gtk
 from gi.repository import Pango
 
@@ -24,6 +25,18 @@ from MiAZ.frontend.desktop.widgets import projectdialogs as dialogs
 # Rows are widgets, not a list view. A project is 10 to 40 documents; more are
 # seen on the Documents page.
 MAX_ROWS = 100
+
+
+class TaskDrag(GObject.Object):
+    """A task being dragged. A type of its own, so that no text or file from
+    elsewhere can be dropped among the tasks."""
+
+    __gtype_name__ = 'MiAZTaskDrag'
+
+    def __init__(self, project_key='', task_id=''):
+        super().__init__()
+        self.project_key = project_key
+        self.task_id = task_id
 
 
 class MiAZProjectView(Adw.NavigationPage):
@@ -160,8 +173,76 @@ class MiAZProjectView(Adw.NavigationPage):
             dialogs.ask_task(self.service, project, task)
 
     def _on_move_task(self, project, task_id, steps):
-        if project.move_task(task_id, steps):
-            self.service.store.save(project)
+        if not steps or not project.move_task(task_id, steps):
+            return
+        self.service.store.save(project)
+        # The rows are new ones: the same button of the same task keeps the
+        # keyboard, or the other one when the task is at an end.
+        buttons = self.move_buttons.get(task_id)
+        if buttons is not None:
+            up, down = buttons
+            wanted, other = (up, down) if steps < 0 else (down, up)
+            (wanted if wanted.get_sensitive() else other).grab_focus()
+
+    # Dragging a task
+    def _add_drag(self, handle, row, task_id):
+        source = Gtk.DragSource(actions=Gdk.DragAction.MOVE)
+        source.connect('prepare', lambda *_a: Gdk.ContentProvider.new_for_value(
+            TaskDrag(self.key, task_id)))
+
+        def begin(_source, _drag):
+            source.set_icon(Gtk.WidgetPaintable.new(row), 0, row.get_height() // 2)
+            row.set_opacity(0.5)
+        source.connect('drag-begin', begin)
+        source.connect('drag-end', lambda *_a: row.set_opacity(1))
+        handle.add_controller(source)
+
+    def _drop_position(self, y):
+        """Above which task a drop at this height lands. After the last one it
+        is their number."""
+        total = len(self.checks)
+        for position in range(total):
+            row = self.tasks_list.get_row_at_index(position)
+            known, bounds = row.compute_bounds(self.tasks_list)
+            if known and y < bounds.get_y() + bounds.get_height() / 2:
+                return position
+        return total
+
+    def _mark_drop(self, position=None):
+        """A line where the task would land, or none."""
+        if self._drop_mark is not None:
+            row, css = self._drop_mark
+            row.remove_css_class(css)
+            self._drop_mark = None
+        if position is None or not self.checks:
+            return
+        last = position == len(self.checks)
+        row = self.tasks_list.get_row_at_index(position - 1 if last else position)
+        css = 'miaz-drop-below' if last else 'miaz-drop-above'
+        row.add_css_class(css)
+        self._drop_mark = (row, css)
+
+    def _on_drag_over(self, _target, _x, y):
+        self._mark_drop(self._drop_position(y))
+        return Gdk.DragAction.MOVE
+
+    def _on_drop_task(self, _target, dragged, _x, y):
+        position = self._drop_position(y)
+        self._mark_drop()
+        project = self.service.get(self.key)
+        task = project.get_task(dragged.task_id) if project is not None else None
+        if task is None or dragged.project_key != self.key:
+            return False
+        start = project.tasks.index(task)
+        # Taking the task out moves up those after it.
+        steps = position - start - (1 if position > start else 0)
+
+        def move():
+            self._on_move_task(project, task.id, steps)
+            return GLib.SOURCE_REMOVE
+        # Moving makes the rows again, and the drag still needs its own.
+        GLib.idle_add(move)
+        return True
 
     def _on_delete_task(self, project, task_id):
         task = project.get_task(task_id)
@@ -222,6 +303,15 @@ class MiAZProjectView(Adw.NavigationPage):
         # Task id to its check button, and what the rows were made from.
         self.checks = {}
         self._tasks_shown = None
+        # Task id to its two buttons, and the row with the drop line.
+        self.move_buttons = {}
+        self._drop_mark = None
+        self.task_drop = Gtk.DropTarget.new(TaskDrag, Gdk.DragAction.MOVE)
+        self.task_drop.connect('enter', self._on_drag_over)
+        self.task_drop.connect('motion', self._on_drag_over)
+        self.task_drop.connect('leave', lambda *_a: self._mark_drop())
+        self.task_drop.connect('drop', self._on_drop_task)
+        self.tasks_list.add_controller(self.task_drop)
         self.documents_list, self.documents_group = self._add_group(
             _('Documents'), _('Add…'), 'project.add-document')
         self.notes_list, self.notes_group = self._add_group(
@@ -383,9 +473,10 @@ class MiAZProjectView(Adw.NavigationPage):
         shown = (project.key, [(task.id, task.text) for task in project.tasks])
         if shown != self._tasks_shown:
             self._tasks_shown = shown
+            self._mark_drop()
             while (row := self.tasks_list.get_row_at_index(0)) is not self.task_entry:
                 self.tasks_list.remove(row)
-            self.checks = {}
+            self.checks, self.move_buttons = {}, {}
             for position, task in enumerate(project.tasks):
                 self.tasks_list.insert(
                     self._task_row(task, position, total), position)
@@ -405,6 +496,15 @@ class MiAZProjectView(Adw.NavigationPage):
         row.add_prefix(check)
         row.set_activatable_widget(check)
         self.checks[task.id] = check
+        if total > 1:
+            handle = Gtk.Image.new_from_icon_name(
+                'io.github.t00m.MiAZ-drag-handle-symbolic')
+            handle.add_css_class('dim-label')
+            handle.set_tooltip_text(_('Drag to move the task'))
+            handle.set_cursor(Gdk.Cursor.new_from_name('grab'))
+            row.add_prefix(handle)
+            self._add_drag(handle, row, task.id)
+            self._add_move_buttons(row, task, position, total)
         move = []
         if position > 0:
             move.append((_('Move up'), 'task-up', task.id))
@@ -413,6 +513,26 @@ class MiAZProjectView(Adw.NavigationPage):
         self._add_menu(row, [[(_('Edit…'), 'task-edit', task.id)], move,
                              [(_('Delete'), 'task-delete', task.id)]])
         return row
+
+    def _add_move_buttons(self, row, task, position, total):
+        buttons = []
+        for icon, label, action, possible in (
+                ('move-up', _('Move up'), 'task-up', position > 0),
+                ('move-down', _('Move down'), 'task-down', position < total - 1)):
+            button = Gtk.Button(icon_name=f'io.github.t00m.MiAZ-{icon}-symbolic',
+                                tooltip_text=label, valign=Gtk.Align.CENTER,
+                                sensitive=possible)
+            button.add_css_class('flat')
+            # Not an action name: that would turn the button on by itself.
+            button.connect('clicked', lambda _b, name=action:
+                           self.actions.activate_action(
+                               name, GLib.Variant('s', task.id)))
+            buttons.append(button)
+        box = Gtk.Box(valign=Gtk.Align.CENTER)
+        for button in buttons:
+            box.append(button)
+        row.add_suffix(box)
+        self.move_buttons[task.id] = tuple(buttons)
 
     def _fill_documents(self, project, members, items):
         self._clear(self.documents_list)

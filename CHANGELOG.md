@@ -12,7 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Projects have a page of their own.** Projects used to be a plugin with a name and a list of documents. They are now part of MiAZ, on a **Projects** page beside Documents and Notes, with an icon, period, deadline, status and description. The list puts the nearest deadline first and says how many tasks are left.
 
-- **A project has a list of tasks.** Write what you need, tick it when you have it. Tasks can be edited, moved and deleted, and are only text: MiAZ adds no document and ticks no task on its own.
+- **A project has a list of tasks.** Write what you need, tick it when you have it. Tasks can be edited, deleted, and moved by dragging or with two arrow buttons, and are only text: MiAZ adds no document and ticks no task on its own.
 
 - **Projects can be grouped in categories.** Give a project a category, such as Taxes or Health, and the list shows it under that name, which folds. The Project filter of the sidebar shows the documents of a whole category at once. **New category…** and **Choose projects…** group several projects in one go, and the menu of a category renames or removes it.
 

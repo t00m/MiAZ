@@ -939,3 +939,100 @@ def test_a_heading_says_if_it_is_open_with_a_number(grouped, monkeypatch):
     grouped._toggle_heading('Health')
     assert [(type(value), value) for value in given] == [
         (int, 0), (int, 1), (int, 1)]
+
+
+@pytest.fixture
+def tasks(page, projects, clean_view):
+    project = projects.store.create('Taxes')
+    page.select('TAXES')
+    for text in ('One', 'Two', 'Three', 'Four'):
+        add_task(page, text)
+    clean_view.pump(0.3)
+    return project
+
+
+def test_the_arrows_move_a_task_and_keep_the_keyboard(tasks, page, clean_view):
+    three = tasks.tasks[2].id
+    first, last = tasks.tasks[0].id, tasks.tasks[3].id
+    buttons = page.view.move_buttons
+    assert [buttons[key][0].get_sensitive() for key in (first, three, last)] == [
+        False, True, True]
+    assert [buttons[key][1].get_sensitive() for key in (first, three, last)] == [
+        True, True, False]
+    page.view.move_buttons[three][0].emit('clicked')
+    clean_view.pump(0.2)
+    assert task_titles(page) == ['One', 'Three', 'Two', 'Four']
+    window = page.get_root()
+    assert window.get_focus() is page.view.move_buttons[three][0]
+    page.view.move_buttons[three][0].emit('clicked')
+    clean_view.pump(0.2)
+    assert task_titles(page)[0] == 'Three'
+    assert window.get_focus() is page.view.move_buttons[three][1]
+
+
+def test_one_task_has_nowhere_to_go(page, projects, clean_view):
+    projects.store.create('Taxes')
+    page.select('TAXES')
+    add_task(page, 'One')
+    assert page.view.move_buttons == {}
+
+
+def middle(page, position, offset):
+    """A height just above or below the middle of a row."""
+    row = page.view.tasks_list.get_row_at_index(position)
+    _known, bounds = row.compute_bounds(page.view.tasks_list)
+    return bounds.get_y() + bounds.get_height() / 2 + offset
+
+
+@pytest.mark.parametrize('dragged, over, offset, expected', [
+    (0, 2, 3, ['Two', 'Three', 'One', 'Four']),
+    (3, 0, -3, ['Four', 'One', 'Two', 'Three']),
+    (0, 4, 3, ['Two', 'Three', 'Four', 'One']),
+    (1, 1, 3, ['One', 'Two', 'Three', 'Four']),
+    (1, 1, -3, ['One', 'Two', 'Three', 'Four'])])
+def test_a_task_is_dropped_where_the_line_is(tasks, page, projects, clean_view,
+                                             dragged, over, offset, expected):
+    from MiAZ.frontend.desktop.widgets.projectview import TaskDrag
+    view, y = page.view, middle(page, over, offset)
+    revision = projects.store.revision
+    view.task_drop.emit('motion', 10, y)
+    row, css = view._drop_mark
+    assert row.has_css_class(css)
+    assert view.task_drop.emit('drop', TaskDrag('TAXES', tasks.tasks[dragged].id), 10, y)
+    assert view._drop_mark is None and not row.has_css_class(css)
+    clean_view.pump(0.3)
+    assert task_titles(page) == expected
+    # Back in its own place, nothing is written.
+    assert projects.store.revision == revision + (dragged != over)
+
+
+def test_a_task_of_another_project_is_not_dropped(tasks, page, clean_view):
+    from MiAZ.frontend.desktop.widgets.projectview import TaskDrag
+    task = tasks.tasks[3].id
+    assert not page.view.task_drop.emit('drop', TaskDrag('OTHER', task), 10, 0)
+    assert not page.view.task_drop.emit('drop', TaskDrag('TAXES', 'gone'), 10, 0)
+    clean_view.pump(0.2)
+    assert task_titles(page)[3] == 'Four'
+
+
+def test_the_dots_carry_their_task(tasks, page, monkeypatch):
+    """The start of the drag offers what the list accepts."""
+    from gi.repository import Gtk
+    from MiAZ.frontend.desktop.widgets import projectview
+    TaskDrag, offered = projectview.TaskDrag, []
+    monkeypatch.setattr(projectview, 'TaskDrag', lambda *args: (
+        offered.append(args) or TaskDrag(*args)))
+
+    def sources(widget):
+        found = [one for one in widget.observe_controllers()
+                 if isinstance(one, Gtk.DragSource)]
+        child = widget.get_first_child()
+        while child is not None:
+            found += sources(child)
+            child = child.get_next_sibling()
+        return found
+    source, = sources(page.view.tasks_list.get_row_at_index(1))
+    provider = source.emit('prepare', 0, 0)
+    assert provider.ref_formats().contain_gtype(TaskDrag)
+    assert page.view.task_drop.get_formats().contain_gtype(TaskDrag)
+    assert offered == [('TAXES', tasks.tasks[1].id)]
