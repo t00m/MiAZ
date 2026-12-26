@@ -927,3 +927,15 @@ def test_a_new_category_takes_several_projects(page, projects, clean_view):
     clean_view.pump(0.3)
     assert [one.title for one in projects.store.in_category('Health')] == ['One', 'Two']
     assert projects.get('THREE').category == ''
+
+
+def test_a_heading_says_if_it_is_open_with_a_number(grouped, monkeypatch):
+    """GTK prints a critical for a bool, but only where a screen reader could
+    run, which is not here. So the value is checked instead."""
+    from gi.repository import Gtk
+    given = []
+    monkeypatch.setattr(Gtk.ListBoxRow, 'update_state',
+                        lambda _row, _states, values: given.extend(values))
+    grouped._toggle_heading('Health')
+    assert [(type(value), value) for value in given] == [
+        (int, 0), (int, 1), (int, 1)]

@@ -252,7 +252,8 @@ class MiAZProjectsPage(Adw.BreakpointBin):
             box.append(self._build_heading_menu(category))
         row = Gtk.ListBoxRow(child=box, selectable=False)
         row.update_property([Gtk.AccessibleProperty.LABEL], [name])
-        row.update_state([Gtk.AccessibleState.EXPANDED], [not folded])
+        # GTK takes a number here, and complains about a bool.
+        row.update_state([Gtk.AccessibleState.EXPANDED], [int(not folded)])
         row.category = category
         return row
 
