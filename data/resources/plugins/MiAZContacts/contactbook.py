@@ -103,10 +103,20 @@ class Contacts(MiAZExtension):
         self.make_manager().present(self.app.get_dialog_parent())
 
     def refresh_view(self):
-        """Redraw the cards after the contacts changed."""
+        """Redraw the cards after the contacts changed, and the project page."""
         self.get_store().load(force=True)
         if self._view is not None:
             self._view.refresh()
+        projects = self.app.get_service('projects')
+        if projects is not None:
+            projects.details_changed()
+
+    def contacts_of(self, items):
+        """A Summary of each sender and recipient of these documents. The
+        project page shows them."""
+        from contacts.parties import summaries
+        return summaries(items, self.app.get_service('index').documents(),
+                         self.get_store().get)
 
     def make_editor(self):
         """A fresh editor over this repository's store."""

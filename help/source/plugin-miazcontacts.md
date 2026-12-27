@@ -49,6 +49,9 @@ many.
 From a contact, **Documents of** shows every document sent by or to them,
 whatever the filters were showing.
 
+The page of a [project](howto-projects.md#contacts) lists the contacts of its
+documents, with a button to write to them.
+
 ## Import and export {#vcard}
 
 **Import** reads contacts from a vCard file; **Export** writes them to one, for

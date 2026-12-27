@@ -4,7 +4,7 @@
 # Description: The distinct senders and recipients of a set of documents
 
 import unicodedata
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 
 @dataclass
@@ -18,6 +18,22 @@ class Party:
     @property
     def total(self):
         return self.sent + self.received
+
+
+@dataclass
+class Summary:
+    """One party of some documents, with what is needed to reach it."""
+    key: str
+    name: str
+    description: str = ''
+    documents: list = field(default_factory=list)
+    phone: str = ''
+    email: str = ''
+    people: int = 0
+    # Whether MiAZ has details of it at all.
+    known: bool = False
+    # Whether it receives more documents than it sends, in the repository.
+    receives: bool = False
 
 
 def sort_key(text):
@@ -73,3 +89,38 @@ def documents_for(key, items):
     names = {item.id for item in items
              if key in (item.sentby_id, item.sentto_id)}
     return sorted(names)
+
+
+def _first(entries):
+    """The preferred value of a kind, else the first one, else ''."""
+    entries = [entry for entry in entries if entry.value]
+    return next((entry.value for entry in entries if entry.pref),
+                entries[0].value if entries else '')
+
+
+def summaries(items, every_item, contact_of):
+    """A Summary of each party of these documents, most documents first.
+
+    `every_item` is the whole repository: a few documents say little about who
+    mostly receives. `contact_of(key)` gives the contact record, or None.
+    """
+    receivers = {party.key for party in parties(every_item)
+                 if party.received > party.sent}
+    found = []
+    for party in parties(items):
+        contact = contact_of(party.key)
+        known = contact is not None and not contact.is_empty()
+        summary = Summary(
+            key=party.key, name=party.description, description=party.description,
+            documents=documents_for(party.key, items), known=known,
+            receives=party.key in receivers)
+        if known:
+            summary.name = contact.fn or contact.org or party.description
+            summary.people = len(contact.people)
+            # A company without a number of its own is reached through its people.
+            cards = [contact, *contact.people]
+            summary.phone = next(filter(None, (_first(one.phones) for one in cards)), '')
+            summary.email = next(filter(None, (_first(one.emails) for one in cards)), '')
+        found.append(summary)
+    return sorted(found, key=lambda one: (-len(one.documents),
+                                          sort_key(one.name), one.key))

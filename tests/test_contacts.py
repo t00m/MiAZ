@@ -817,3 +817,51 @@ def test_reimporting_a_one_card_contact_updates_it_and_adds_no_person(tmp_path):
     contact = store.ContactStore(shop.data_dir).get('JOHNDOE')
     assert contact.fn == 'John Doe'
     assert contact.people == []
+
+
+# What the project page shows
+
+def summaries_of(items, every_item=None, contacts=()):
+    from contacts.parties import summaries
+    return summaries(items, every_item or items, dict(contacts).get)
+
+
+def test_the_summaries_start_with_the_most_documents():
+    found = summaries_of(some_items())
+    assert [(one.key, len(one.documents)) for one in found] == [
+        ('JOHNDOE', 4), ('BANKX', 3), ('ACME', 1)]
+    assert found[2].documents == ['four.pdf']
+    assert not any(one.known for one in found)
+
+
+def test_who_mostly_receives_is_read_from_the_whole_repository():
+    """In these two documents John only sends. In the repository he receives."""
+    items = [FakeItem('one.pdf', 'JOHNDOE', 'BANKX')]
+    receives = {one.key: one.receives for one in summaries_of(items, some_items())}
+    assert receives == {'JOHNDOE': True, 'BANKX': False}
+
+
+def test_a_summary_has_the_preferred_phone_and_email():
+    from contacts.model import Contact, Entry
+    contact = Contact(key='ACME', org='Acme Ltd',
+                      phones=[Entry(value='1'), Entry(value='2', pref=True)],
+                      emails=[Entry(value=''), Entry(value='a@acme.test')])
+    found = summaries_of(some_items(), contacts={'ACME': contact})[-1]
+    assert (found.name, found.phone, found.email) == ('Acme Ltd', '2', 'a@acme.test')
+    assert found.known
+
+
+def test_a_company_is_reached_through_its_people():
+    from contacts.model import Contact, Entry
+    contact = Contact(key='ACME', people=[
+        Contact(fn='Ann'), Contact(fn='Bob', emails=[Entry(value='bob@acme.test')])])
+    found = summaries_of(some_items(), contacts={'ACME': contact})[-1]
+    assert (found.people, found.email) == (2, 'bob@acme.test')
+    # The record has no name of its own: the one of the documents, not the key.
+    assert found.name == found.description
+
+
+def test_an_empty_record_counts_as_no_details():
+    from contacts.model import Contact
+    found = summaries_of(some_items(), contacts={'ACME': Contact(key='ACME')})[-1]
+    assert not found.known

@@ -9899,3 +9899,32 @@ msgstr "Buscar proyectos"
 
 msgid "No project found"
 msgstr "No se ha encontrado ningún proyecto"
+
+msgid "Mostly receive documents"
+msgstr "Sobre todo reciben documentos"
+
+msgid "Show its documents in this project"
+msgstr "Mostrar sus documentos en este proyecto"
+
+msgid "Copy email"
+msgstr "Copiar el correo"
+
+msgid "Copy phone"
+msgstr "Copiar el teléfono"
+
+msgid "Write"
+msgstr "Escribir"
+
+msgid "Write to {address}"
+msgstr "Escribir a {address}"
+
+msgid "Copied {text}"
+msgstr "Se ha copiado {text}"
+
+msgid "{name} in {project}"
+msgstr "{name} en {project}"
+
+msgid "{count} in its documents"
+msgid_plural "{count} in its documents"
+msgstr[0] "{count} en sus documentos"
+msgstr[1] "{count} en sus documentos"

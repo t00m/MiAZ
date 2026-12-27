@@ -3,7 +3,7 @@ DocType: How-to guide
 Feature: Documents, Search
 HelpId: projects, plugin-projects
 Order: 420
-Related: howto-notes.md, howto-search-filter.md, plugin-miazoikos.md
+Related: howto-notes.md, howto-search-filter.md, plugin-miazoikos.md, plugin-miazcontacts.md
 Section: Notes and projects
 Summary: Gather the documents of one matter, list what is left to do, and start again next year.
 ---
@@ -122,6 +122,26 @@ The deadline of a project counts until its status is Done or Archived.
   deadlines of the month or year above it. Press one to open its project.
 
 MiAZ shows these while it is open. It sends no reminders.
+
+## Reach the people in it {#contacts}
+
+With [MiAZContacts](plugin-miazcontacts.md) turned on, **Contacts** lists who sent
+and who received the documents of the project, those with most documents first.
+Each one shows its first phone and email, or **No details yet**.
+
+- Press a contact to add or change its details.
+- **Write** opens a new message in your mail program, to the address shown and
+  with nothing attached. To send documents, use
+  [Send by email](plugin-miazsendmail.md).
+- Its menu has **Show its documents in this project**, **Copy email** and **Copy
+  phone**.
+
+**Mostly receive documents** folds those who receive more documents than they
+send in the whole repository: you and your family, as a rule. An office you only
+write to can be there too. Press it to see them.
+
+A contact is there because of the documents. It leaves the list with its last
+one, and its details stay in MiAZContacts.
 
 ## Write notes on it {#notes}
 

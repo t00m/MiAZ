@@ -28,6 +28,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Notes on projects.** A project has notes of its own, written in the same window as those on documents, and its page also lists the notes of its documents, without copying them. OCR text is left out until asked for. The Notes page lists them too and can be narrowed to one project. Deleting a project offers to delete its notes; by default they are kept. **Attach to…** on the Notes page moves a note to another project, or between a project and a document. The export can include them.
 
+- **Contacts in a project.** With MiAZContacts turned on, the page of a project lists who sent and received its documents, with their phone and email. Press one to edit its details, **Write** to open a message in your mail program, or use its menu to see its documents in the project or copy the email or phone. Those who mostly receive documents, usually you and your family, are folded at the end.
+
 - **Projects on the command line.** `miaz project list`, `show` (with `--todo`) and `export`, `miaz search --project`, and `miaz notes --project`.
 
 - **The Notes page manages notes, not just lists them.** The selected note is shown beside the list and edited there. **Show document** selects its document in Documents. Several notes can be selected and given a status, priority or category together, attached to another document or deleted, from the bar above the list or the right-click menu. Columns sort, and the search reads the whole text.

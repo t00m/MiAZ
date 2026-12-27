@@ -7,6 +7,7 @@
 
 from gettext import gettext as _
 from gettext import ngettext
+from urllib.parse import quote
 
 from gi.repository import Adw
 from gi.repository import Gdk
@@ -89,7 +90,14 @@ class MiAZProjectView(Adw.NavigationPage):
                 ('task-down', lambda project, task: self._on_move_task(project, task, 1)),
                 ('task-link', self._on_link_task),
                 ('task-unlink', self._on_unlink_task),
-                ('task-delete', self._on_delete_task)):
+                ('task-delete', self._on_delete_task),
+                ('contact-edit', self._on_edit_contact),
+                ('contact-show', self._on_show_contact),
+                ('contact-write', self._on_write_contact),
+                ('contact-copy-email', lambda _p, key: self._copy(
+                    self.contacts[key].email)),
+                ('contact-copy-phone', lambda _p, key: self._copy(
+                    self.contacts[key].phone))):
             action = Gio.SimpleAction.new(name, GLib.VariantType.new('s'))
             action.connect('activate', self._run, handler)
             self.actions.add_action(action)
@@ -317,6 +325,36 @@ class MiAZProjectView(Adw.NavigationPage):
         self.service.srvdlg.show_toast(
             _('Task deleted'), timeout=6, button_label=_('Undo'), on_button=undo)
 
+    # Contacts
+    def _on_edit_contact(self, _project, key):
+        self.service.edit_contact(self.contacts[key])
+
+    def _on_show_contact(self, project, key):
+        contact = self.contacts[key]
+        workspace = self.service.workspace
+        workspace.show_stack_page('workspace-default')
+        workspace.show_documents(contact.documents, label=_('{name} in {project}').format(
+            name=contact.name, project=project.title))
+
+    def _on_write_contact(self, _project, key):
+        """A new message in the mail program of the desktop, nothing attached."""
+        uri = f"mailto:{quote(self.contacts[key].email, safe='@')}"
+        Gtk.UriLauncher.new(uri).launch(self.get_root(), None, self._on_mail_opened)
+
+    def _on_mail_opened(self, launcher, result):
+        try:
+            launcher.launch_finish(result)
+        except GLib.Error as error:
+            if error.matches(Gtk.dialog_error_quark(), Gtk.DialogError.DISMISSED):
+                return
+            self.service.srvdlg.show_error(
+                title=_('The mail client did not start'),
+                body=GLib.markup_escape_text(error.message))
+
+    def _copy(self, text):
+        self.get_clipboard().set(text)
+        self.service.srvdlg.show_toast(_('Copied {text}').format(text=text))
+
     # The page
     def _build(self):
         self.header = Adw.HeaderBar()
@@ -373,6 +411,11 @@ class MiAZProjectView(Adw.NavigationPage):
         self.tasks_list.add_controller(self.task_drop)
         self.documents_list, self.documents_group = self._add_group(
             _('Documents'), _('Add…'), 'project.add-document')
+        self.contacts_list, self.contacts_group = self._add_group(_('Contacts'))
+        # Key to its contact, and if those who mostly receive are unfolded.
+        self.contacts = {}
+        self._contacts_shown = None
+        self._receivers_open = False
         self.notes_list, self.notes_group = self._add_group(
             _('Notes'), _('Add…'), 'project.add-note')
         self.notes_group.append(self._build_notes_footer())
@@ -468,6 +511,7 @@ class MiAZProjectView(Adw.NavigationPage):
         if moved:
             self.task_entry.set_text('')
             self._expanded.clear()
+            self._receivers_open = False
         self.key = key
         project = self.service.get(key)
         self.set_visible(project is not None)
@@ -516,6 +560,7 @@ class MiAZProjectView(Adw.NavigationPage):
 
         self._fill_tasks(project, {item.id: item for item in members})
         self._fill_documents(project, members, items)
+        self._fill_contacts(project, members)
         self._fill_notes(project)
         self._fill_money(members)
 
@@ -689,6 +734,78 @@ class MiAZProjectView(Adw.NavigationPage):
                    [(_('Remove from the project'), 'doc-remove', item.id)]]
         self._add_menu(row, entries)
         self._activate_with(row, 'doc-open', item.id)
+        return row
+
+    def _fill_contacts(self, project, members):
+        """Who sent and received the documents. Those who mostly receive, you
+        and your family as a rule, are in most of them: folded, at the end."""
+        found = self.service.contacts(members)
+        self.contacts_group.set_visible(bool(found))
+        # The same rows keep the keyboard focus.
+        if (project.key, found) == self._contacts_shown:
+            return
+        self._contacts_shown = (project.key, found)
+        self._clear(self.contacts_list)
+        self.contacts = {contact.key: contact for contact in found}
+        self._describe(self.contacts_group, ngettext(
+            '{count} in its documents', '{count} in its documents',
+            len(found)).format(count=len(found)))
+        receivers = [contact for contact in found if contact.receives]
+        for contact in found:
+            if not contact.receives:
+                self.contacts_list.append(self._contact_row(contact))
+        if receivers:
+            fold = Adw.ExpanderRow(
+                title=_('Mostly receive documents'),
+                subtitle=GLib.markup_escape_text(
+                    ', '.join(contact.name for contact in receivers)))
+            fold.set_subtitle_lines(1)
+            for contact in receivers:
+                fold.add_row(self._contact_row(contact))
+            fold.set_expanded(self._receivers_open)
+
+            def on_expanded(row, _pspec):
+                self._receivers_open = row.get_expanded()
+            fold.connect('notify::expanded', on_expanded)
+            self.contacts_list.append(fold)
+
+    def _contact_row(self, contact):
+        count = len(contact.documents)
+        parts = [ngettext('{count} document', '{count} documents',
+                          count).format(count=count)]
+        if contact.people:
+            parts.append(ngettext('{count} person', '{count} people',
+                                  contact.people).format(count=contact.people))
+        parts += [contact.phone, contact.email]
+        if not contact.known:
+            parts.append(_('No details yet'))
+        row = Adw.ActionRow(
+            title=GLib.markup_escape_text(contact.name),
+            subtitle=GLib.markup_escape_text(' · '.join(filter(None, parts))))
+        row.set_subtitle_lines(2)
+        row.add_prefix(Adw.Avatar(size=32, text=contact.name, show_initials=True))
+        edit = _('Edit…') if contact.known else _('Add details')
+        if contact.email or not contact.known:
+            label, action = ((_('Write'), 'contact-write') if contact.email
+                             else (edit, 'contact-edit'))
+            button = Gtk.Button(label=label, valign=Gtk.Align.CENTER)
+            button.add_css_class('flat')
+            button.set_detailed_action_name(self._detailed(action, contact.key))
+            button.update_property([Gtk.AccessibleProperty.LABEL],
+                                   [f'{contact.name}: {label}'])
+            if contact.email:
+                button.set_tooltip_text(
+                    _('Write to {address}').format(address=contact.email))
+            row.add_suffix(button)
+        copy = []
+        if contact.email:
+            copy.append((_('Copy email'), 'contact-copy-email', contact.key))
+        if contact.phone:
+            copy.append((_('Copy phone'), 'contact-copy-phone', contact.key))
+        self._add_menu(row, [
+            [(_('Show its documents in this project'), 'contact-show', contact.key)],
+            copy, [(edit, 'contact-edit', contact.key)]])
+        self._activate_with(row, 'contact-edit', contact.key)
         return row
 
     def _fill_notes(self, project):

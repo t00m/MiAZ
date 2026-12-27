@@ -385,6 +385,10 @@ automated UI suite, **[K]** needs a paid API key (skip unless you have one).
 - [ ] **10.18k [A]** Rename a document, Projects tab: the projects are under
       their category, and Search projects stays on top while the list scrolls. A
       part of a name or of a category narrows it. The same in Add to project….
+- [ ] **10.18l [A]** Projects, with MiAZContacts on: Contacts lists the senders
+      and recipients of the documents. Add details to one: its phone and email
+      show at once. Write opens the mail program with that address and nothing
+      attached. Mostly receive documents opens and folds.
 - [ ] **10.18h [A]** Projects: Manage templates… in the menu above the list
       renames a template and deletes one, with Undo inside the dialog. Save as
       template… under a name in use asks before replacing it.

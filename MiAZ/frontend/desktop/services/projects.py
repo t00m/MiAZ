@@ -256,6 +256,8 @@ class MiAZProjects(GObject.GObject):
         self.banner.connect('button-clicked', lambda *_a: self.stop_working())
         self._update_banner()
         self._update_badge()
+        self.app.get_service('plugin-system').connect(
+            'plugins-updated', lambda *_a: self.details_changed())
         GLib.timeout_add_seconds(CLOCK_SECONDS, self._on_clock)
 
     def show_page(self, *_args, key=None):
@@ -483,12 +485,19 @@ class MiAZProjects(GObject.GObject):
         return self.app.get_service('notes').notes_of_project(
             project, self.documents(project))
 
-    # Money, when MiAZOikos is on
+    # What the page borrows from plugins, when they are on
+    def details_changed(self):
+        """Something a plugin tells about a project is not the same any more."""
+        if self.page is not None:
+            self.page.refresh_project()
+
+    def _plugin(self, module):
+        system = self.app.get_service('plugin-system')
+        return system.get_extension(module) if system is not None else None
+
     def totals(self, items):
         """[(currency, income, expense, net)] as text, or [] without Oikos."""
-        system = self.app.get_service('plugin-system')
-        plugin = system.get_extension('miazoikos') if system is not None else None
-        read = getattr(plugin, 'totals_of', None)
+        read = getattr(self._plugin('miazoikos'), 'totals_of', None)
         if read is None:
             return []
         try:
@@ -496,3 +505,20 @@ class MiAZProjects(GObject.GObject):
         except Exception as error:
             self.log.error(f"MiAZOikos could not total a project: {error}")
             return []
+
+    def contacts(self, items):
+        """The senders and recipients of these documents, those with most of
+        them first, or [] without MiAZContacts. See `Summary` in that plugin."""
+        read = getattr(self._plugin('contactbook'), 'contacts_of', None)
+        if read is None:
+            return []
+        try:
+            return read(items)
+        except Exception as error:
+            self.log.error(f"MiAZContacts could not list a project: {error}")
+            return []
+
+    def edit_contact(self, contact):
+        plugin = self._plugin('contactbook')
+        if plugin is not None:
+            plugin.open_editor(contact.key, contact.description)
