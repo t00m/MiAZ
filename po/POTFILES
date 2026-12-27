@@ -89,8 +89,10 @@ data/resources/plugins/MiAZAutoScan/autoscan.py
 data/resources/plugins/MiAZContacts/contactbook.py
 data/resources/plugins/MiAZContacts/contacts/card.py
 data/resources/plugins/MiAZContacts/contacts/cardview.py
+data/resources/plugins/MiAZContacts/contacts/details.py
 data/resources/plugins/MiAZContacts/contacts/editor.py
 data/resources/plugins/MiAZContacts/contacts/manager.py
+data/resources/plugins/MiAZContacts/contacts/menu.py
 data/resources/plugins/MiAZDoctor/doctor.py
 data/resources/plugins/MiAZExport2CSV/export2csv.py
 data/resources/plugins/MiAZExport2Dir/export/layout.py

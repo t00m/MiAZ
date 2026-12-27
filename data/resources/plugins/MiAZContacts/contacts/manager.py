@@ -135,25 +135,7 @@ class ContactManager:
         self.plugin.refresh_view()
 
     def _delete(self, key, contact):
-        """Ask first, and say what deleting does not do."""
-        window = self.app.get_dialog_parent()
-        def responded(dialog, response, data):
-            if response != 'apply':
-                return
-            self.store.delete(key)
-            self.refresh()
-            self.plugin.refresh_view()
-        body = _('The details of {name} are deleted. {key} stays in the '
-                 'vocabulary, because documents are filed under it.').format(
-                     name=contact.display_name(), key=key)
-        if contact.people:
-            count = len(contact.people)
-            body += ' ' + ngettext('Its {count} person is deleted too.',
-                                   'Its {count} people are deleted too.',
-                                   count).format(count=count)
-        dialog = self.srvdlg.show_confirmation(
-            title=_('Delete these details?'), body=body, callback=responded)
-        dialog.present(window)
+        self.plugin.ask_delete(key, on_deleted=self.refresh)
 
     def _add_to_pool(self, key, description):
         """Make a key a party MiAZ knows, so it can be picked as sender or recipient."""

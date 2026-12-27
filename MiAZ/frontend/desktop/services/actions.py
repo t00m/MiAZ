@@ -7,6 +7,7 @@ import os
 import sys
 from gettext import gettext as _
 from gettext import ngettext
+from urllib.parse import quote
 
 from gi.repository import GObject
 from gi.repository import Adw
@@ -131,6 +132,32 @@ class MiAZActions(GObject.GObject):
         # Returned so a caller (and a test) can see what was copied: reading it
         # back from the clipboard only works while the window has the focus.
         return text
+
+    def copy_text(self, text):
+        """Put a text on the clipboard and say so."""
+        self.app.get_widget('window').get_clipboard().set(text)
+        lines = text.splitlines()
+        self.srvdlg.show_toast(_('Copied {text}').format(
+            text=lines[0] + '…' if len(lines) > 1 else text))
+
+    def write_email(self, address):
+        """A new message in the mail program of the desktop, nothing attached."""
+        # Quoted, so that nothing in an address adds a subject or a body.
+        self.open_uri(f"mailto:{quote(address, safe='@')}",
+                      failed=_('The mail client did not start'))
+
+    def open_uri(self, uri, failed=''):
+        """Open an address with the program the desktop has for it."""
+        def opened(launcher, result):
+            try:
+                launcher.launch_finish(result)
+            except GLib.Error as error:
+                if error.matches(Gtk.dialog_error_quark(), Gtk.DialogError.DISMISSED):
+                    return
+                self.srvdlg.show_error(
+                    title=failed or _('The page could not be opened'),
+                    body=GLib.markup_escape_text(error.message))
+        Gtk.UriLauncher.new(uri).launch(self.app.get_widget('window'), None, opened)
 
     def document_delete(self, *args):
         if self.stop_if_no_items():

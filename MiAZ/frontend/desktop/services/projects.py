@@ -518,6 +518,12 @@ class MiAZProjects(GObject.GObject):
             self.log.error(f"MiAZContacts could not list a project: {error}")
             return []
 
+    def show_contact(self, contact):
+        """Its details, or the editor while it has none."""
+        plugin = self._plugin('contactbook')
+        if plugin is not None:
+            plugin.show_contact(contact.key)
+
     def edit_contact(self, contact):
         plugin = self._plugin('contactbook')
         if plugin is not None:

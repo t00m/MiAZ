@@ -951,6 +951,8 @@ class MiAZWorkspace(Gtk.Box):
         linked = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL)
         linked.add_css_class('linked')
         self._view_buttons = {}
+        # Buttons that belong to one plugin view: its name -> the button.
+        self._view_controls = {}
         # Kept so a view added later joins the same radio group and the same box.
         self._view_button_group = None
         self._view_button_box = linked
@@ -1080,7 +1082,8 @@ class MiAZWorkspace(Gtk.Box):
     def apply_show_bar_style(self):
         """Label the view buttons and Review as the Show bar style says."""
         style = self._show_bar_style()
-        for button in getattr(self, '_view_buttons', {}).values():
+        for button in (*getattr(self, '_view_buttons', {}).values(),
+                       *getattr(self, '_view_controls', {}).values()):
             label = getattr(button, 'miaz_label', None)
             if label is not None:
                 barstyle.style_button(button, button.miaz_icon, label, style)
@@ -1269,13 +1272,14 @@ class MiAZWorkspace(Gtk.Box):
         """The registered view names, in the order their buttons appear."""
         return list(self._views)
 
-    def add_view(self, name, icon_name, label, widget):
+    def add_view(self, name, icon_name, label, widget, control=None):
         """Register one more view beside the built-in ones.
 
         The widget joins the view stack and gets a toggle in the same linked
         box, in the same radio group, so it behaves like a view MiAZ ships.
         A widget with set_active is driven like the others: no model unless it
-        is the view on screen.
+        is the view on screen. `control` is (button, icon name, label): a
+        button at the end of the bar, shown with the view.
         """
         if name in self._views:
             self.remove_view(name)
@@ -1289,6 +1293,13 @@ class MiAZWorkspace(Gtk.Box):
         # Remembered so _rebuild_view_buttons can put this button back: the
         # rebuild throws every button away and a plugin view would not return.
         self._extra_views[name] = (icon_name, label)
+        if control is not None:
+            button, button.miaz_icon, button.miaz_label = control
+            button.add_css_class('flat')
+            button.set_visible(self._view_stack.get_visible_child_name() == name)
+            self._view_controls[name] = button
+            self.app.get_widget('workspace-toolbar-end').append(button)
+            self.apply_show_bar_style()
         self.log.debug(f"Workspace view added: {name}")
 
     def remove_view(self, name):
@@ -1308,6 +1319,9 @@ class MiAZWorkspace(Gtk.Box):
         if button is not None:
             self._view_button_box.remove(button)
         self._extra_views.pop(name, None)
+        control = self._view_controls.pop(name, None)
+        if control is not None:
+            self.app.get_widget('workspace-toolbar-end').remove(control)
         self.log.debug(f"Workspace view removed: {name}")
 
     def _on_view_changed(self, *args):
@@ -1325,6 +1339,8 @@ class MiAZWorkspace(Gtk.Box):
             self._button_columns.set_visible(name == 'details')
         if getattr(self, '_grid_controls', None) is not None:
             self._grid_controls.set_visible(name == 'grid')
+        for view_name, button in getattr(self, '_view_controls', {}).items():
+            button.set_visible(view_name == name)
 
     def _update_empty_page(self, *args):
         """Show the toolbar and the views when there are documents to show,

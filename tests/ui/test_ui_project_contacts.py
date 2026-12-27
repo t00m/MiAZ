@@ -122,8 +122,21 @@ def test_the_editor_opens_from_the_row(view, contacts, monkeypatch):
     assert opened == [('ACME', view.contacts['ACME'].description)]
 
 
+def test_a_click_opens_the_details_or_the_editor(view, contacts, clean_view, monkeypatch):
+    opened = []
+    monkeypatch.setattr(contacts, 'open_editor', opened.append)
+    act(view, 'contact-details', 'ACME')
+    assert opened == ['ACME'], 'no details to read yet'
+    save(contacts, clean_view, key='BANKX', phones='089 123')
+    row = next(row for row in rows(view)[0] if '089 123' in row.get_subtitle())
+    row.emit('activate')
+    clean_view.pump(0.3)
+    assert contacts._details.key == 'BANKX' and opened == ['ACME']
+    contacts._details.close()
+    clean_view.pump(0.2)
+
+
 def test_write_opens_the_mail_program(view, contacts, clean_view, monkeypatch):
-    from MiAZ.frontend.desktop.widgets import projectview
     save(contacts, clean_view, key='BANKX', emails='a+b?c@bank.test')
     opened = []
 
@@ -135,7 +148,7 @@ def test_write_opens_the_mail_program(view, contacts, clean_view, monkeypatch):
 
         def launch(self, *_args):
             pass
-    monkeypatch.setattr(projectview.Gtk, 'UriLauncher', Launcher)
+    monkeypatch.setattr(Gtk, 'UriLauncher', Launcher)
     act(view, 'contact-write', 'BANKX')
     # Nothing in an address may add a subject or a body to the message.
     assert opened == ['mailto:a%2Bb%3Fc@bank.test']

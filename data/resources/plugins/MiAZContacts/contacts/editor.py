@@ -7,6 +7,7 @@ from dataclasses import replace
 from gettext import gettext as _
 
 from gi.repository import Adw
+from gi.repository import GLib
 from gi.repository import Gtk
 
 from contacts import iban as ibanlib
@@ -467,7 +468,7 @@ class ContactEditor:
         dialog = self.srvdlg.create(
             dtype='action',
             title=_('Contact'),
-            body=self.contact.display_name() or key,
+            body=GLib.markup_escape_text(self.contact.display_name() or key),
             widget=window, callback=responded,
             width=760, height=680)
         self._dialog = dialog

@@ -3,13 +3,14 @@
 # License: GPL v3
 # Description: The workspace as contact cards, one per party
 
-from gettext import gettext as _
+import copy
 
 from gi.repository import Gio
 from gi.repository import GLib
 from gi.repository import GObject
 from gi.repository import Gtk
 
+from contacts import menu as menulib
 from contacts import parties as partieslib
 from contacts.card import ContactCard
 
@@ -25,9 +26,11 @@ class PartyItem(GObject.Object):
     """One party, wrapped so a Gio.ListStore can hold it."""
     __gtype_name__ = 'MiAZContactsPartyItem'
 
-    def __init__(self, party):
+    def __init__(self, party, contact=None):
         super().__init__()
         self.party = party
+        # As it was when the card was drawn, to tell if it changed since.
+        self.contact = contact
 
     @property
     def key(self):
@@ -62,6 +65,10 @@ class MiAZContactsView(Gtk.Box):
         self.gridview.set_max_columns(MAX_COLUMNS)
         self.gridview.set_min_columns(1)
         self.gridview.add_css_class('miaz-contacts')
+        self.gridview.insert_action_group(menulib.GROUP, menulib.action_group(plugin))
+        # One click is enough: cards are not selected.
+        self.gridview.set_single_click_activate(True)
+        self.gridview.connect('activate', self._on_activate)
         scrwin = Gtk.ScrolledWindow()
         scrwin.set_hexpand(True)
         scrwin.set_vexpand(True)
@@ -88,10 +95,21 @@ class MiAZContactsView(Gtk.Box):
                 for index in range(self.store.get_n_items())]
 
     def refresh(self):
-        """Fold the filtered documents into one entry per party."""
-        self.store.remove_all()
-        for party in partieslib.parties(self._items(), name_of=self.name_of):
-            self.store.append(PartyItem(party))
+        """Fold the filtered documents into one entry per party.
+
+        Only the cards that changed are replaced: emptying the list would
+        take the view back to the top each time a contact is saved.
+        """
+        store = self.plugin.get_store()
+        items = [PartyItem(party, copy.deepcopy(store.get(party.key)))
+                 for party in partieslib.parties(self._items(), name_of=self.name_of)]
+        before = [self.store.get_item(index) for index in range(self.store.get_n_items())]
+        if [one.key for one in before] != [one.key for one in items]:
+            self.store.splice(0, len(before), items)
+            return
+        for index, (old, new) in enumerate(zip(before, items)):
+            if (old.party, old.contact) != (new.party, new.contact):
+                self.store.splice(index, 1, [new])
 
     def name_of(self, party):
         """What a card calls this party: the contact record, or the documents.
@@ -128,31 +146,13 @@ class MiAZContactsView(Gtk.Box):
         return GLib.SOURCE_REMOVE
 
     def _on_setup(self, factory, list_item):
-        card = ContactCard()
-        card.connect('show-documents', self._on_show)
-        card.connect('edit-contact', self._on_edit)
-        list_item.set_child(card)
+        list_item.set_child(ContactCard())
 
     def _on_bind(self, factory, list_item):
         item = list_item.get_item()
         card = list_item.get_child()
         card.set_size_request(CARD_WIDTH, -1)
-        card.update(item.party, self.plugin.get_store().get(item.key))
+        card.update(item.party, item.contact)
 
-    def _on_show(self, card, key):
-        """Narrow the workspace to the documents this party is named in."""
-        workspace = self.app.get_widget('workspace')
-        if workspace is None:
-            return
-        # Every document of the repository, not the rows the current filters
-        # left: the chip says "Documents of X", so the list has to be all of them.
-        index = self.app.get_service('index')
-        items = list(index.documents()) if index is not None else self._items()
-        documents = partieslib.documents_for(key, items)
-        party = next((one for one in self.get_parties() if one.key == key), None)
-        label = party.description if party is not None else key
-        workspace.show_documents(documents, label=_('Documents of {name}').format(name=label))
-
-    def _on_edit(self, card, key):
-        party = next((one for one in self.get_parties() if one.key == key), None)
-        self.plugin.open_editor(key, party.description if party is not None else '')
+    def _on_activate(self, _gridview, position):
+        self.plugin.show_contact(self.store.get_item(position).key)

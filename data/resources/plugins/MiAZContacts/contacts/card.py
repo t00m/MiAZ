@@ -10,11 +10,11 @@ from gettext import ngettext
 from gi.repository import Adw
 from gi.repository import Gdk
 from gi.repository import GLib
-from gi.repository import GObject
 from gi.repository import Gtk
 from gi.repository import Pango
 
 from contacts import iban as ibanlib
+from contacts import menu as menulib
 
 # How many values of one kind a card shows before it stops listing them.
 SHOWN = 3
@@ -39,12 +39,8 @@ def photo_texture(contact):
 
 
 class ContactCard(Gtk.Box):
-    """One party: the avatar, the name, the details, and what to do next."""
+    """One party: the avatar, the name, the details, and a menu of actions."""
     __gtype_name__ = 'MiAZContactCard'
-    __gsignals__ = {
-        'show-documents': (GObject.SignalFlags.RUN_LAST, None, (str,)),
-        'edit-contact': (GObject.SignalFlags.RUN_LAST, None, (str,)),
-    }
 
     def __init__(self):
         super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=8)
@@ -53,7 +49,6 @@ class ContactCard(Gtk.Box):
         self.set_margin_bottom(6)
         self.set_margin_start(6)
         self.set_margin_end(6)
-        self._key = ''
 
         head = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
         head.set_margin_top(10)
@@ -80,27 +75,29 @@ class ContactCard(Gtk.Box):
         self.details = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
         self.details.set_margin_start(10)
         self.details.set_margin_end(10)
+        self.details.set_margin_bottom(12)
 
-        actions = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
-        actions.set_halign(Gtk.Align.END)
-        actions.set_margin_start(10)
-        actions.set_margin_end(10)
-        actions.set_margin_bottom(10)
-        self.button_show = Gtk.Button(label=_('Show'))
-        self.button_show.set_tooltip_text(_('Show this contact documents'))
-        self.button_show.connect('clicked', lambda *args: self.emit('show-documents', self._key))
-        self.button_edit = Gtk.Button()
-        self.button_edit.connect('clicked', lambda *args: self.emit('edit-contact', self._key))
-        actions.append(self.button_show)
-        actions.append(self.button_edit)
+        # The one button of the card. A right click opens the same menu.
+        self.button_menu = Gtk.MenuButton(icon_name='view-more-symbolic',
+                                          tooltip_text=_('Actions'))
+        self.button_menu.add_css_class('flat')
+        self.button_menu.set_valign(Gtk.Align.START)
+        self.button_menu.set_halign(Gtk.Align.END)
+        self.button_menu.set_hexpand(True)
+        head.append(self.button_menu)
+        click = Gtk.GestureClick(button=Gdk.BUTTON_SECONDARY)
+        click.connect('pressed', self._on_right_click)
+        self.add_controller(click)
 
         self.append(head)
         self.append(self.details)
-        self.append(actions)
+
+    def _on_right_click(self, gesture, *_args):
+        gesture.set_state(Gtk.EventSequenceState.CLAIMED)
+        self.button_menu.popup()
 
     def update(self, party, contact):
         """Draw one party, with the contact record when there is one."""
-        self._key = party.key
         name = contact.display_name() if contact is not None else party.description
         self.label_name.set_text(name or party.key)
         self.label_name.set_tooltip_text(name or party.key)
@@ -111,8 +108,10 @@ class ContactCard(Gtk.Box):
             total=party.total, sent=party.sent, received=party.received))
         self.avatar.set_text(name or party.key)
         self.avatar.set_custom_image(photo_texture(contact))
-        self.button_edit.set_label(
-            _('Edit') if contact is not None else _('Add details'))
+        self.button_menu.set_menu_model(menulib.build_menu(party.key, contact))
+        self.button_menu.update_property(
+            [Gtk.AccessibleProperty.LABEL],
+            [_('Actions on {name}').format(name=name or party.key)])
         while (child := self.details.get_first_child()) is not None:
             self.details.remove(child)
         for line in self._lines(contact):

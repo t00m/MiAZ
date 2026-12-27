@@ -388,7 +388,12 @@ automated UI suite, **[K]** needs a paid API key (skip unless you have one).
 - [ ] **10.18l [A]** Projects, with MiAZContacts on: Contacts lists the senders
       and recipients of the documents. Add details to one: its phone and email
       show at once. Write opens the mail program with that address and nothing
-      attached. Mostly receive documents opens and folds.
+      attached. Mostly receive documents opens and folds. Pressing a contact with
+      details opens them to read.
+- [ ] **10.18m [A]** Contacts view: pressing a card opens its details, with a
+      copy button per value; Write opens the mail program. The three dots and a
+      right click open the same menu. Delete details… asks first and the card
+      stays. Manage contacts… is in the Show bar only in this view.
 - [ ] **10.18h [A]** Projects: Manage templates… in the menu above the list
       renames a template and deletes one, with Undo inside the dialog. Save as
       template… under a name in use asks before replacing it.

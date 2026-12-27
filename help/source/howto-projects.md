@@ -129,12 +129,13 @@ With [MiAZContacts](plugin-miazcontacts.md) turned on, **Contacts** lists who se
 and who received the documents of the project, those with most documents first.
 Each one shows its first phone and email, or **No details yet**.
 
-- Press a contact to add or change its details.
+- Press a contact to [read and copy its details](plugin-miazcontacts.md#read), or to
+  add them when there are none yet.
 - **Write** opens a new message in your mail program, to the address shown and
   with nothing attached. To send documents, use
   [Send by email](plugin-miazsendmail.md).
-- Its menu has **Show its documents in this project**, **Copy email** and **Copy
-  phone**.
+- Its menu has **Show its documents in this project**, **Copy email**, **Copy
+  phone** and **Edit…**.
 
 **Mostly receive documents** folds those who receive more documents than they
 send in the whole repository: you and your family, as a rule. An office you only

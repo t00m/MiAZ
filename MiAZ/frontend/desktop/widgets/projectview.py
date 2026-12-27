@@ -7,7 +7,6 @@
 
 from gettext import gettext as _
 from gettext import ngettext
-from urllib.parse import quote
 
 from gi.repository import Adw
 from gi.repository import Gdk
@@ -91,6 +90,8 @@ class MiAZProjectView(Adw.NavigationPage):
                 ('task-link', self._on_link_task),
                 ('task-unlink', self._on_unlink_task),
                 ('task-delete', self._on_delete_task),
+                ('contact-details', lambda _p, key: self.service.show_contact(
+                    self.contacts[key])),
                 ('contact-edit', self._on_edit_contact),
                 ('contact-show', self._on_show_contact),
                 ('contact-write', self._on_write_contact),
@@ -337,23 +338,10 @@ class MiAZProjectView(Adw.NavigationPage):
             name=contact.name, project=project.title))
 
     def _on_write_contact(self, _project, key):
-        """A new message in the mail program of the desktop, nothing attached."""
-        uri = f"mailto:{quote(self.contacts[key].email, safe='@')}"
-        Gtk.UriLauncher.new(uri).launch(self.get_root(), None, self._on_mail_opened)
-
-    def _on_mail_opened(self, launcher, result):
-        try:
-            launcher.launch_finish(result)
-        except GLib.Error as error:
-            if error.matches(Gtk.dialog_error_quark(), Gtk.DialogError.DISMISSED):
-                return
-            self.service.srvdlg.show_error(
-                title=_('The mail client did not start'),
-                body=GLib.markup_escape_text(error.message))
+        self.app.get_service('actions').write_email(self.contacts[key].email)
 
     def _copy(self, text):
-        self.get_clipboard().set(text)
-        self.service.srvdlg.show_toast(_('Copied {text}').format(text=text))
+        self.app.get_service('actions').copy_text(text)
 
     # The page
     def _build(self):
@@ -805,7 +793,7 @@ class MiAZProjectView(Adw.NavigationPage):
         self._add_menu(row, [
             [(_('Show its documents in this project'), 'contact-show', contact.key)],
             copy, [(edit, 'contact-edit', contact.key)]])
-        self._activate_with(row, 'contact-edit', contact.key)
+        self._activate_with(row, 'contact-details', contact.key)
         return row
 
     def _fill_notes(self, project):

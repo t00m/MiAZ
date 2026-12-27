@@ -104,7 +104,7 @@ def test_show_lists_every_document_of_the_party_whatever_the_filter(contacts, cl
     original = workspace.show_documents
     workspace.show_documents = lambda documents, label=None: shown.append(list(documents))
     try:
-        view._on_show(None, 'JOHNDOE')
+        contacts.show_documents('JOHNDOE')
     finally:
         workspace.show_documents = original
     every = [item.id for item in clean_view.service('index').documents()
@@ -392,3 +392,209 @@ def test_deleting_a_key_says_how_many_people_go(contacts, clean_view, enpal, mon
     assert 'Its 2 people are deleted too.' in asked[0]['body']
     asked[0]['callback'](None, 'apply', None)
     assert not os.path.exists(enpal.path_for('ENPAL'))
+
+
+# The card, its menu and the details window
+
+@pytest.fixture
+def cards(contacts, clean_view):
+    """The Contacts view on screen, with details for BANKX only."""
+    from contacts.model import Account, Contact, Entry
+    store = contacts.get_store()
+    store.save(Contact(
+        key='BANKX', fn='Bank & Sons', note='Ask for Ann',
+        phones=[Entry(type='work', value='089 123')],
+        emails=[Entry(value='info@bank.test')],
+        urls=[Entry(value='bank.test')],
+        accounts=[Account(holder='John', iban='DE89 3704 0044 0532 0130 00')],
+        people=[Contact(fn='Ann Lee', emails=[Entry(value='ann_lee@bank.test')])]))
+    contacts.refresh_view()
+    clean_view.workspace.show_view('contacts')
+    view = clean_view.widget('workspace-contacts')
+    clean_view.wait_until(lambda: _cards(view) > 0, message='cards are built')
+    yield view
+    if contacts._details is not None:
+        contacts._details.close()
+    for key in store.keys():
+        store.delete(key)
+    clean_view.workspace.clear_filters()
+    clean_view.pump(0.2)
+
+
+def _position(view, key):
+    return [party.key for party in view.get_parties()].index(key)
+
+
+def _entries(menu):
+    """Label to its action and target, or to the entries of its submenu."""
+    found = {}
+    for position in range(menu.get_n_items()):
+        section = menu.get_item_link(position, 'section')
+        if section is not None:
+            found.update(_entries(section))
+            continue
+        label = menu.get_item_attribute_value(position, 'label').get_string()
+        inner = menu.get_item_link(position, 'submenu')
+        if inner is not None:
+            found[label] = _entries(inner)
+        else:
+            found[label] = (
+                menu.get_item_attribute_value(position, 'action').get_string(),
+                menu.get_item_attribute_value(position, 'target').get_string())
+    return found
+
+
+def _menu(contacts, key, **kwargs):
+    from contacts.menu import build_menu
+    return _entries(build_menu(key, contacts.get_store().get(key), **kwargs))
+
+
+def _find(widget, kind, found=None):
+    found = [] if found is None else found
+    child = widget.get_first_child()
+    while child is not None:
+        if isinstance(child, kind):
+            found.append(child)
+        _find(child, kind, found)
+        child = child.get_next_sibling()
+    return found
+
+
+def test_the_menu_of_a_contact_has_every_action(cards, contacts):
+    menu = _menu(contacts, 'BANKX')
+    assert list(menu) == ['Show details', 'Write email', 'Copy',
+                          'Show documents', 'Edit…', 'Delete details…']
+    # The underscore is doubled: alone it would mark a shortcut key.
+    assert menu['Write email'] == {
+        'info@bank.test': ('contact.write', 'info@bank.test'),
+        'Ann Lee: ann__lee@bank.test': ('contact.write', 'ann_lee@bank.test')}
+    assert list(menu['Copy']) == ['Email', 'Phone', 'IBAN', 'All details']
+    assert menu['Copy']['IBAN'] == ('contact.copy', 'DE89370400440532013000')
+
+
+def test_the_menu_without_details_offers_to_add_them(cards, contacts):
+    assert list(_menu(contacts, 'ACME')) == ['Show documents', 'Add details…']
+
+
+def test_a_card_has_one_button(cards):
+    from gi.repository import Gtk
+    from contacts.card import ContactCard
+    for card in _find(cards.gridview, ContactCard):
+        assert len(_find(card, Gtk.MenuButton)) == 1
+        # The menu button has a toggle of its own inside.
+        assert len(_find(card, Gtk.Button)) == 1
+
+
+def test_a_card_opens_its_details(cards, contacts, clean_view):
+    from gi.repository import Adw
+    cards.gridview.emit('activate', _position(cards, 'BANKX'))
+    clean_view.pump(0.3)
+    details = contacts._details
+    assert details.key == 'BANKX'
+    titles = [row.get_title() for row in _find(details.content, Adw.ActionRow)]
+    for value in ('info@bank.test', '089 123', 'bank.test', 'ann_lee@bank.test',
+                  'DE89 3704 0044 0532 0130 00', 'Ask for Ann'):
+        assert value in titles
+    assert clean_view.workspace.get_view_stack().get_visible_child_name() == 'contacts'
+
+
+def test_a_card_without_details_opens_the_editor(cards, contacts, monkeypatch):
+    opened = []
+    monkeypatch.setattr(contacts, 'open_editor', opened.append)
+    cards.gridview.emit('activate', _position(cards, 'ACME'))
+    assert opened == ['ACME'] and contacts._details is None
+
+
+def test_the_buttons_of_the_details_do_what_they_say(cards, contacts, clean_view, monkeypatch):
+    from gi.repository import Gtk
+    done = []
+    actions = clean_view.service('actions')
+    for name in ('write_email', 'open_uri', 'copy_text'):
+        monkeypatch.setattr(actions, name, lambda text, name=name: done.append((name, text)))
+    contacts.show_contact('BANKX')
+    clean_view.pump(0.3)
+    for button in _find(contacts._details.content, Gtk.Button):
+        if (button.get_action_name() or '').startswith('contact.'):
+            button.emit('clicked')
+    assert ('write_email', 'info@bank.test') in done
+    assert ('write_email', 'ann_lee@bank.test') in done
+    assert ('open_uri', 'https://bank.test') in done
+    assert ('copy_text', 'DE89370400440532013000') in done
+
+
+def test_the_details_follow_an_edit_and_close_on_delete(cards, contacts, clean_view, monkeypatch):
+    from gi.repository import Adw, GLib
+    contacts.show_contact('BANKX')
+    clean_view.pump(0.3)
+    details = contacts._details
+    contact = contacts.get_store().get('BANKX')
+    contact.phones[0].value = '089 999'
+    contacts.get_store().save(contact)
+    contacts._on_saved(contact)
+    assert '089 999' in [row.get_title() for row in _find(details.content, Adw.ActionRow)]
+
+    asked = []
+
+    class Dialog:
+        def present(self, _parent):
+            pass
+    monkeypatch.setattr(contacts.srvdlg, 'show_confirmation',
+                        lambda **kwargs: asked.append(kwargs) or Dialog())
+    details.dialog.activate_action('contact.delete', GLib.Variant('s', 'BANKX'))
+    assert 'Bank &amp; Sons' in asked[0]['body'], 'the body is markup'
+    asked[0]['callback'](None, 'cancel', None)
+    assert contacts.get_store().get('BANKX') is not None
+    asked[0]['callback'](None, 'apply', None)
+    clean_view.pump(0.3)
+    assert contacts._details is None
+    assert 'BANKX' in [party.key for party in cards.get_parties()], 'the card stays'
+
+
+def test_show_documents_leaves_the_details(cards, contacts, clean_view):
+    from gi.repository import GLib
+    contacts.show_contact('BANKX')
+    clean_view.pump(0.3)
+    contacts._details.dialog.activate_action('contact.documents', GLib.Variant('s', 'BANKX'))
+    clean_view.wait_until(lambda: contacts._details is None, message='the window closed')
+    wanted = set(contacts.documents_of('BANKX'))
+    clean_view.wait_until(lambda: set(clean_view.displayed()) == wanted,
+                          message='its documents are listed')
+
+
+def test_manage_contacts_belongs_to_the_view(cards, contacts, clean_view, monkeypatch):
+    button = clean_view.widget('contacts-button-manage')
+    assert button.get_visible()
+    opened = []
+    monkeypatch.setattr(contacts, 'make_manager', lambda: type(
+        'Manager', (), {'present': lambda _self, _parent: opened.append(True)})())
+    button.emit('clicked')
+    assert opened
+    clean_view.workspace.show_view('details')
+    clean_view.pump(0.2)
+    assert not button.get_visible()
+    system = clean_view.service('plugin-system')
+    info = system.get_plugin_info('contactbook')
+    system.unload_plugin(info)
+    clean_view.pump(0.2)
+    assert button.get_parent() is None
+    system.load_plugin(info)
+    clean_view.pump(0.3)
+
+
+def test_saving_one_contact_keeps_the_other_cards(cards, contacts, clean_view):
+    before = [cards.store.get_item(i) for i in range(cards.store.get_n_items())]
+    contact = contacts.get_store().get('BANKX')
+    contact.phones[0].value = '089 999'
+    contacts.get_store().save(contact)
+    contacts.refresh_view()
+    after = [cards.store.get_item(i) for i in range(cards.store.get_n_items())]
+    changed = [new.key for old, new in zip(before, after) if old is not new]
+    assert changed == ['BANKX']
+
+
+def test_the_details_fit_a_phone(cards, contacts, clean_view):
+    from gi.repository import Gtk
+    contacts.show_contact('BANKX')
+    clean_view.pump(0.3)
+    width = contacts._details.content.measure(Gtk.Orientation.HORIZONTAL, -1).minimum
+    assert width <= 320

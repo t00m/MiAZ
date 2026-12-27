@@ -964,8 +964,12 @@ class MiAZPlugin(GObject.GObject):
         if system is not None:
             system.pages.add(self.get_name(), name)
 
-    def add_workspace_view(self, widget, name, icon_name, label):
+    def add_workspace_view(self, widget, name, icon_name, label, control=None):
         """Add a view to the documents toolbar, owned by this plugin.
+
+        `control` is a button at the end of the Show bar, there only while the
+        view is on screen: (button, icon name, label). MiAZ labels it the way
+        the bar is set to.
 
         The plugin system removes it when the plugin is unloaded, so there is
         nothing to undo in do_deactivate and the name is free again next time.
@@ -975,7 +979,7 @@ class MiAZPlugin(GObject.GObject):
         workspace = self.app.get_widget('workspace')
         if workspace is None:
             return
-        workspace.add_view(name, icon_name, label, widget)
+        workspace.add_view(name, icon_name, label, widget, control)
         system = self.app.get_service('plugin-system')
         if system is not None:
             system.views.add(self.get_name(), name)

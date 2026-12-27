@@ -28,7 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Notes on projects.** A project has notes of its own, written in the same window as those on documents, and its page also lists the notes of its documents, without copying them. OCR text is left out until asked for. The Notes page lists them too and can be narrowed to one project. Deleting a project offers to delete its notes; by default they are kept. **Attach to…** on the Notes page moves a note to another project, or between a project and a document. The export can include them.
 
-- **Contacts in a project.** With MiAZContacts turned on, the page of a project lists who sent and received its documents, with their phone and email. Press one to edit its details, **Write** to open a message in your mail program, or use its menu to see its documents in the project or copy the email or phone. Those who mostly receive documents, usually you and your family, are folded at the end.
+- **Contacts in a project.** With MiAZContacts turned on, the page of a project lists who sent and received its documents, with their phone and email. Press one to read and copy its details, **Write** to open a message in your mail program, or use its menu to see its documents in the project or copy the email or phone. Those who mostly receive documents, usually you and your family, are folded at the end.
 
 - **Projects on the command line.** `miaz project list`, `show` (with `--todo`) and `export`, `miaz search --project`, and `miaz notes --project`.
 
@@ -43,6 +43,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The notes window leads to its document.** **Open document** and **Show in Documents** are at the top of it. The name was only in the title.
 
 ### Changed
+
+- **A contact opens to be read, and each card has one menu (MiAZContacts).** **Show** on a card listed documents, and nothing showed the contact itself. Pressing a card now opens its details: every value in full with a copy button, **Write** beside each email and **Open** beside a web page, the people included. One menu per card, also on a right click, replaces **Show** and **Edit**: write an email, copy, show the documents, edit, and delete the details. **Manage contacts…** in the Show bar opens the list with New, Import and Export, which could only be reached from the menu of selected documents. Saving a contact no longer takes the cards back to the top. A plugin view can have a button of its own in the Show bar (`add_workspace_view(control=...)`).
 
 - **The MiAZProjectMgt plugin is retired.** Its projects are brought over the first time a repository is opened; the old files are left where they were. **Manage projects** opens the Projects page, and Projects is no longer in Repository settings. A project with documents can now be deleted, after a question; the documents stay.
 

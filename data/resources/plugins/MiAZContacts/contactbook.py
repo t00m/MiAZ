@@ -10,6 +10,10 @@
 import os
 import sys
 from gettext import gettext as _
+from gettext import ngettext
+
+from gi.repository import GLib
+from gi.repository import Gtk
 
 from MiAZ.frontend.desktop.services.pluginsystem import MiAZExtension, MiAZPlugin
 
@@ -55,6 +59,7 @@ class Contacts(MiAZExtension):
         self.repository = self.app.get_service('repo')
         self._store = None
         self._view = None
+        self._details = None
 
         source_dir = os.path.dirname(os.path.abspath(__file__))
         if source_dir not in sys.path:
@@ -70,6 +75,8 @@ class Contacts(MiAZExtension):
     def do_deactivate(self):
         if hasattr(self, '_startup_handler'):
             self.workspace.disconnect(self._startup_handler)
+        if self._details is not None:
+            self._details.close()
         self.plugin.set_started(False)
 
     def startup(self, *args):
@@ -84,7 +91,13 @@ class Contacts(MiAZExtension):
         from contacts.cardview import MiAZContactsView
         self._view = MiAZContactsView(self.app, self)
         self.app.add_widget('workspace-contacts', self._view)
-        self.plugin.add_workspace_view(self._view, VIEW_NAME, VIEW_ICON, _('Contacts'))
+        button = Gtk.Button()
+        button.set_tooltip_text(_('Add, import, export and delete contacts'))
+        button.connect('clicked', self.open_manager)
+        self.app.add_widget('contacts-button-manage', button)
+        self.plugin.add_workspace_view(
+            self._view, VIEW_NAME, VIEW_ICON, _('Contacts'),
+            control=(button, 'io.github.t00m.MiAZ-list-edit-symbolic', _('Manage contacts…')))
 
     def get_store(self):
         """The contact store of the open repository, built on first use."""
@@ -107,6 +120,8 @@ class Contacts(MiAZExtension):
         self.get_store().load(force=True)
         if self._view is not None:
             self._view.refresh()
+        if self._details is not None:
+            self._details.refresh()
         projects = self.app.get_service('projects')
         if projects is not None:
             projects.details_changed()
@@ -123,8 +138,77 @@ class Contacts(MiAZExtension):
         from contacts.editor import ContactEditor
         return ContactEditor(self.app, self.get_store())
 
+    def documents_of(self, key):
+        """Every document of the repository this contact sent or received."""
+        from contacts.parties import documents_for
+        return documents_for(key, self.app.get_service('index').documents())
+
+    def describe(self, key):
+        """What the documents call this key, or the key."""
+        for item in self.app.get_service('index').documents():
+            if item.sentby_id == key:
+                return item.sentby_dsc or key
+            if item.sentto_id == key:
+                return item.sentto_dsc or key
+        return key
+
+    def name_of(self, key):
+        contact = self.get_store().get(key)
+        return (contact and (contact.fn or contact.org)) or self.describe(key)
+
+    def show_contact(self, key):
+        """The details of a contact, or the editor when there are none yet."""
+        from contacts.details import ContactDetails
+        from contacts.reach import known
+        if not known(self.get_store().get(key)):
+            self.open_editor(key)
+            return
+        if self._details is not None:
+            self._details.close()
+        details = ContactDetails(self, key)
+        self._details = details
+
+        def closed(*_args):
+            if self._details is details:
+                self._details = None
+        details.present(self.app.get_dialog_parent()).connect('closed', closed)
+
+    def show_documents(self, key):
+        """Every document of a contact, whatever the filters were showing."""
+        self.workspace.show_stack_page('workspace-default')
+        self.workspace.show_documents(
+            self.documents_of(key),
+            label=_('Documents of {name}').format(name=self.name_of(key)))
+
+    def ask_delete(self, key, on_deleted=None):
+        """Ask first, and say what deleting does not do."""
+        store = self.get_store()
+        contact = store.get(key)
+        if contact is None:
+            return
+
+        def responded(_dialog, response, _data):
+            if response != 'apply':
+                return
+            store.delete(key)
+            self.refresh_view()
+            if on_deleted is not None:
+                on_deleted()
+        body = _('The details of {name} are deleted. {key} stays in the '
+                 'vocabulary, because documents are filed under it.').format(
+                     name=GLib.markup_escape_text(contact.display_name()), key=key)
+        if contact.people:
+            count = len(contact.people)
+            body += ' ' + ngettext('Its {count} person is deleted too.',
+                                   'Its {count} people are deleted too.',
+                                   count).format(count=count)
+        self.srvdlg.show_confirmation(
+            title=_('Delete these details?'), body=body,
+            callback=responded).present(self.app.get_dialog_parent())
+
     def open_editor(self, key, description=''):
         """Edit one contact, and redraw the cards once it is saved."""
+        description = description or self.describe(key)
         window = self.app.get_dialog_parent()
         editor = self.make_editor()
         editor.present(window, key, description, on_saved=self._on_saved)

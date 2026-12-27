@@ -6,6 +6,8 @@
 import unicodedata
 from dataclasses import dataclass, field
 
+from contacts import reach
+
 
 @dataclass
 class Party:
@@ -91,13 +93,6 @@ def documents_for(key, items):
     return sorted(names)
 
 
-def _first(entries):
-    """The preferred value of a kind, else the first one, else ''."""
-    entries = [entry for entry in entries if entry.value]
-    return next((entry.value for entry in entries if entry.pref),
-                entries[0].value if entries else '')
-
-
 def summaries(items, every_item, contact_of):
     """A Summary of each party of these documents, most documents first.
 
@@ -109,7 +104,7 @@ def summaries(items, every_item, contact_of):
     found = []
     for party in parties(items):
         contact = contact_of(party.key)
-        known = contact is not None and not contact.is_empty()
+        known = reach.known(contact)
         summary = Summary(
             key=party.key, name=party.description, description=party.description,
             documents=documents_for(party.key, items), known=known,
@@ -117,10 +112,9 @@ def summaries(items, every_item, contact_of):
         if known:
             summary.name = contact.fn or contact.org or party.description
             summary.people = len(contact.people)
-            # A company without a number of its own is reached through its people.
-            cards = [contact, *contact.people]
-            summary.phone = next(filter(None, (_first(one.phones) for one in cards)), '')
-            summary.email = next(filter(None, (_first(one.emails) for one in cards)), '')
+            values = reach.main_values(contact)
+            summary.phone = values.get('phone', '')
+            summary.email = values.get('email', '')
         found.append(summary)
     return sorted(found, key=lambda one: (-len(one.documents),
                                           sort_key(one.name), one.key))

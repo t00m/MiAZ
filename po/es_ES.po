@@ -5378,10 +5378,6 @@ msgstr "Guardar los datos de remitentes y destinatarios"
 msgid "Saved {name}"
 msgstr "Guardado {name}"
 
-#: data/resources/plugins/MiAZContacts/contacts/card.py:90
-msgid "Show this contact documents"
-msgstr "Mostrar los documentos de este contacto"
-
 #: data/resources/plugins/MiAZContacts/contacts/card.py:108
 #, python-brace-format
 msgid "{total} document, {sent} sent, {received} received"
@@ -9928,3 +9924,36 @@ msgid "{count} in its documents"
 msgid_plural "{count} in its documents"
 msgstr[0] "{count} en sus documentos"
 msgstr[1] "{count} en sus documentos"
+
+msgid "Actions on {name}"
+msgstr "Acciones sobre {name}"
+
+msgid "Add details…"
+msgstr "Añadir datos…"
+
+msgid "Add, import, export and delete contacts"
+msgstr "Añadir, importar, exportar y eliminar contactos"
+
+msgid "All details"
+msgstr "Todos los datos"
+
+msgid "Copy {text}"
+msgstr "Copiar {text}"
+
+msgid "Delete details…"
+msgstr "Eliminar datos…"
+
+msgid "Manage contacts…"
+msgstr "Gestionar contactos…"
+
+msgid "Phone"
+msgstr "Teléfono"
+
+msgid "Show details"
+msgstr "Mostrar datos"
+
+msgid "The page could not be opened"
+msgstr "No se pudo abrir la página"
+
+msgid "Write email"
+msgstr "Escribir un correo"

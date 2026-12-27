@@ -865,3 +865,53 @@ def test_an_empty_record_counts_as_no_details():
     from contacts.model import Contact
     found = summaries_of(some_items(), contacts={'ACME': Contact(key='ACME')})[-1]
     assert not found.known
+
+
+# What can be copied, opened or written to
+
+def test_every_address_is_offered_once_with_its_person():
+    from contacts.model import Contact, Entry
+    from contacts.reach import emails
+    contact = Contact(key='ACME', emails=[Entry(value='a@acme.test'), Entry(value=' ')],
+                      people=[Contact(fn='Ann', emails=[Entry(value='A@acme.test'),
+                                                        Entry(value='ann@acme.test')])])
+    assert emails(contact) == [('', 'a@acme.test'), ('Ann', 'ann@acme.test')]
+    assert emails(Contact(key='ACME')) == []
+
+
+def test_the_copy_menu_has_only_the_kinds_there_are():
+    from contacts.model import Account, Address, Contact, Entry
+    from contacts.reach import main_values
+    assert main_values(Contact(key='ACME', fn='Acme')) == {}
+    contact = Contact(
+        key='ACME', phones=[Entry(value='1'), Entry(value='2', pref=True)],
+        addresses=[Address(street='Old road 1'),
+                   Address(street='High street 2', code='12345', locality='Town', pref=True)],
+        accounts=[Account(holder='No number'), Account(iban='de02 1203 0000 0000 2020 51')])
+    assert main_values(contact) == {
+        'phone': '2', 'address': 'High street 2\n12345 Town',
+        'iban': 'DE02120300000000202051'}
+
+
+def test_all_details_as_text():
+    from contacts.model import Contact, Entry
+    from contacts.reach import as_text
+    contact = Contact(key='ACME', fn='Acme', org='Acme', phones=[Entry(value='1')],
+                      people=[Contact(fn='Ann', title='Claims')])
+    assert as_text(contact) == 'Acme\n1\n\nAnn\nClaims'
+
+
+@pytest.mark.parametrize('value, uri', [
+    ('https://acme.test/a', 'https://acme.test/a'),
+    ('acme.test/a', 'https://acme.test/a'),
+    ('acme.test:8080', 'https://acme.test:8080'),
+    ('file:///etc/passwd', ''),
+    ('javascript:alert(1.0)', ''),
+    ('mailto:a@acme.test', ''),
+    ('@acme', ''),
+    ('see acme.test', ''),
+    ('', ''),
+])
+def test_only_web_pages_open(value, uri):
+    from contacts.reach import web_uri
+    assert web_uri(value) == uri
