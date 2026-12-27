@@ -43,6 +43,8 @@ def projects(clean_view):
 @pytest.fixture
 def page(projects, clean_view):
     projects.show_page()
+    # The cleanup deletes templates behind the page's back.
+    projects.page.refresh()
     clean_view.pump(0.3)
     return projects.page
 
