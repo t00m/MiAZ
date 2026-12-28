@@ -8,7 +8,6 @@ from gi.repository import GLib
 from gi.repository import Gtk
 
 from MiAZ.frontend.desktop.widgets.chip import MiAZChip
-from MiAZ.frontend.desktop.widgets.pills import MiAZFieldTable
 from MiAZ.frontend.desktop.widgets.timelineview import TimelineCard
 from MiAZ.frontend.desktop.widgets.workspace import COLUMN_FIT_STEPS, columns_fitted_out
 
@@ -184,9 +183,8 @@ def test_a_long_concept_does_not_widen_the_timeline_card(clean_view):
     such row.
 
     The width is measured rather than the ellipsize setting read, so this
-    still holds if the pills or the preview change size: what matters is that
-    the headline asks for less than the rest of the card, not the number the
-    cap happens to be.
+    still holds if the card changes size: what matters is that the headline
+    and the text ask for less than the card, not the numbers themselves.
     """
     card = TimelineCard()
     window = Gtk.Window()
@@ -198,9 +196,7 @@ def test_a_long_concept_does_not_widen_the_timeline_card(clean_view):
                         'RECALCULATION PAYSLIPS JAN AUG 2025'):
             card.label_concept.set_text(concept)
             card.label_date.set_text('01/09/2025')
-            card.fields.set_fields(['20250901', 'ES', 'FIN', 'BANKX', 'INV',
-                                    'a-concept-of-a-fairly-usual-length',
-                                    'JOHNDOE'])
+            card.label_text.set_text(f'Bank X sent John Doe this invoice about {concept}. ' * 3)
             clean_view.pump(0.1)
             widths.append(card.card.measure(Gtk.Orientation.HORIZONTAL, -1))
         assert len(set(widths)) == 1, f'the concept changes the card width: {widths}'
@@ -236,7 +232,7 @@ def test_timeline_builds_nothing_while_another_page_is_shown(clean_view):
     """The page nobody is looking at must cost nothing.
 
     An Adw.ViewStack measures the pages it is not showing, which was enough to
-    make the timeline build a row per document, each one rendering a PDF, while
+    make the timeline build a row per document, then each rendering a PDF, while
     the user sat on the document list. On a real repository that froze the
     window for twelve seconds every time the filter widened.
     """
@@ -763,26 +759,23 @@ def test_context_menu_submenus_open_as_popovers_of_their_own(clean_view):
         assert popover.get_flags() & Gtk.PopoverMenuFlags.NESTED, key
 
 
-def test_timeline_fields_say_descriptions_and_keep_the_key_in_the_tooltip(clean_view):
-    """A card is for reading, so it says Spain, not ES, one field per row
-    with its name in front. The key is one hover away, and the Filenames
-    view has all of them at once."""
+def test_a_timeline_card_tells_the_document_in_words(clean_view):
+    """Descriptions, not keys, and no picture; the file name is one hover away."""
     workspace = clean_view.workspace
     timeline = clean_view.widget('workspace-timeline')
     workspace.show_view('timeline')
-    clean_view.wait_until(lambda: _timeline_rows(timeline) > 0,
-                          message='the timeline builds rows when shown')
-    row = timeline.listview.get_first_child()
-    while row is not None and _find_widget(row, MiAZFieldTable) is None:
-        row = row.get_next_sibling()
-    table = _find_widget(row, MiAZFieldTable)
-    keys = [key.get_text() for key in table.keys]
-    assert keys == ['Date:', 'Country:', 'Group:', 'Sent by:',
-                    'Purpose:', 'Concept:', 'Sent to:']
-    texts = [value.get_text() for value in table.values]
-    assert 'ES' not in texts and 'DE' not in texts, texts
-    assert 'Spain' in texts or 'Germany' in texts, texts
-    assert table.values[1].get_tooltip_text() in ('Country: ES', 'Country: DE')
+    clean_view.wait_until(lambda: _find_widget(timeline.listview, TimelineCard) is not None,
+                          message='the timeline builds cards when shown')
+    clean_view.pump(0.3)
+    card = _find_widget(timeline.listview, TimelineCard)
+    item = timeline.sort_model.get_item(0)
+    text = card.label_text.get_text()
+    for value in (item.sentby_dsc, item.sentto_dsc, item.country_dsc, item.group_dsc,
+                  item.subtitle, item.date[:4]):
+        assert value in text, (value, text)
+    assert item.purpose_dsc.lower() in text.lower(), text
+    assert _find_widget(card, Gtk.Picture) is None
+    assert card.card.get_tooltip_text() == item.id
     workspace.show_view('details')
     clean_view.pump(0.3)
 
@@ -1250,12 +1243,11 @@ def test_conversation_view_groups_by_concept_and_reads_as_an_exchange(clean_view
     bubble = conversation.thread.get_first_child()
     assert bubble.has_css_class('miaz-bubble-in'), 'the bank sent it, so it is incoming'
 
-    # The sandbox "PDF" is a text file, so there is no page to render: the
-    # bubble says what the file is instead of leaving a hole.
-    clean_view.wait_until(lambda: bubble.badge.get_visible(),
-                          message='the file type badge stands in for the page')
-    assert bubble.badge.label.get_text() == 'PDF'
-    assert not bubble.thumbnail.get_visible()
+    # The document told in words, with no picture of it.
+    assert bubble.label_text.get_text() == (
+        'On 12 June 2026, Bank X sent John Doe this invoice about “mortgage”. '
+        'It is filed under Finance, Spain. No other document is about this.')
+    assert _find_widget(bubble, Gtk.Picture) is None
     item = conversation.get_open().messages[0].payload
     conversation._select(item)
     clean_view.pump(0.4)

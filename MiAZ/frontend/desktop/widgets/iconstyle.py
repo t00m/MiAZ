@@ -6,7 +6,7 @@
 """Icon sizes and the file type colours, chosen in Preferences.
 
 Two sizes: list icons (the Type column) and card icons (the file type badge
-that stands in for a preview in the Grid, Timeline and Conversations views).
+that stands in for a preview in the Grid view).
 They are kept in the App configuration under `icon-size-list` and
 `icon-size-card`, and reach the widgets through one CSS provider: an image
 carries `miaz-icon-list` or `miaz-icon-card` and no pixel size of its own, so

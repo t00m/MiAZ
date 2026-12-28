@@ -12,13 +12,9 @@ from gi.repository import GLib
 from gi.repository import Gtk
 from gi.repository import Pango
 
-from MiAZ.env import ENV
 from MiAZ.backend.log import MiAZLog
-from MiAZ.backend.thumbnails import request_thumbnail
-from MiAZ.frontend.desktop.widgets.thumbnailcache import set_thumbnail
+from MiAZ.backend.narrative import describe
 from MiAZ.backend.util import date_is_valid, UNKNOWN_DATE
-from MiAZ.frontend.desktop.widgets.filetypebadge import MiAZFileTypeBadge
-from MiAZ.frontend.desktop.widgets.pills import MiAZFieldTable
 from MiAZ.frontend.desktop.widgets import palette
 
 log = MiAZLog('MiAZ.Timeline')
@@ -26,21 +22,11 @@ log = MiAZLog('MiAZ.Timeline')
 # A stretch at least this long collapses into a dashed gap marker.
 GAP_MONTHS = 6
 
-# Width the card thumbnail is rendered at.
-THUMBNAIL_WIDTH = 320
-
-# How much of the concept the headline shows before it is cut. The rest of
-# the card asks for a fixed width (the preview is a fixed box and the field
-# pills cap at 30 characters), so the headline is the one part that could ask
-# for more and drag the card, and the spine beside it, out of line with every
-# other row. This cap keeps its request under the body's, with room to spare:
-# test_a_long_concept_does_not_widen_the_timeline_card is what says so,
-# whatever the two widths become.
-TITLE_MAX_CHARS = 40
-
-# The box the preview is shown in: an A4 page at this height fits it.
-PREVIEW_WIDTH = 136
-PREVIEW_HEIGHT = 180
+# Every card asks for this width and its labels for less, so all rows ask for
+# the same and the spine stays in one place. The labels fill what they get.
+CARD_WIDTH = 280
+TITLE_MAX_CHARS = 16
+TEXT_MAX_CHARS = 20
 
 
 def two_party_split(pairs):
@@ -85,7 +71,7 @@ class TimelineCard(Gtk.Box):
     The shape is the one a printed timeline uses. A rule runs down the middle,
     every entry sits on one side of it with an arrow pointing back at the rule,
     and the headline carries what names the document while the box under it
-    carries the rest.
+    tells the document in words.
     """
 
     def __init__(self):
@@ -112,11 +98,13 @@ class TimelineCard(Gtk.Box):
 
         # The card: a headline with an arrow, then the detail box.
         self.card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
+        self.card.set_size_request(CARD_WIDTH, -1)
         self.head_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=0)
-        self.head = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=1)
+        self.head = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
         self.head.add_css_class('miaz-timeline-head')
         self.head.set_hexpand(True)
-        self.label_concept = Gtk.Label(xalign=0.5)
+        self.label_concept = Gtk.Label(xalign=0)
+        self.label_concept.set_hexpand(True)
         self.label_concept.add_css_class('miaz-timeline-title')
         # Cut rather than wrapped. A wrapping label asks for the whole concept
         # on one line as its natural width, and for its longest word as its
@@ -124,7 +112,7 @@ class TimelineCard(Gtk.Box):
         # left the spine at a different place on every row.
         self.label_concept.set_ellipsize(Pango.EllipsizeMode.END)
         self.label_concept.set_max_width_chars(TITLE_MAX_CHARS)
-        self.label_date = Gtk.Label(xalign=0.5)
+        self.label_date = Gtk.Label(xalign=1)
         self.label_date.add_css_class('miaz-timeline-date')
         self.head.append(self.label_concept)
         self.head.append(self.label_date)
@@ -135,38 +123,20 @@ class TimelineCard(Gtk.Box):
         self.head_row.append(self.head)
         self.head_row.append(self.arrow)
 
-        # The detail box: the preview on the left, the fields beside it as a
-        # table that stretches to the preview's height.
-        self.body = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
+        # The document told in words, under the headline.
+        self.body = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL)
         self.body.add_css_class('miaz-timeline-body')
-        # An overlay over a fixed box: the box sets the size, so the page
-        # never asks for its own width and every card keeps the same column.
-        self.preview = Gtk.Overlay()
-        self.preview.set_halign(Gtk.Align.START)
-        self.preview.set_valign(Gtk.Align.START)
-        frame = Gtk.Box()
-        frame.set_size_request(PREVIEW_WIDTH, PREVIEW_HEIGHT)
-        self.preview.set_child(frame)
-        self.thumbnail = Gtk.Picture()
-        self.thumbnail.set_can_shrink(True)
-        self.thumbnail.set_content_fit(Gtk.ContentFit.CONTAIN)
-        self.thumbnail.set_visible(False)
-        # Shown instead of the page when the file type has no preview.
-        self.badge = MiAZFileTypeBadge()
-        self.badge.set_visible(False)
-        self.preview.add_overlay(self.thumbnail)
-        self.preview.add_overlay(self.badge)
-        self.fields = MiAZFieldTable()
-        self.fields.set_hexpand(True)
-        self.fields.set_vexpand(True)
-        self.body.append(self.preview)
-        self.body.append(self.fields)
+        self.label_text = Gtk.Label(xalign=0)
+        self.label_text.set_wrap(True)
+        self.label_text.set_wrap_mode(Pango.WrapMode.WORD_CHAR)
+        self.label_text.set_max_width_chars(TEXT_MAX_CHARS)
+        self.label_text.set_hexpand(True)
+        self.body.append(self.label_text)
 
         self.card.append(self.head_row)
         self.card.append(self.body)
         self.append(self.marks)
         self.append(self.row)
-        self._doc = None
 
     def update(self, item, prev, split, app, position=0):
         while (child := self.marks.get_first_child()) is not None:
@@ -185,7 +155,8 @@ class TimelineCard(Gtk.Box):
         # The headline is cut, so the whole of it is one hover away.
         self.label_concept.set_tooltip_text(concept)
         self.label_date.set_text(item.date_dsc)
-        self.fields.set_item(item)
+        self.label_text.set_text(describe(item, app.get_service('index').matters()))
+        self.card.set_tooltip_text(os.path.basename(item.id))
 
         # Which side. With exactly two parties the side says who sent it, which
         # is worth reading. Otherwise the entries simply alternate: it keeps the
@@ -196,7 +167,6 @@ class TimelineCard(Gtk.Box):
             on_right = bool(position % 2)
         self._place(on_right)
         self._paint(position)
-        self._load_thumbnail(item, app)
 
     def _place(self, on_right):
         """Move the card to its side and turn the arrow towards the spine."""
@@ -242,28 +212,6 @@ class TimelineCard(Gtk.Box):
             box.append(widget)
         return box
 
-    def _load_thumbnail(self, item, app):
-        self.thumbnail.set_visible(False)
-        self.badge.set_visible(False)
-        repo = app.get_service('repo')
-        filepath = os.path.join(repo.docs, os.path.basename(item.id))
-        self._doc = filepath
-        cache_dir = os.path.join(ENV['LPATH']['CACHE'], 'thumbnails')
-        request_thumbnail(
-            filepath, cache_dir, THUMBNAIL_WIDTH,
-            on_done=lambda path, doc=filepath: self._show_thumbnail(doc, path),
-            is_wanted=lambda doc=filepath: doc == self._doc)
-
-    def _show_thumbnail(self, doc, path):
-        # The row may have been recycled for another document meanwhile.
-        if doc != self._doc:
-            return
-        if path is None or not set_thumbnail(self.thumbnail, path):
-            self.badge.set_filepath(doc)
-            self.badge.set_visible(True)
-            return
-        self.thumbnail.set_visible(True)
-
 
 class MiAZTimelineView(Gtk.Box):
     """Pure view over the filtered set; the sidebar does all the filtering."""
@@ -279,7 +227,7 @@ class MiAZTimelineView(Gtk.Box):
         # Pending rebind, so a burst of model changes costs one pass.
         self._rebind_id = None
         # True while this page is the one on screen. The list carries no model
-        # otherwise, so a hidden page builds no rows and renders no pages.
+        # otherwise, so a hidden page builds no rows.
         self._showing = False
         # Set when the documents changed while hidden, read when shown again.
         self._stale = True
@@ -302,8 +250,8 @@ class MiAZTimelineView(Gtk.Box):
         self.sort_model.connect('items-changed', self._on_items_changed)
         # The list gets its model when the page is shown, not before. An
         # Adw.ViewStack measures the pages it is not showing, which was enough
-        # to make this one build hundreds of rows, each rendering a PDF, while
-        # the user was looking at the document list.
+        # to make this one build hundreds of rows while the user was looking at
+        # the document list.
         self.connect('map', self._on_map)
         self.connect('unmap', self._on_unmap)
 
@@ -316,7 +264,7 @@ class MiAZTimelineView(Gtk.Box):
         An Adw.ViewStack maps a page the first time it is shown and never
         unmaps it again, so 'unmap' alone cannot tell the view it has been
         switched away from: whoever owns the stack has to say. Inactive means
-        no model, which means no rows, no cards and nothing rendered.
+        no model, which means no rows and no cards.
         """
         if active == self._showing:
             return
@@ -418,20 +366,20 @@ class MiAZTimelineView(Gtk.Box):
         # come from the palette; this is the shape.
         palette.install_css(display)
         css = (
-            ".miaz-timeline-half { padding: 4px 14px; }"
+            ".miaz-timeline-half { padding: 2px 14px; }"
             ".miaz-timeline-spine { min-width: 4px; }"
             # Longhands only: the palette's provider comes first and a later
             # `border` shorthand would reset its border colours.
             ".miaz-timeline-head {"
-            " padding: 8px 14px;"
+            " padding: 4px 12px;"
             " border-width: 1px;"
             " border-style: solid;"
             " border-radius: 4px; }"
             ".miaz-timeline-title { font-weight: bold; }"
             ".miaz-timeline-date { font-size: 0.85em; }"
             ".miaz-timeline-body {"
-            " padding: 8px 14px;"
-            " margin-bottom: 10px;"
+            " padding: 6px 12px;"
+            " margin-bottom: 4px;"
             " border-width: 0 1px 1px 1px;"
             " border-style: solid;"
             " border-radius: 0 0 4px 4px; }"

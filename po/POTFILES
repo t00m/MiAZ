@@ -8,6 +8,7 @@ MiAZ/backend/index.py
 MiAZ/backend/jobs.py
 MiAZ/backend/log.py
 MiAZ/backend/models.py
+MiAZ/backend/narrative.py
 MiAZ/backend/notes.py
 MiAZ/backend/ocr.py
 MiAZ/backend/plugins.py

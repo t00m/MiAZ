@@ -16,6 +16,7 @@ from gi.repository import GObject
 from MiAZ.backend.duplicates import find_duplicates
 from MiAZ.backend.log import MiAZLog
 from MiAZ.backend.models import Field, MiAZItem
+from MiAZ.backend.narrative import Matters
 from MiAZ.backend.util import UNKNOWN_DATE, humanize_value
 
 # Config name and position in the 7-field filename. Concept has no controlled
@@ -66,6 +67,11 @@ class MiAZDocumentIndex(GObject.GObject):
         self._duplicates = {}
         self._duplicates_stale = True
         self.cache = {name: {} for name in CACHED_CONFIGS}
+        # The documents grouped by concept, built when a view asks. The counter
+        # says which state of the index the groups were built from.
+        self._changes = 0
+        self._matters = None
+        self._matters_at = -1
 
     def _emit_safe(self, name, *args):
         """Emit on the main loop, whatever thread the caller runs on.
@@ -110,6 +116,7 @@ class MiAZDocumentIndex(GObject.GObject):
         self._paths = {}
         self._invalid = []
         self._field_index = {ft: {} for ft in Field}
+        self._changes += 1
         for path in docs:
             self._add(path)
         self._invalidate_duplicates()
@@ -122,6 +129,7 @@ class MiAZDocumentIndex(GObject.GObject):
         basename = os.path.basename(path)
         item = self.build_item(path)
         self._items[basename] = item
+        self._changes += 1
         self._paths[basename] = path
         if not item.valid:
             self._invalid.append(basename)
@@ -138,6 +146,7 @@ class MiAZDocumentIndex(GObject.GObject):
         util = self.app.get_service('util')
         path = self._paths.pop(basename)
         del self._items[basename]
+        self._changes += 1
         if basename in self._invalid:
             self._invalid.remove(basename)
         fields = util.get_fields(basename)
@@ -265,6 +274,18 @@ class MiAZDocumentIndex(GObject.GObject):
     def document(self, item_id):
         """One item by filename, or None."""
         return self._items.get(item_id)
+
+    def matters(self):
+        """Every document grouped by concept, for `narrative.describe`.
+
+        The whole repository, whatever the filters show: a text that says how
+        many documents there are must not change with the sidebar.
+        """
+        changes = self._changes
+        if self._matters is None or self._matters_at != changes:
+            self._matters = Matters(self.documents())
+            self._matters_at = changes
+        return self._matters
 
     def scan_duplicates(self):
         """Find documents with identical content and emit when done.

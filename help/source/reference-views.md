@@ -17,8 +17,8 @@ same filtered documents and share one selection.
 |---|---|---|
 | Details | <kbd>Ctrl</kbd>+<kbd>1</kbd> | a table with one column per field |
 | Grid | <kbd>Ctrl</kbd>+<kbd>2</kbd> | a thumbnail per document |
-| Timeline | <kbd>Ctrl</kbd>+<kbd>3</kbd> | documents in date order, with the years marked |
-| Conversations | <kbd>Ctrl</kbd>+<kbd>4</kbd> | documents grouped by Concept, sent on one side, received on the other |
+| Timeline | <kbd>Ctrl</kbd>+<kbd>3</kbd> | documents in date order, each told in words, with the years marked |
+| Conversations | <kbd>Ctrl</kbd>+<kbd>4</kbd> | documents grouped by Concept and told in words, sent on one side, received on the other |
 | Filenames | <kbd>Ctrl</kbd>+<kbd>5</kbd> | the plain file names |
 | Calendar | <kbd>Ctrl</kbd>+<kbd>6</kbd> | how many documents each day holds, by month or by year |
 
@@ -61,9 +61,22 @@ The page size controls at the right of the **Show** bar set how many thumbnails 
 page holds.
 
 A document MiAZ cannot preview (a spreadsheet, an office document, an
-archive) shows its file type icon and its extension in place of the page. The
-Timeline and Conversations views do the same. **Card icons** in
+archive) shows its file type icon and its extension in place of the page. **Card icons** in
 [Preferences](reference-settings.md) sets the size of that icon.
+
+## Documents in words {#in-words}
+
+The Timeline and Conversations views show no thumbnail. They tell each document
+in two or three sentences made from its seven fields, for example:
+
+> On 20 June 2025, North Insurance sent John Doe this letter about “Water damage
+> claim”. It is filed under Insurance, Germany. It came 8 days after the claim
+> from John Doe, as document 2 of 4 on this matter.
+
+The last sentence places the document among those with the same Concept. It
+counts the whole repository, whatever the filters show. MiAZ writes the text
+from the file name and never opens the document. To see the document itself,
+double-click it, or press <kbd>F3</kbd> in Conversations.
 
 ## Timeline {#timeline}
 
@@ -110,6 +123,6 @@ Weeks start on Monday.
 
 ## Remote repositories {#remote}
 
-Grid, Timeline and Conversations are unavailable while a repository is marked
-remote, because they read every file. See [Repositories on a
+Grid is unavailable while a repository is marked remote, because it reads every
+file. See [Repositories on a
 network](howto-remote-repository.md).

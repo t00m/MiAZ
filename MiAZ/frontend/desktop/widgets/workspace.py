@@ -931,9 +931,9 @@ class MiAZWorkspace(Gtk.Box):
     # Views that render one thumbnail per bound row, and bound is not visible:
     # GTK keeps a buffer well past the screen. Measured on a 1322 document
     # repository, opening the grid reads 386.8 MB. They are unreachable while
-    # the repository is marked remote. Details and filenames read nothing but
-    # the index, so they stay.
-    _REMOTE_DISABLED_VIEWS = ('grid', 'timeline', 'conversation')
+    # the repository is marked remote. The other views read nothing but the
+    # index, so they stay.
+    _REMOTE_DISABLED_VIEWS = ('grid',)
 
     def _setup_view_toolbar(self):
         """The toolbar above the documents.

@@ -1,7 +1,7 @@
 # File: pills.py
 # Author: Tomás Vírseda
 # License: GPL v3
-# Description: The 7-field filename rendered as colored pills, in a row or a table
+# Description: The 7-field filename rendered as a row of colored pills
 
 from gettext import gettext as _
 
@@ -98,40 +98,3 @@ class MiAZFieldPills(Gtk.Box):
         Gtk.StyleContext.add_provider_for_display(
             display, provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
         cls._css_installed = True
-
-
-class MiAZFieldTable(Gtk.Grid):
-    """The same seven fields as a table: the field name, then its value as a
-    pill, one per row. The rows share the height evenly, so the table can be
-    made as tall as whatever sits beside it."""
-    __gtype_name__ = 'MiAZFieldTable'
-
-    def __init__(self):
-        super().__init__(column_spacing=8, row_spacing=2)
-        MiAZFieldPills._install_css()
-        self.set_row_homogeneous(True)
-        self.keys = []
-        self.values = []
-        for position, (style, title) in enumerate(FIELDS):
-            key = Gtk.Label(label=f'{title}:', xalign=1)
-            key.add_css_class('dim-label')
-            value = Gtk.Label(xalign=0)
-            value.set_halign(Gtk.Align.START)
-            value.set_hexpand(True)
-            value.set_max_width_chars(30)
-            paint_pill(value, style, title, '')
-            self.attach(key, 0, position, 1, 1)
-            self.attach(value, 1, position, 1, 1)
-            self.keys.append(key)
-            self.values.append(value)
-
-    def set_item(self, item, highlight=None):
-        keys, labels = item_fields(item)
-        self.set_fields(keys, highlight=highlight, labels=labels)
-
-    def set_fields(self, fields, highlight=None, labels=None):
-        for position, (style, title) in enumerate(FIELDS):
-            value = fields[position] if position < len(fields) else ''
-            text = labels[position] if labels is not None and position < len(labels) else ''
-            paint_pill(self.values[position], style, title, value, text,
-                       highlight is not None and position == highlight)

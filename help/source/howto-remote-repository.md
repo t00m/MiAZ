@@ -27,12 +27,12 @@ to act on.
 
 | While remote | Why |
 |---|---|
-| Grid, Timeline and Conversations are unavailable | each reads one file per row |
+| Grid is unavailable | it reads one file per thumbnail |
 | The duplicate check does not run | it reads every file that shares a size with another |
 | Changes are checked every 30 seconds | a mount does not report files added from another computer |
 | The checking stops while the window is not on screen | nothing to show it to |
 
-Details, Filenames and the preview of the selected document keep working.
+The other views and the preview of the selected document keep working.
 
 ## Turn it off {#off}
 

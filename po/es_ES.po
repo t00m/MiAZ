@@ -2551,11 +2551,6 @@ msgstr "Propiedades"
 msgid "Data Sheet"
 msgstr "Ficha de datos"
 
-#: MiAZ/frontend/desktop/widgets/conversationview.py:92
-#, python-brace-format
-msgid "{purpose} to {recipient}"
-msgstr "{purpose} para {recipient}"
-
 #. Most concepts are held by one document. This drops them, so the
 #. list is the exchanges, which is what this view is for.
 #: MiAZ/frontend/desktop/widgets/conversationview.py:173
@@ -8568,6 +8563,100 @@ msgstr "Fecha límite de {project}"
 
 msgid "Show the project"
 msgstr "Mostrar el proyecto"
+
+#: MiAZ/backend/narrative.py
+msgid "January February March April May June July August September October November December"
+msgstr "enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre"
+
+#: MiAZ/backend/narrative.py
+#, python-brace-format
+msgid "{day} {month} {year}"
+msgstr "{day} de {month} de {year}"
+
+#: MiAZ/backend/narrative.py
+#, python-brace-format
+msgid "{count} day"
+msgid_plural "{count} days"
+msgstr[0] "{count} día"
+msgstr[1] "{count} días"
+
+#: MiAZ/backend/narrative.py
+#, python-brace-format
+msgid "{count} month"
+msgid_plural "{count} months"
+msgstr[0] "{count} mes"
+msgstr[1] "{count} meses"
+
+#: MiAZ/backend/narrative.py
+#, python-brace-format
+msgid "{count} year"
+msgid_plural "{count} years"
+msgstr[0] "{count} año"
+msgstr[1] "{count} años"
+
+#: MiAZ/backend/narrative.py
+#, python-brace-format
+msgid "On {date}, {sender} kept this {purpose} about “{concept}”."
+msgstr "El {date}, {sender} guardó este documento ({purpose}) sobre «{concept}»."
+
+#: MiAZ/backend/narrative.py
+#, python-brace-format
+msgid "On {date}, {sender} sent {recipient} this {purpose} about “{concept}”."
+msgstr "El {date}, {sender} envió a {recipient} este documento ({purpose}) sobre «{concept}»."
+
+#: MiAZ/backend/narrative.py
+#, python-brace-format
+msgid "{sender} kept this {purpose} about “{concept}”, with no known date."
+msgstr "{sender} guardó este documento ({purpose}) sobre «{concept}», sin fecha conocida."
+
+#: MiAZ/backend/narrative.py
+#, python-brace-format
+msgid "{sender} sent {recipient} this {purpose} about “{concept}”, with no known date."
+msgstr "{sender} envió a {recipient} este documento ({purpose}) sobre «{concept}», sin fecha conocida."
+
+#: MiAZ/backend/narrative.py
+msgid "No other document is about this."
+msgstr "Ningún otro documento trata de esto."
+
+#: MiAZ/backend/narrative.py
+#, python-brace-format
+msgid "It is one of {count} document on this matter."
+msgid_plural "It is one of {count} documents on this matter."
+msgstr[0] "Es uno de {count} documento de este asunto."
+msgstr[1] "Es uno de los {count} documentos de este asunto."
+
+#: MiAZ/backend/narrative.py
+#, python-brace-format
+msgid "It is the first of {count} document on this matter."
+msgid_plural "It is the first of {count} documents on this matter."
+msgstr[0] "Es el primero de {count} documento de este asunto."
+msgstr[1] "Es el primero de {count} documentos de este asunto."
+
+#: MiAZ/backend/narrative.py
+#, python-brace-format
+msgid "It is the first of {count} document on this matter, the last from {date}."
+msgid_plural "It is the first of {count} documents on this matter, the last from {date}."
+msgstr[0] "Es el primero de {count} documento de este asunto; el último es del {date}."
+msgstr[1] "Es el primero de {count} documentos de este asunto; el último es del {date}."
+
+#: MiAZ/backend/narrative.py
+#, python-brace-format
+msgid "It has the same date as the {purpose} from {sender}, and is document {position} of {total} on this matter."
+msgid_plural "It has the same date as the {purpose} from {sender}, and is document {position} of {total} on this matter."
+msgstr[0] "Tiene la misma fecha que el documento anterior ({purpose}), de {sender}, y es el {position} de {total} de este asunto."
+msgstr[1] "Tiene la misma fecha que el documento anterior ({purpose}), de {sender}, y es el {position} de {total} de este asunto."
+
+#: MiAZ/backend/narrative.py
+#, python-brace-format
+msgid "It came {time} after the {purpose} from {sender}, as document {position} of {total} on this matter."
+msgid_plural "It came {time} after the {purpose} from {sender}, as document {position} of {total} on this matter."
+msgstr[0] "Llegó {time} después del documento anterior ({purpose}), de {sender}, y es el {position} de {total} de este asunto."
+msgstr[1] "Llegó {time} después del documento anterior ({purpose}), de {sender}, y es el {position} de {total} de este asunto."
+
+#: MiAZ/backend/narrative.py
+#, python-brace-format
+msgid "It is filed under {group}, {country}."
+msgstr "Está archivado en {group}, {country}."
 
 #~ msgid ""
 #~ "Show or hide the sidebar.\n"

@@ -13,20 +13,18 @@ from gi.repository import Gio
 from gi.repository import GLib
 from gi.repository import GObject
 from gi.repository import Gtk
+from gi.repository import Pango
 
-from MiAZ.env import ENV
 from MiAZ.backend.log import MiAZLog
 from MiAZ.backend.conversation import (
     Message, conversations, exchanges, home_party, is_outgoing, owner_of)
-from MiAZ.backend.thumbnails import request_thumbnail
-from MiAZ.frontend.desktop.widgets.thumbnailcache import set_thumbnail
-from MiAZ.frontend.desktop.widgets.filetypebadge import MiAZFileTypeBadge
+from MiAZ.backend.narrative import describe
 from MiAZ.frontend.desktop.widgets import palette
 
 log = MiAZLog('MiAZ.Conversation')
 
-# Width the page inside a bubble is rendered at.
-THUMBNAIL_WIDTH = 240
+# How wide the text of a bubble gets before it wraps.
+TEXT_MAX_CHARS = 72
 
 
 class ConversationRow(GObject.Object):
@@ -49,8 +47,9 @@ class ConversationRow(GObject.Object):
 class Bubble(Gtk.Box):
     """One document, drawn as a message.
 
-    The sender is the caption, the date sits beside it, the first page is
-    the body. Outgoing sits right, incoming left, the way a chat reads.
+    The sender is the caption, the date sits beside it, and the text tells
+    the document in words. Outgoing sits right, incoming left, the way a
+    chat reads.
     """
 
     def __init__(self):
@@ -67,58 +66,22 @@ class Bubble(Gtk.Box):
         head = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
         head.append(self.label_who)
         head.append(self.label_date)
-        self.label_purpose = Gtk.Label(xalign=0)
-        self.label_purpose.add_css_class('caption')
-        self.label_purpose.set_wrap(True)
-        self.thumbnail = Gtk.Picture()
-        self.thumbnail.set_can_shrink(True)
-        self.thumbnail.set_size_request(THUMBNAIL_WIDTH, 120)
-        self.thumbnail.set_halign(Gtk.Align.START)
-        self.thumbnail.add_css_class('miaz-bubble-page')
-        self.thumbnail.set_visible(False)
-        # Shown instead of the page when the file type has no preview.
-        self.badge = MiAZFileTypeBadge()
-        self.badge.set_halign(Gtk.Align.START)
-        self.badge.set_visible(False)
+        self.label_text = Gtk.Label(xalign=0)
+        self.label_text.set_wrap(True)
+        self.label_text.set_wrap_mode(Pango.WrapMode.WORD_CHAR)
+        self.label_text.set_max_width_chars(TEXT_MAX_CHARS)
         self.append(head)
-        self.append(self.label_purpose)
-        self.append(self.thumbnail)
-        self.append(self.badge)
-        self._doc = None
+        self.append(self.label_text)
 
     def update(self, item, outgoing, app):
         self.label_who.set_text(item.sentby_dsc or item.sentby_id)
         self.label_date.set_text(item.date_dsc or item.date)
-        self.label_purpose.set_text(_('{purpose} to {recipient}').format(
-            purpose=item.purpose_dsc or item.purpose,
-            recipient=item.sentto_dsc or item.sentto_id))
+        self.label_text.set_text(describe(item, app.get_service('index').matters()))
         self.set_tooltip_text(os.path.basename(item.id))
         self.set_halign(Gtk.Align.END if outgoing else Gtk.Align.START)
         for css in ('miaz-bubble-out', 'miaz-bubble-in'):
             self.remove_css_class(css)
         self.add_css_class('miaz-bubble-out' if outgoing else 'miaz-bubble-in')
-        self._load_thumbnail(item, app)
-
-    def _load_thumbnail(self, item, app):
-        self.thumbnail.set_visible(False)
-        self.badge.set_visible(False)
-        repo = app.get_service('repo')
-        filepath = os.path.join(repo.docs, os.path.basename(item.id))
-        self._doc = filepath
-        cache_dir = os.path.join(ENV['LPATH']['CACHE'], 'thumbnails')
-        request_thumbnail(
-            filepath, cache_dir, THUMBNAIL_WIDTH,
-            on_done=lambda path, doc=filepath: self._show_thumbnail(doc, path),
-            is_wanted=lambda doc=filepath: doc == self._doc and self.get_root() is not None)
-
-    def _show_thumbnail(self, doc, path):
-        if doc != self._doc:
-            return
-        if path is None or not set_thumbnail(self.thumbnail, path):
-            self.badge.set_filepath(doc)
-            self.badge.set_visible(True)
-            return
-        self.thumbnail.set_visible(True)
 
 
 class MiAZConversationView(Gtk.Box):
@@ -127,7 +90,7 @@ class MiAZConversationView(Gtk.Box):
     A conversation is every document sharing a concept, oldest first, each on
     the side of whoever sent it. The list on the left is ordered by latest
     activity, the way a messaging app orders its threads. Only the open
-    conversation builds bubbles and renders pages, so the cost is the size of
+    conversation builds bubbles, so the cost is the size of
     one exchange, not of the repository.
     """
     __gtype_name__ = 'MiAZConversationView'
@@ -372,8 +335,6 @@ class MiAZConversationView(Gtk.Box):
         home = home_party(conversation, self._owner)
         for message in conversation.messages:
             bubble = Bubble()
-            # Into the thread first: the render is skipped for a bubble with
-            # no root, and an idle worker can look before this loop moves on.
             self.thread.append(bubble)
             self._bubbles.append(bubble)
             self._attach_gestures(bubble, message.payload)
@@ -441,7 +402,6 @@ class MiAZConversationView(Gtk.Box):
             " border-radius: 12px; }"
             ".miaz-bubble-in { border-bottom-left-radius: 2px; }"
             ".miaz-bubble-out { border-bottom-right-radius: 2px; }"
-            ".miaz-bubble-page { border-radius: 4px; }"
         )
         provider = Gtk.CssProvider()
         provider.load_from_data(css.encode('utf-8'))

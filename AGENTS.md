@@ -90,6 +90,7 @@ MiAZ/
 │   │   ├── index.py              ← MiAZDocumentIndex (the parse: filename → MiAZItem)
 │   │   ├── jobs.py               ← MiAZJobQueue (what runs in the background)
 │   │   ├── log.py                ← MiAZLog (colored logging), debug_requested
+│   │   ├── narrative.py          ← describe, Matters (a document told in words)
 │   │   ├── projectnotes.py       ← ProjectNotes (notes on a project), notes_of_documents
 │   │   ├── projectexport.py      ← a project as a ZIP or folder with an index
 │   │   ├── projects.py           ← Project, Task, ProjectStore, TemplateStore, migration
@@ -334,6 +335,10 @@ A plugin subclassing `MiAZConfig` for its own vocabulary (`MiAZPeriodicity`) get
 ### Details columns fit the width
 
 The Details table sits in an `Adw.BreakpointBin` (`workspace-column-fit`), so it reacts to its own width, not the window's. `COLUMN_FIT_STEPS` (`widgets/workspace.py`) lists, widest first, a width in sp and the chooser keys hidden below it (a view attribute, or `extra-<name>` for a column from `add_column`); each step also hides every wider step's columns, and Concept is never listed. `_show_column(key, column, wanted)` is the one place that sets a chooser column's visibility: shown when the user wants it and the width allows it. The chooser state keeps the user's choice; its action is disabled while the width overrides it. A new column that should give way gets a key in a step.
+
+### Documents in words
+
+The Timeline and Conversations views show no thumbnail and read no file. Their text is `describe(item, index.matters())` (`backend/narrative.py`): the seven fields, then where the document sits among those with the same `concept_key`. `index.matters()` groups the whole repository, not the filtered set, and is rebuilt on the first ask after the index changes. Each sentence is one msgid with named placeholders, so a translation can reorder it. Only Grid is in `_REMOTE_DISABLED_VIEWS`, since it is the only view that reads files.
 
 ### Calendar view
 
@@ -659,8 +664,8 @@ families (`pdf`, `image`, `text`, `document`, `spreadsheet`, `presentation`,
 `archive`, `generic` for the rest), decided from the extension rather than the
 shared MIME database so a document gets the same icon on every distribution.
 `filetype_icon(family)` gives its icon name. `icm.get_mimetype_icon_for_extension`
-(Type column) and `MiAZFileTypeBadge` (the no-preview card in Grid, Timeline and
-Conversations) both go through them.
+(Type column) and `MiAZFileTypeBadge` (the no-preview card in Grid) both go
+through them.
 
 **Sizes and colour** (`widgets/iconstyle.py`). Two App config keys,
 `icon-size-list` (16, 24 or 32; the Type column) and `icon-size-card` (32, 48

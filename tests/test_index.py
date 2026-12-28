@@ -744,3 +744,22 @@ def test_build_item_says_unknown_date_instead_of_the_placeholder(index):
     assert item.date == '99991231'
     assert item.date_dsc == 'Unknown date'
     assert item.active is True
+
+
+def test_matters_follow_the_index(tmp_path):
+    """The groups are kept between asks and rebuilt after any change."""
+    first = '20240315-ES-HOU-BANK-INV-loan-JOHNDOE.pdf'
+    second = '20240415-ES-HOU-BANK-INV-Loan-JOHNDOE.pdf'
+    (tmp_path / first).write_text('x')
+    index = MiAZDocumentIndex(MockApp(str(tmp_path), default_configs()))
+    index.reload()
+    item = index.document(first)
+    assert index.matters() is index.matters()
+    assert len(index.matters().of(item)[0]) == 1
+
+    (tmp_path / second).write_text('y')
+    assert index.apply_change(str(tmp_path / second), 'created')
+    assert [i.id for i in index.matters().of(item)[0]] == [first, second]
+
+    assert index.apply_change(str(tmp_path / second), 'deleted')
+    assert len(index.matters().of(item)[0]) == 1

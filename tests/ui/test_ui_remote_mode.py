@@ -35,27 +35,25 @@ def settings_open(local_again):
     local_again.pump(0.3)
 
 
-def test_thumbnail_views_are_gone_when_remote(local_again):
-    """Grid, timeline and conversation each render one thumbnail per row."""
+def test_the_thumbnail_view_is_gone_when_remote(local_again):
+    """The grid renders one thumbnail per row."""
     workspace = local_again.workspace
 
     local_again.service('repo').set_remote(True)
     local_again.pump(0.4)
 
     assert 'grid' not in workspace._view_buttons
-    assert 'timeline' not in workspace._view_buttons
-    assert 'conversation' not in workspace._view_buttons
 
 
 def test_the_cheap_views_survive(local_again):
-    """Details and filenames read nothing but the index, so they stay."""
+    """These read nothing but the index, so they stay."""
     workspace = local_again.workspace
 
     local_again.service('repo').set_remote(True)
     local_again.pump(0.4)
 
-    assert 'details' in workspace._view_buttons
-    assert 'filenames' in workspace._view_buttons
+    for name in ('details', 'timeline', 'conversation', 'filenames'):
+        assert name in workspace._view_buttons, name
 
 
 def test_show_view_grid_lands_on_details_when_remote(local_again):

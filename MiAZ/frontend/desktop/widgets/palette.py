@@ -184,7 +184,7 @@ def _rules(t):
         f".miaz-bubble {{ color: {text}; }}",
         f".miaz-bubble-in {{ background-color: {('#ededed', '#3a3a3e')[t]}; }}",
         f".miaz-bubble-out {{ background-color: {FIELD_COLOURS['Date'][t]}; }}",
-        f".miaz-bubble-page, .miaz-grid-page {{ background-color: {PAPER}; }}",
+        f".miaz-grid-page {{ background-color: {PAPER}; }}",
     ]
 
     # The Review toggle.
