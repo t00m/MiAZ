@@ -1157,7 +1157,7 @@ Categories are those of each plugin's `.plugin` file. MiAZColumnVisibility and M
 | MiAZExport2Dir | Documents / Export | Copy the selection to a folder, optionally in folders by date or field, with readable names |
 | MiAZExport2Text | Documents / Export | Export the selected names to a text file the user saves |
 | MiAZExport2Zip | Documents / Export | Compress the selection into a ZIP file in a chosen folder |
-| MiAZHistory | Repository / History | Undo and redo changes, kept in a git repository inside the document folder |
+| MiAZHistory | Repository / History | Undo and redo changes, kept in a git repository inside the document folder. Code that writes a temporary file inside a repository must use a name in `TRANSIENT_PATTERNS` (`history/gitstore.py`), or git may record it, or fail when it goes away |
 | MiAZImportFromScan | Documents / Import | Launch the user's scanning application or command |
 | MiAZImportFromZip | Documents / Import | Import documents from a ZIP file |
 | MiAZInsights | Repository / Stats | Insights into the repository (totals, activity heatmap, rank movers, country map) published to the Browser page |

@@ -78,6 +78,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Mass rename keeps a date it cannot read.** With "Detect date from each file" on, a file whose date could not be read lost a good date to 99991231. It now keeps the one it has, and the dialog counts dates read, kept and unknown.
 
+- **Undo keeps every change made while MiAZ starts (MiAZHistory).** Now and then a change was not recorded at startup, because a temporary file of MiAZ went away while git was reading the repository. The change was then recorded later, inside the next one, and one Undo took back both. Temporary files are now left out of the history, also of an existing one, and recording is tried again when a file goes away. The Undo button also works as soon as changes made outside MiAZ are recorded.
+
 - **Contrast, target size and keyboard.** Column headers and the assistant's introduction meet the 4.5:1 contrast minimum, filter tags are at least 24 px high and take one Tab press instead of two, and the date field and its calendar button have names for a screen reader.
 
 ### Added

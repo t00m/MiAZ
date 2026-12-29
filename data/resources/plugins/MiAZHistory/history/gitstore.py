@@ -11,6 +11,7 @@ one is on disk.
 
 import os
 import json
+import time
 import shutil
 import tempfile
 import threading
@@ -28,6 +29,15 @@ GIT_TIMEOUT = 120
 # of several gigabytes is minutes of work, so this one is generous.
 GIT_LONG_TIMEOUT = 3600
 
+# Files MiAZ writes beside the real one and renames over it. They live for
+# milliseconds, so git may list one and not find it a moment later.
+TRANSIENT_PATTERNS = ('.tmp-*.json', '*.vcf.tmp')
+
+# How often staging is tried when a file goes away while git reads the tree,
+# and the first wait in seconds. Each wait is twice the one before.
+STAGE_ATTEMPTS = 5
+STAGE_WAIT = 0.1
+
 # What work that was never recorded is called when a step rescues it. The
 # plugin passes the translated wording; this is the fallback for a caller that
 # does not, such as a test.
@@ -44,6 +54,10 @@ PLUGINS_USED = os.path.join('.conf', 'plugins-used.json')
 
 class GitError(Exception):
     """A git command that did not return zero."""
+
+
+class GitTimeout(GitError):
+    """A git command that did not answer in time."""
 
 
 def git_available() -> bool:
@@ -113,7 +127,7 @@ class GitStore:
                                   capture_output=True, text=True, check=False,
                                   timeout=timeout)
         except subprocess.TimeoutExpired as error:
-            raise GitError(
+            raise GitTimeout(
                 f"git {' '.join(args)}: gave up after {timeout}s") from error
         if done.returncode != 0:
             raise GitError(f"git {' '.join(args)}: {done.stderr.strip()}")
@@ -148,15 +162,58 @@ class GitStore:
             # is deleting a directory it may not name. An empty timeline is
             # picked up by the next catch_up() instead.
             self._write_state([], -1)
+            self.ignore_transient()
             first = self._commit(subject, allow_empty=True)
             self._write_state([first], 0)
             return first
 
+    def ignore_transient(self):
+        """Keep the temporary files of MiAZ out of the history.
+
+        In .git/info/exclude, so no .gitignore appears among the documents.
+        Existing histories need it too, so it is safe to call every time.
+        """
+        path = os.path.join(self.gitdir, 'info', 'exclude')
+        with self._lock:
+            try:
+                with open(path, encoding='utf-8') as exclude:
+                    text = exclude.read()
+            except FileNotFoundError:
+                text = ''
+            missing = [pattern for pattern in TRANSIENT_PATTERNS
+                       if pattern not in text.splitlines()]
+            if not missing:
+                return
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, 'a', encoding='utf-8') as exclude:
+                if text and not text.endswith('\n'):
+                    exclude.write('\n')
+                exclude.write('\n'.join(missing) + '\n')
+
+    def _stage(self):
+        """Stage everything, again if a file went away under git.
+
+        Not after a timeout: that one already took as long as it may.
+        """
+        for attempt in range(STAGE_ATTEMPTS):
+            try:
+                self._run('add', '-A', timeout=GIT_LONG_TIMEOUT)
+                return
+            except GitTimeout:
+                raise
+            except GitError:
+                if attempt == STAGE_ATTEMPTS - 1:
+                    raise
+                time.sleep(STAGE_WAIT * 2 ** attempt)
+
     def is_dirty(self) -> bool:
         return bool(self._run('status', '--porcelain').strip())
 
-    def _commit(self, subject: str, allow_empty: bool = False) -> str:
-        self._run('add', '-A', timeout=GIT_LONG_TIMEOUT)
+    def _commit(self, subject: str, allow_empty: bool = False):
+        """Commit the tree. None when what looked changed no longer is."""
+        self._stage()
+        if not allow_empty and not self._run('diff', '--cached', '--name-only').strip():
+            return None
         args = ['commit', '-q', '-m', subject]
         if allow_empty:
             args.append('--allow-empty')
@@ -175,6 +232,8 @@ class GitStore:
             if not self.is_dirty():
                 return None
             commit = self._commit(subject)
+            if commit is None:
+                return None
             state = self._read_state()
             states = state['states'][:state['index'] + 1] + [commit]
             self._write_state(states, len(states) - 1)
@@ -241,7 +300,8 @@ class GitStore:
         """
         if not self.is_dirty():
             return state['states']
-        return state['states'] + [self._commit(subject)]
+        commit = self._commit(subject)
+        return state['states'] + ([commit] if commit else [])
 
     def _apply(self, target: str, subject: str):
         """Put the tree of `target` on disk, and record having done so.

@@ -145,6 +145,10 @@ class MiAZHistoryPlugin(MiAZExtension):
             self._refuse_foreign()
             return
         if self.store.is_ours():
+            try:
+                self.store.ignore_transient()
+            except OSError as error:
+                self.log.warning(f"Temporary files are not ignored: {error}")
             self._start_recording()
             return
         self._offer_first_snapshot()
@@ -242,9 +246,18 @@ class MiAZHistoryPlugin(MiAZExtension):
             return
         run_in_background(
             lambda: self.store.record(_('Changed outside MiAZ')),
+            on_done=self._on_caught_up,
             on_error=lambda error: self.log.error(
                 f"Changes made outside MiAZ could not be recorded: {error}"),
             name='miazhistory-catch-up')
+
+    def _on_caught_up(self, _state):
+        """Offer what was found, unless other work keeps the buttons off.
+
+        A recording or a step refreshes them itself when it ends.
+        """
+        if not self._recording and not self._suppressed:
+            self.refresh_buttons()
 
     def _start_recording(self):
         """Listen for everything that can change the repository.

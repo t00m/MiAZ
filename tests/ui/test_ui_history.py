@@ -576,3 +576,58 @@ def test_catch_up_leaves_a_pending_redo_alone(miaz, history):
             step(miaz, history, 'forward')
         history.refresh_buttons()
         miaz.pump(0.2)
+
+
+# --- Files that go away while git reads the repository ---------------------
+
+def test_an_existing_history_ignores_temporary_files_at_startup(miaz, history):
+    """A history made before the patterns existed gets them when MiAZ starts."""
+    exclude = os.path.join(history.store.gitdir, 'info', 'exclude')
+    system = miaz.service('plugin-system')
+    info = system.get_plugin_info('miazhistory')
+    system.unload_plugin(info)
+    miaz.pump(0.3)
+    with open(exclude, 'w', encoding='utf-8') as lines:
+        lines.write('# mine\n')
+
+    assert system.load_plugin(info), 'the MiAZHistory plugin did not load'
+    miaz.pump(0.5)
+
+    with open(exclude, encoding='utf-8') as lines:
+        assert lines.read() == '# mine\n.tmp-*.json\n*.vcf.tmp\n'
+    settled(miaz, system.get_extension('miazhistory'))
+
+
+def test_catching_up_makes_the_undo_button_work(miaz, history, monkeypatch):
+    """An earlier test may leave a redo, and catch_up() records nothing while
+    one waits. A change by the user drops it, so one is recorded first. The
+    settle timer is off: it refreshes the buttons too."""
+    monkeypatch.setattr(history, '_restart_settle', lambda: None)
+    repository = miaz.service('repo').docs
+    with open(os.path.join(repository, '20261224-ES-FIN-BANKX-INV-l-JOHNDOE.pdf'),
+              'wb') as document:
+        document.write(b'new')
+    history.store.record('Added 1 document')
+    assert history.store.can_redo() is False
+    before = history.store.count()
+    with open(os.path.join(repository, '20261223-ES-FIN-BANKX-INV-m-JOHNDOE.pdf'),
+              'wb') as document:
+        document.write(b'new')
+    history.button_undo.set_sensitive(False)
+    history.catch_up()
+    miaz.wait_until(lambda: history.button_undo.get_sensitive(),
+                    message='the undo button to be offered')
+    assert history.store.count() == before + 1
+    newest = history.store.states()[-1]
+    assert history.store.subject_of(newest) == 'Changed outside MiAZ'
+
+
+def test_catching_up_leaves_the_buttons_off_while_recording(miaz, history):
+    history.button_undo.set_sensitive(False)
+    history._recording = True
+    try:
+        history._on_caught_up(None)
+        assert history.button_undo.get_sensitive() is False
+    finally:
+        history._recording = False
+        history.refresh_buttons()
