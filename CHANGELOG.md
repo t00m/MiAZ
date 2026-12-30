@@ -44,7 +44,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **Timeline and Conversations tell each document in words.** The thumbnails are gone, and so is the table of fields in the Timeline. Two or three sentences use the seven fields and place the document among those with the same concept: what came before it, how long before, and how many there are. Several times more documents fit on the screen. Both views now also work on a repository marked remote, since they no longer open any file.
+- **Conversations are grouped by the first word of the Concept.** They needed the whole Concept to be the same, so `Loan_contract` and `Loan_payment_2024` were apart. When the first word only labels a number, as in `RNR_12345`, the number counts too, so unrelated invoices stay apart. The descriptions count documents the same way. **Only exchanges** remembers your choice.
+
+- **Timeline and Conversations tell each document in words.** The thumbnails are gone, and so is the table of fields in the Timeline. Two or three sentences use the seven fields and place the document among those on the same matter: what came before it, how long before, and how many there are. Several times more documents fit on the screen. Both views now also work on a repository marked remote, since they no longer open any file.
 
 - **A contact opens to be read, and each card has one menu (MiAZContacts).** **Show** on a card listed documents, and nothing showed the contact itself. Pressing a card now opens its details: every value in full with a copy button, **Write** beside each email and **Open** beside a web page, the people included. One menu per card, also on a right click, replaces **Show** and **Edit**: write an email, copy, show the documents, edit, and delete the details. **Manage contacts…** in the Show bar opens the list with New, Import and Export, which could only be reached from the menu of selected documents. Saving a contact no longer takes the cards back to the top. A plugin view can have a button of its own in the Show bar (`add_workspace_view(control=...)`).
 

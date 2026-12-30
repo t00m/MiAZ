@@ -1232,6 +1232,9 @@ def test_conversation_view_groups_by_concept_and_reads_as_an_exchange(clean_view
     # until single documents are let in.
     assert conversation.get_conversations() == []
     conversation.check_exchanges.set_active(False)
+    # Remembered: a view built later starts the same way.
+    from MiAZ.frontend.desktop.widgets.conversationview import MiAZConversationView
+    assert MiAZConversationView(clean_view.app).check_exchanges.get_active() is False
     clean_view.pump(0.5)
     titles = [c.title for c in conversation.get_conversations()]
     assert titles == ['mortgage', 'electricity', 'permit'], 'newest activity first'

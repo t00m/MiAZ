@@ -57,8 +57,8 @@ Trash**, and the other actions move into one menu button. The preview's zoom
 buttons also become one menu there.
 
 !!! tip
-    Reuse the same Concept for documents that belong together, such as every
-    payment of the same loan. MiAZ can then show them as one conversation.
+    Start the Concept with the same word for documents that belong together,
+    such as `Loan` for the contract and every payment. MiAZ can then show them as one conversation.
 
 ## Next steps {#next}
 

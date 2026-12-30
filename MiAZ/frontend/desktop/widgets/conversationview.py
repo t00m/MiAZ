@@ -1,7 +1,7 @@
 # File: conversationview.py
 # Author: Tomás Vírseda
 # License: GPL v3
-# Description: The filtered documents read as exchanges, one per concept
+# Description: The filtered documents read as exchanges, one per matter
 
 import os
 from gettext import gettext as _
@@ -23,6 +23,8 @@ from MiAZ.frontend.desktop.widgets import palette
 
 log = MiAZLog('MiAZ.Conversation')
 
+# App config key: whether the list leaves out documents that stand alone.
+EXCHANGES_CONFIG_KEY = 'conversations-only-exchanges'
 # How wide the text of a bubble gets before it wraps.
 TEXT_MAX_CHARS = 72
 
@@ -87,7 +89,7 @@ class Bubble(Gtk.Box):
 class MiAZConversationView(Gtk.Box):
     """The filtered documents as conversations: a list of them, one open.
 
-    A conversation is every document sharing a concept, oldest first, each on
+    A conversation is every document on a matter, oldest first, each on
     the side of whoever sent it. The list on the left is ordered by latest
     activity, the way a messaging app orders its threads. Only the open
     conversation builds bubbles, so the cost is the size of
@@ -131,12 +133,14 @@ class MiAZConversationView(Gtk.Box):
         self.label_summary.add_css_class('dim-label')
         self.label_summary.add_css_class('caption')
         self.label_summary.set_hexpand(True)
-        # Most concepts are held by one document. This drops them, so the
+        # Many matters are held by one document. This drops them, so the
         # list is the exchanges, which is what this view is for.
         self.check_exchanges = Gtk.CheckButton(label=_('Only exchanges'))
         self.check_exchanges.add_css_class('caption')
-        self.check_exchanges.set_active(True)
-        self.check_exchanges.connect('toggled', lambda *_a: self._rebuild())
+        appconf = self.app.get_config('App')
+        only = appconf.get(EXCHANGES_CONFIG_KEY) if appconf is not None else None
+        self.check_exchanges.set_active(only is not False)
+        self.check_exchanges.connect('toggled', self._on_exchanges_toggled)
         top = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
         top.set_margin_start(12)
         top.set_margin_end(6)
@@ -235,6 +239,12 @@ class MiAZConversationView(Gtk.Box):
             # Not from inside the model's own emission: wait for the loop.
             self._rebuild_id = GLib.idle_add(self._rebuild)
 
+    def _on_exchanges_toggled(self, check):
+        appconf = self.app.get_config('App')
+        if appconf is not None:
+            appconf.set(EXCHANGES_CONFIG_KEY, check.get_active())
+        self._rebuild()
+
     def _on_collapsed(self, split, _pspec):
         self.button_list.set_visible(split.get_collapsed())
 
@@ -260,12 +270,7 @@ class MiAZConversationView(Gtk.Box):
         self._stale = False
         messages = list(self._messages())
         self._owner = owner_of(messages)
-        # The title is the concept as the user wrote it on the newest document.
-        titles = {}
-        for message in messages:
-            titles.setdefault(message.concept.replace('_', ' ').strip().upper(),
-                              message.concept.replace('_', ' ').strip())
-        groups = conversations(messages, titles=titles)
+        groups = conversations(messages)
         if self.check_exchanges.get_active():
             groups = exchanges(groups)
         was_open = self._open.key if self._open is not None else None

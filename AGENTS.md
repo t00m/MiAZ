@@ -338,7 +338,7 @@ The Details table sits in an `Adw.BreakpointBin` (`workspace-column-fit`), so it
 
 ### Documents in words
 
-The Timeline and Conversations views show no thumbnail and read no file. Their text is `describe(item, index.matters())` (`backend/narrative.py`): the seven fields, then where the document sits among those with the same `concept_key`. `index.matters()` groups the whole repository, not the filtered set, and is rebuilt on the first ask after the index changes. Each sentence is one msgid with named placeholders, so a translation can reorder it. Only Grid is in `_REMOTE_DISABLED_VIEWS`, since it is the only view that reads files.
+The Timeline and Conversations views show no thumbnail and read no file. Their text is `describe(item, index.matters())` (`backend/narrative.py`): the seven fields, then where the document sits among those with the same `concept_key` (`backend/conversation.py`): the first word of the concept, plus the second when that is a reference number (four digits or more, not a date) and the first is not. The Conversations view groups by the same key, so the text and the list agree; MiAZRelated has its own, the whole concept. `index.matters()` groups the whole repository, not the filtered set, and is rebuilt on the first ask after the index changes. Each sentence is one msgid with named placeholders, so a translation can reorder it. Only Grid is in `_REMOTE_DISABLED_VIEWS`, since it is the only view that reads files.
 
 ### Calendar view
 

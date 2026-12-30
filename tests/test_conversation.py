@@ -13,6 +13,38 @@ def test_concept_key_ignores_case_and_underscores():
     assert concept_key('Car_Insurance') == concept_key('CAR INSURANCE ')
 
 
+def test_the_first_word_decides_the_matter():
+    assert concept_key('Payslip_2021') == concept_key('PAYSLIP 2024') == 'PAYSLIP'
+    assert concept_key('AB1234_Liability') == concept_key('AB1234') == 'AB1234'
+    assert concept_key('') == concept_key('__') == ''
+
+
+def test_a_label_before_a_number_takes_the_number_with_it():
+    assert concept_key('RNR_12345_67890') == 'RNR 12345'
+    assert concept_key('RNR_12345') != concept_key('RNR_54321')
+    assert concept_key('RIB XX001234567890') == 'RIB XX001234567890'
+    # A number that is not a reference is not taken.
+    assert concept_key('Garden 7 Invoice') == 'GARDEN'
+    # The first word is already the reference.
+    assert concept_key('1234567890 9876543210') == '1234567890'
+
+
+def test_a_date_is_not_a_reference():
+    for date in ('2023', '202411', '20241103', '20232025', 'OCT2022', 'März2022', '03.11.2024'):
+        assert concept_key(f'Transactions_{date}_PDF') == 'TRANSACTIONS', date
+    # Eight digits that are no date are a number.
+    assert concept_key('RNR 20249999') == 'RNR 20249999'
+
+
+def test_a_conversation_is_named_as_its_newest_document_writes_it():
+    same = conversations([msg('20240101', 'ME', 'A', 'WATER_DAMAGE'),
+                          msg('20240201', 'A', 'ME', 'Water_damage')])
+    assert [c.title for c in same] == ['Water damage']
+    several = conversations([msg('20240101', 'ME', 'A', 'CNR_12345_Water'),
+                             msg('20240201', 'A', 'ME', 'Cnr_12345_Sewage')])
+    assert [c.title for c in several] == ['Cnr 12345']
+
+
 def test_owner_is_the_party_on_most_documents():
     messages = [msg('20240101', 'ME', 'BANK', 'x'),
                 msg('20240102', 'INSURER', 'ME', 'y'),
@@ -38,8 +70,8 @@ def test_conversations_group_by_concept_and_read_oldest_first():
     messages = [msg('20240301', 'BANK', 'ME', 'Loan'),
                 msg('20240101', 'ME', 'BANK', 'loan'),
                 msg('20240201', 'ME', 'INSURER', 'Car_Insurance')]
-    result = conversations(messages, titles={'LOAN': 'Loan'})
-    assert [c.title for c in result] == ['Loan', 'CAR INSURANCE']
+    result = conversations(messages)
+    assert [c.title for c in result] == ['Loan', 'Car Insurance']
     loan = result[0]
     assert [m.date for m in loan.messages] == ['20240101', '20240301']
     assert loan.first_date == '20240101'

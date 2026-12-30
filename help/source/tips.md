@@ -12,8 +12,8 @@ Summary: Small things MiAZ does for you that are easy to miss, each with the pag
 
 ## Reuse the Concept {#concept-links}
 
-Give documents that belong together the same Concept, in any case. They then
-read as one conversation. [More](explanation-filename-convention.md#concept)
+Start the Concept of documents that belong together with the same word, in any
+case. They then read as one conversation. [More](explanation-filename-convention.md#concept)
 
 ## Read an exchange as a conversation {#conversations}
 

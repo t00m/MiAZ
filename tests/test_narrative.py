@@ -46,6 +46,11 @@ def test_long_gaps_are_told_in_months_and_years():
     assert 'It came 3 years after the contract' in describe(late, Matters([ALONE, late]))
 
 
+def test_a_matter_is_the_one_conversations_shows():
+    other = doc('20250620', 'ACME', 'Letter', 'Water_bill', 'JOHN')
+    assert 'as document 2 of 2 on this matter' in describe(other, Matters([CLAIM, other]))
+
+
 def test_the_same_day_is_not_zero_days():
     twin = doc('20250612', 'JOHN', 'Letter', 'Water damage', 'BANK')
     text = describe(twin, Matters([CLAIM, twin]))

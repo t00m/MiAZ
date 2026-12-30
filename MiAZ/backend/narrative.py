@@ -6,7 +6,7 @@
 """What a document is, written the way a person would say it.
 
 The text uses the seven fields and then places the document among the others
-with the same concept: what came before it, how long before, and how many
+on the same matter: what came before it, how long before, and how many
 there are. No GTK and no file is read, so a view can ask for it per row.
 """
 
@@ -19,7 +19,7 @@ from MiAZ.backend.util import UNKNOWN_DATE, date_is_valid
 
 
 class Matters:
-    """The documents grouped by concept, each group oldest first."""
+    """The documents grouped by matter (`concept_key`), each group oldest first."""
 
     def __init__(self, items):
         self._groups = {}
@@ -96,7 +96,7 @@ def _one_of(count):
 
 
 def _among_others(item, matters):
-    """Where the document sits among those with the same concept."""
+    """Where the document sits among those on the same matter."""
     group, position = matters.of(item)
     count = len(group)
     if count == 0:

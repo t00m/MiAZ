@@ -43,8 +43,13 @@ you enabled.
 
 The Concept is the one free field, and it does more than describe. Documents
 with the same Concept belong together: every payment of the same loan, a
-request and its answer. The **Conversations** view groups them, and the
-[Related plugin](plugin-miazrelated.md) finds them from any one of them.
+request and its answer. The [Related plugin](plugin-miazrelated.md) finds them
+from any one of them.
+
+Start the Concept with what the matter is, and put the details after it:
+`Loan_contract`, `Loan_payment_2024`. The
+[Conversations view](reference-views.md#conversations) groups documents by that
+first word, so they read as one conversation although the Concepts differ.
 
 Case and underscores do not matter when Concepts are compared:
 `home_insurance`, `Home Insurance` and `HOME_INSURANCE` are the same, so

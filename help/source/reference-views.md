@@ -18,7 +18,7 @@ same filtered documents and share one selection.
 | Details | <kbd>Ctrl</kbd>+<kbd>1</kbd> | a table with one column per field |
 | Grid | <kbd>Ctrl</kbd>+<kbd>2</kbd> | a thumbnail per document |
 | Timeline | <kbd>Ctrl</kbd>+<kbd>3</kbd> | documents in date order, each told in words, with the years marked |
-| Conversations | <kbd>Ctrl</kbd>+<kbd>4</kbd> | documents grouped by Concept and told in words, sent on one side, received on the other |
+| Conversations | <kbd>Ctrl</kbd>+<kbd>4</kbd> | documents grouped by matter and told in words, sent on one side, received on the other |
 | Filenames | <kbd>Ctrl</kbd>+<kbd>5</kbd> | the plain file names |
 | Calendar | <kbd>Ctrl</kbd>+<kbd>6</kbd> | how many documents each day holds, by month or by year |
 
@@ -73,8 +73,8 @@ in two or three sentences made from its seven fields, for example:
 > claim”. It is filed under Insurance, Germany. It came 8 days after the claim
 > from John Doe, as document 2 of 4 on this matter.
 
-The last sentence places the document among those with the same Concept. It
-counts the whole repository, whatever the filters show. MiAZ writes the text
+The last sentence places the document among those on the same matter, which
+are the ones [Conversations](#conversations) puts together. It counts the whole repository, whatever the filters show. MiAZ writes the text
 from the file name and never opens the document. To see the document itself,
 double-click it, or press <kbd>F3</kbd> in Conversations.
 
@@ -85,9 +85,28 @@ two columns, one per side, so a correspondence reads as an exchange.
 
 ## Conversations {#conversations}
 
-Documents with the same Concept form one conversation. What you sent is on one
+Documents about the same matter form one conversation. The first word of the
+Concept decides the matter:
+
+| Concepts | Conversation |
+|---|---|
+| `Loan_contract`, `Loan_payment_2024` | Loan |
+| `AB1234_Liability`, `AB1234_Liability_2023` | AB1234 |
+| `RNR_12345_Tyres`, `RNR_12345_Brakes` | RNR 12345 |
+| `RNR_67890_Heating` | RNR 67890 |
+
+When the second word is a number of four digits or more, as in the last two
+rows, it counts too, so a label such as `RNR` does not join unrelated invoices.
+Years and dates are not taken as such a number.
+
+What you sent is on one
 side and what you received on the other, so an invoice and its payment read as
-one exchange. Case and underscores in the Concept do not matter.
+one exchange. Case and underscores in the Concept do not matter. To
+move a document to another conversation, rename it and change how its Concept
+starts.
+
+**Only exchanges** leaves out the matters with a single document. MiAZ remembers
+your choice.
 
 ## Calendar {#calendar}
 
