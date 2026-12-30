@@ -170,7 +170,7 @@ def test_timeline_page_exists_and_orders_by_date(clean_view):
         message='the timeline follows the filtered set')
     dates = [timeline.sort_model.get_item(i).date
              for i in range(timeline.sort_model.get_n_items())]
-    assert dates == sorted(dates)
+    assert dates == sorted(dates, reverse=True), 'newest first'
 
 
 def test_a_long_concept_does_not_widen_the_timeline_card(clean_view):

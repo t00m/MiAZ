@@ -44,6 +44,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **The Timeline starts with the newest document.** It started with the oldest. Documents with an unknown date are at the end.
+
 - **Conversations are grouped by the first word of the Concept.** They needed the whole Concept to be the same, so `Loan_contract` and `Loan_payment_2024` were apart. When the first word only labels a number, as in `RNR_12345`, the number counts too, so unrelated invoices stay apart. The descriptions count documents the same way. **Only exchanges** remembers your choice.
 
 - **Timeline and Conversations tell each document in words.** The thumbnails are gone, and so is the table of fields in the Timeline. Two or three sentences use the seven fields and place the document among those on the same matter: what came before it, how long before, and how many there are. Several times more documents fit on the screen. Both views now also work on a repository marked remote, since they no longer open any file.

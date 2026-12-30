@@ -45,13 +45,20 @@ def two_party_split(pairs):
     return left, right
 
 
+def newest_first(sdate1, sdate2):
+    """Compare two dates for the timeline; the unknown date goes to the end."""
+    first, second = ('' if d == UNKNOWN_DATE else d for d in (sdate1, sdate2))
+    return (first < second) - (first > second)
+
+
 def months_between(sdate1, sdate2):
-    """Whole months from sdate1 to sdate2, both YYYYMMDD; 0 when either is not a date."""
+    """Whole months between two YYYYMMDD dates, in either order; 0 when either
+    is not a date."""
     if not (date_is_valid(sdate1) and date_is_valid(sdate2)):
         return 0
     first = datetime.strptime(sdate1, '%Y%m%d')
     second = datetime.strptime(sdate2, '%Y%m%d')
-    return (second.year - first.year) * 12 + (second.month - first.month)
+    return abs((second.year - first.year) * 12 + (second.month - first.month))
 
 
 def timeline_marks(prev_sdate, sdate):
@@ -256,7 +263,7 @@ class MiAZTimelineView(Gtk.Box):
         self.connect('unmap', self._on_unmap)
 
     def _sort_by_date(self, item1, item2, data):
-        return (item1.date > item2.date) - (item1.date < item2.date)
+        return newest_first(item1.date, item2.date)
 
     def set_active(self, active):
         """Say whether this is the page on screen.

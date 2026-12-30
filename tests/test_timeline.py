@@ -7,7 +7,7 @@ gi.require_version('Gtk', '4.0')
 gi.require_version('Adw', '1')
 
 from MiAZ.frontend.desktop.widgets.timelineview import (
-    GAP_MONTHS, months_between, timeline_marks, two_party_split)
+    GAP_MONTHS, months_between, newest_first, timeline_marks, two_party_split)
 
 
 def test_two_parties_split_left_and_right():
@@ -49,3 +49,16 @@ def test_long_stretch_gets_a_gap_marker():
 def test_unknown_date_never_makes_a_gap():
     year, gap = timeline_marks('20240101', '99991231')
     assert gap is None
+
+
+def test_the_newest_document_comes_first_and_undated_ones_last():
+    from functools import cmp_to_key
+    dates = ['20240101', '99991231', '20260612', '20250301', '20260612']
+    assert sorted(dates, key=cmp_to_key(newest_first)) == [
+        '20260612', '20260612', '20250301', '20240101', '99991231']
+
+
+def test_a_gap_is_marked_reading_backwards():
+    assert timeline_marks('20260612', '20250910') == ('2025', 9)
+    assert timeline_marks('20260612', '20260505') == (None, None)
+    assert timeline_marks('20240101', '99991231')[1] is None

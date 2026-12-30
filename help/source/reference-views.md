@@ -17,7 +17,7 @@ same filtered documents and share one selection.
 |---|---|---|
 | Details | <kbd>Ctrl</kbd>+<kbd>1</kbd> | a table with one column per field |
 | Grid | <kbd>Ctrl</kbd>+<kbd>2</kbd> | a thumbnail per document |
-| Timeline | <kbd>Ctrl</kbd>+<kbd>3</kbd> | documents in date order, each told in words, with the years marked |
+| Timeline | <kbd>Ctrl</kbd>+<kbd>3</kbd> | documents from newest to oldest, each told in words, with the years marked |
 | Conversations | <kbd>Ctrl</kbd>+<kbd>4</kbd> | documents grouped by matter and told in words, sent on one side, received on the other |
 | Filenames | <kbd>Ctrl</kbd>+<kbd>5</kbd> | the plain file names |
 | Calendar | <kbd>Ctrl</kbd>+<kbd>6</kbd> | how many documents each day holds, by month or by year |
@@ -79,6 +79,8 @@ from the file name and never opens the document. To see the document itself,
 double-click it, or press <kbd>F3</kbd> in Conversations.
 
 ## Timeline {#timeline}
+
+The newest document is at the top. Documents with an unknown date are at the end.
 
 When the documents shown involve exactly two parties, the timeline splits into
 two columns, one per side, so a correspondence reads as an exchange.
