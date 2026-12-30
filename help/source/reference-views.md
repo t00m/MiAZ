@@ -101,7 +101,8 @@ When the second word is a number of four digits or more, as in the last two
 rows, it counts too, so a label such as `RNR` does not join unrelated invoices.
 Years and dates are not taken as such a number.
 
-What you sent is on one
+The newest document is at the top, and documents with an unknown date are at the
+end. What you sent is on one
 side and what you received on the other, so an invoice and its payment read as
 one exchange. Case and underscores in the Concept do not matter. To
 move a document to another conversation, rename it and change how its Concept

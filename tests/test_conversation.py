@@ -91,6 +91,21 @@ def test_undated_conversations_go_last():
     assert [c.key for c in conversations(messages)] == ['DATED', 'UNDATED']
 
 
+def test_a_conversation_reads_newest_first_with_undated_ones_at_the_end():
+    convo = conversations([msg('20240101', 'ME', 'A', 'x'),
+                           msg(UNKNOWN_DATE, 'A', 'ME', 'x'),
+                           msg('20250101', 'A', 'ME', 'x')])[0]
+    assert [m.date for m in convo.newest_first()] == ['20250101', '20240101', UNKNOWN_DATE]
+
+
+def test_one_undated_document_does_not_send_a_conversation_to_the_end():
+    result = conversations([msg('20250101', 'ME', 'A', 'recent'),
+                            msg(UNKNOWN_DATE, 'A', 'ME', 'recent'),
+                            msg('20200101', 'ME', 'A', 'old')])
+    assert [c.key for c in result] == ['RECENT', 'OLD']
+    assert result[0].last_date == '20250101'
+
+
 def test_exchanges_drop_single_documents():
     messages = [msg('20200101', 'ME', 'A', 'alone'),
                 msg('20200102', 'ME', 'B', 'pair'),

@@ -19,6 +19,7 @@ from MiAZ.backend.log import MiAZLog
 from MiAZ.backend.conversation import (
     Message, conversations, exchanges, home_party, is_outgoing, owner_of)
 from MiAZ.backend.narrative import describe
+from MiAZ.backend.util import UNKNOWN_DATE
 from MiAZ.frontend.desktop.widgets import palette
 
 log = MiAZLog('MiAZ.Conversation')
@@ -89,7 +90,7 @@ class Bubble(Gtk.Box):
 class MiAZConversationView(Gtk.Box):
     """The filtered documents as conversations: a list of them, one open.
 
-    A conversation is every document on a matter, oldest first, each on
+    A conversation is every document on a matter, newest first, each on
     the side of whoever sent it. The list on the left is ordered by latest
     activity, the way a messaging app orders its threads. Only the open
     conversation builds bubbles, so the cost is the size of
@@ -313,6 +314,8 @@ class MiAZConversationView(Gtk.Box):
         conversation = row.conversation
         first, last = conversation.first_date[:4], conversation.last_date[:4]
         span = first if first == last else f'{first}-{last}'
+        if first == UNKNOWN_DATE[:4]:
+            span = _('Unknown date')
         count = ngettext('{count} document', '{count} documents', row.count).format(count=row.count)
         box.subtitle.set_text(f'{count} · {span}')
         box.set_tooltip_text(', '.join(conversation.parties))
@@ -324,6 +327,10 @@ class MiAZConversationView(Gtk.Box):
             self.split.set_show_sidebar(False)
 
     def _open_conversation(self, conversation):
+        if (conversation and conversation.key) != (self._open and self._open.key):
+            # Another conversation starts at its newest document, not where
+            # the one before was left.
+            self._thread_scroll.get_vadjustment().set_value(0)
         self._open = conversation
         while (child := self.thread.get_first_child()) is not None:
             self.thread.remove(child)
@@ -338,7 +345,7 @@ class MiAZConversationView(Gtk.Box):
             names.append(self._party_name(conversation, party))
         self.label_parties.set_text(_('Between {parties}').format(parties=', '.join(names)))
         home = home_party(conversation, self._owner)
-        for message in conversation.messages:
+        for message in conversation.newest_first():
             bubble = Bubble()
             self.thread.append(bubble)
             self._bubbles.append(bubble)

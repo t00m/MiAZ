@@ -91,7 +91,16 @@ class Conversation:
 
     @property
     def last_date(self):
+        """The newest known date; the unknown one only when there is no other."""
+        for message in reversed(self.messages):
+            if message.date != UNKNOWN_DATE:
+                return message.date
         return self.messages[-1].date if self.messages else ''
+
+    def newest_first(self):
+        """The messages the way they are read, those without a date at the end."""
+        return sorted(reversed(self.messages), reverse=True,
+                      key=lambda m: '' if m.date == UNKNOWN_DATE else m.date)
 
     @property
     def parties(self):
@@ -147,8 +156,8 @@ def is_outgoing(message: Message, home: Optional[str]) -> bool:
 def conversations(messages: Sequence[Message]) -> List[Conversation]:
     """Group messages by matter, most recent conversation first.
 
-    Messages inside a conversation run oldest to
-    newest, so it reads top to bottom. Conversations are ordered by their
+    Messages inside a conversation are kept oldest to
+    newest; `newest_first()` is the order to show them in. Conversations are ordered by their
     latest message, newest first, the way a chat list is: what moved last is
     what the reader most likely wants.
     """

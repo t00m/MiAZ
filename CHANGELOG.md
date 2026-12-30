@@ -44,7 +44,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **The Timeline starts with the newest document.** It started with the oldest. Documents with an unknown date are at the end.
+- **The Timeline and each conversation start with the newest document.** They started with the oldest. Documents with an unknown date are at the end.
 
 - **Conversations are grouped by the first word of the Concept.** They needed the whole Concept to be the same, so `Loan_contract` and `Loan_payment_2024` were apart. When the first word only labels a number, as in `RNR_12345`, the number counts too, so unrelated invoices stay apart. The descriptions count documents the same way. **Only exchanges** remembers your choice.
 

@@ -1268,6 +1268,32 @@ def test_conversation_view_groups_by_concept_and_reads_as_an_exchange(clean_view
     clean_view.pump(0.3)
 
 
+def test_a_conversation_opens_at_its_newest_document(clean_view):
+    """The newest bubble is on top, and another conversation starts there too."""
+    from MiAZ.backend.conversation import conversations, Message
+    items = list(clean_view.service('index').documents())
+    dated = sorted(items, key=lambda i: i.date)
+
+    def build(concept):
+        return conversations([Message(i.date, i.sentby_id, i.sentto_id, concept, i)
+                              for i in dated])[0]
+
+    clean_view.workspace.show_view('conversation')
+    clean_view.pump(0.4)
+    view = clean_view.widget('workspace-conversation')
+    adjustment = view._thread_scroll.get_vadjustment()
+    view._open_conversation(build('first'))
+    assert view._bubbles[0].get_tooltip_text() == dated[-1].id
+    # Room to scroll, however tall the window is.
+    adjustment.configure(300, 0, 1000, 10, 100, 100)
+    view._open_conversation(build('first'))
+    assert adjustment.get_value() == 300, 'a refresh keeps the place'
+    view._open_conversation(build('second'))
+    assert adjustment.get_value() == 0
+    clean_view.workspace.show_view('details')
+    clean_view.pump(0.3)
+
+
 def test_a_view_can_be_added_and_taken_away(clean_view):
     """A plugin gets the same deal the built-in views have: a toggle on the
     toolbar, a page in the stack, and no model while it is not on screen."""
