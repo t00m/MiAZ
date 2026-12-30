@@ -1200,6 +1200,15 @@ class MiAZWorkspace(Gtk.Box):
     def get_current_view(self):
         return self._view_stack.get_visible_child_name()
 
+    def view_shows_documents(self):
+        """Whether the view on screen shows documents that can be selected.
+
+        A view that does not (the calendar) says so with a `shows_documents`
+        attribute set to False.
+        """
+        widget = self._views.get(self.get_current_view())
+        return getattr(widget, 'shows_documents', True)
+
     def _rebuild_view_buttons(self, keep=None):
         """Build one toggle per view the repository allows.
 

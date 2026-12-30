@@ -223,7 +223,8 @@ def _timeline_rows(timeline):
     rows = 0
     child = timeline.listview.get_first_child()
     while child is not None:
-        rows += 1
+        # The right-click menu is a child of the list too, and not a row.
+        rows += not isinstance(child, Gtk.Popover)
         child = child.get_next_sibling()
     return rows
 
@@ -1292,6 +1293,121 @@ def test_a_conversation_opens_at_its_newest_document(clean_view):
     assert adjustment.get_value() == 0
     clean_view.workspace.show_view('details')
     clean_view.pump(0.3)
+
+
+def _select_document(driver, name):
+    selection = driver.widget('workspace-view').get_selection()
+    model = driver.widget('workspace-view').get_model_filter()
+    position = next(i for i in range(len(model)) if model.get_item(i).id == name)
+    selection.select_item(position, True)
+    driver.pump(0.2)
+
+
+def _marked(model):
+    chosen = model.get_selection()
+    return [model.get_item(chosen.get_nth(i)).id for i in range(chosen.get_size())]
+
+
+def test_the_timeline_shares_the_selection(clean_view):
+    """Both ways, by document: the two lists are in a different order."""
+    workspace = clean_view.workspace
+    timeline = clean_view.widget('workspace-timeline')
+    newest, oldest = sorted(clean_view.displayed(), reverse=True)[::2]
+    _select_document(clean_view, oldest)
+    workspace.show_view('timeline')
+    clean_view.pump(0.4)
+    try:
+        assert _marked(timeline.marked) == [oldest]
+        timeline.marked.select_item(0, True)
+        clean_view.pump(0.2)
+        assert [i.id for i in workspace.get_selected_items()] == [newest]
+        workspace._on_select_none()
+        assert _marked(timeline.marked) == []
+    finally:
+        workspace._on_select_none()
+        workspace.show_view('details')
+        clean_view.pump(0.3)
+
+
+def test_a_conversation_marks_the_selected_document(clean_view):
+    workspace = clean_view.workspace
+    view = clean_view.widget('workspace-conversation')
+    workspace.show_view('conversation')
+    view.check_exchanges.set_active(False)
+    clean_view.pump(0.5)
+    try:
+        bubble = view._bubbles[0]
+        assert not bubble.has_css_class('miaz-bubble-selected')
+        _select_document(clean_view, bubble.doc_id)
+        assert bubble.has_css_class('miaz-bubble-selected')
+        workspace._on_select_none()
+        assert not bubble.has_css_class('miaz-bubble-selected')
+    finally:
+        workspace._on_select_none()
+        view.check_exchanges.set_active(True)
+        workspace.show_view('details')
+        clean_view.pump(0.3)
+
+
+def test_a_conversation_is_whole_whatever_the_filters_hide(clean_view, monkeypatch):
+    """The filters choose the conversation; what they hide is dimmed."""
+    from MiAZ.backend.narrative import Matters
+    from MiAZ.backend.models import MiAZItem
+    index = clean_view.service('index')
+    shown = index.document('20260612-ES-FIN-BANKX-INV-mortgage-JOHNDOE.pdf')
+    older = MiAZItem(id='20200101-ES-FIN-BANKX-INV-mortgage_old-JOHNDOE.pdf',
+                     date='20200101', sentby_id='BANKX', sentto_id='JOHNDOE',
+                     purpose='INV', subtitle='mortgage_old')
+    matters = Matters([older, *index.documents()])
+    monkeypatch.setattr(index, 'matters', lambda: matters)
+    workspace = clean_view.workspace
+    view = clean_view.widget('workspace-conversation')
+    workspace.show_view('conversation')
+    view._rebuild()
+    clean_view.pump(0.3)
+    try:
+        assert [c.key for c in view.get_conversations()] == ['MORTGAGE']
+        assert [b.doc_id for b in view._bubbles] == [shown.id, older.id]
+        assert [b.has_css_class('miaz-bubble-outside') for b in view._bubbles] == [False, True]
+        assert view.outside_box.get_visible()
+        assert view._select(older) is False
+        assert view._select(shown) is True
+    finally:
+        monkeypatch.undo()
+        view._rebuild()
+        workspace._on_select_none()
+        workspace.show_view('details')
+        clean_view.pump(0.3)
+
+
+def test_the_calendar_offers_no_action_on_a_selection(clean_view):
+    """Nothing there says which document Move to Trash would take."""
+    workspace = clean_view.workspace
+    delete = clean_view.widget('headerbar-button-delete')
+    _select_document(clean_view, clean_view.displayed()[0])
+    assert delete.get_visible()
+    workspace.show_view('calendar')
+    clean_view.pump(0.3)
+    assert not delete.get_visible()
+    workspace.show_view('details')
+    clean_view.pump(0.3)
+    assert delete.get_visible(), 'the selection is kept'
+    workspace._on_select_none()
+
+
+@pytest.mark.parametrize('name', ['details', 'grid', 'timeline', 'conversation',
+                                  'filenames', 'calendar'])
+def test_every_view_fits_a_phone(clean_view, name):
+    clean_view.workspace.show_view(name)
+    clean_view.pump(0.4)
+    widget = clean_view.workspace.get_view_stack().get_child_by_name(name)
+    if name == 'calendar':
+        widget.set_mode('year')
+        assert widget.measure(Gtk.Orientation.HORIZONTAL, -1)[0] <= 360
+        widget.set_mode('month')
+    assert widget.measure(Gtk.Orientation.HORIZONTAL, -1)[0] <= 360
+    clean_view.workspace.show_view('details')
+    clean_view.pump(0.2)
 
 
 def test_a_view_can_be_added_and_taken_away(clean_view):

@@ -12,6 +12,7 @@ from gettext import gettext as _
 
 from MiAZ.backend.log import MiAZLog
 from MiAZ.frontend.desktop.widgets import palette
+from MiAZ.frontend.desktop.widgets.contextclick import select_under_pointer
 from MiAZ.frontend.desktop.widgets.pills import FIELDS
 
 # Which column of the document list sorts each field of the filename. The
@@ -162,7 +163,8 @@ class MiAZFilenamesView(Gtk.Box):
 
     def _build_header(self):
         """One button per field, in filename order, on the field's colour."""
-        header = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=2)
+        # It wraps, so eight buttons do not set how narrow the window can be.
+        header = Adw.WrapBox(child_spacing=2, line_spacing=2)
         header.add_css_class('miaz-filenames-header')
         # The seven fields in filename order, then the extension, which is
         # where it sits on the row.
@@ -255,6 +257,7 @@ class MiAZFilenamesView(Gtk.Box):
         menu_model = self.app.get_widget('workspace-menu-selection')
         if menu_model is None:
             return
+        select_under_pointer(self.listview, x, y)
         self._context_popover.set_menu_model(menu_model)
         rect = Gdk.Rectangle()
         rect.x, rect.y, rect.width, rect.height = int(x), int(y), 0, 0

@@ -11,7 +11,8 @@ Summary: The six ways to see documents, the preview and the column chooser.
 # Views
 
 The buttons at the left of the **Show** bar switch the view. All views show the
-same filtered documents and share one selection.
+same filtered documents and share one selection. A right click selects the
+document under the pointer, unless it is already among the selected ones.
 
 | View | Shortcut | Shows |
 |---|---|---|
@@ -76,11 +77,11 @@ in two or three sentences made from its seven fields, for example:
 The last sentence places the document among those on the same matter, which
 are the ones [Conversations](#conversations) puts together. It counts the whole repository, whatever the filters show. MiAZ writes the text
 from the file name and never opens the document. To see the document itself,
-double-click it, or press <kbd>F3</kbd> in Conversations.
+double-click it, or select it and press <kbd>F3</kbd>.
 
 ## Timeline {#timeline}
 
-The newest document is at the top. Documents with an unknown date are at the end.
+The newest document is at the top. Click a document to select it. Documents with an unknown date are at the end.
 
 When the documents shown involve exactly two parties, the timeline splits into
 two columns, one per side, so a correspondence reads as an exchange.
@@ -108,13 +109,19 @@ one exchange. Case and underscores in the Concept do not matter. To
 move a document to another conversation, rename it and change how its Concept
 starts.
 
+The filters choose which conversations are listed, and each one is shown whole.
+Documents outside the filters are dimmed: double-click opens them, but they
+cannot be selected. **Show all in Details** lists every document of the
+conversation there, where they can.
+
 **Only exchanges** leaves out the matters with a single document. MiAZ remembers
 your choice.
 
 ## Calendar {#calendar}
 
 The calendar counts the documents shown per day. A day with documents is
-tinted and carries a badge with the count; today has an outline.
+tinted and carries a badge with the count; today has an outline. The actions on
+selected documents are hidden here; your selection is kept.
 
 - **Month** shows one month, each day with its number and weekday.
 - **Year** shows the twelve months of a year, smaller. Click a month name to

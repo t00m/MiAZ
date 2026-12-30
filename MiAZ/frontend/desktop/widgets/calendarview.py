@@ -55,6 +55,9 @@ class MiAZCalendarView(Gtk.Box):
     """
     __gtype_name__ = 'MiAZCalendarView'
     _css_installed = False
+    # Days, not documents: the main window hides what acts on a selection
+    # nobody can see here.
+    shows_documents = False
 
     def __init__(self, app, model=None, workspace=None):
         super().__init__(orientation=Gtk.Orientation.VERTICAL)
@@ -123,7 +126,10 @@ class MiAZCalendarView(Gtk.Box):
         self.connect('unmap', lambda *_a: self.set_active(False))
 
     def _build_header(self):
-        header = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+        # The period on the left and the modes on the right; the second goes
+        # under the first when both do not fit.
+        header = Adw.WrapBox(child_spacing=6, line_spacing=6,
+                             justify=Adw.JustifyMode.SPREAD, justify_last_line=True)
         header.set_margin_start(8)
         header.set_margin_end(8)
         header.set_margin_top(6)
@@ -158,11 +164,12 @@ class MiAZCalendarView(Gtk.Box):
         self.button_month.connect('toggled', self._on_mode_toggled, MODE_MONTH)
         self.button_year.connect('toggled', self._on_mode_toggled, MODE_YEAR)
 
-        spacer = Gtk.Box()
-        spacer.set_hexpand(True)
-        for widget in (self.button_prev, self.title, self.button_show, self.button_next,
-                       spacer, self.button_today, modes):
-            header.append(widget)
+        for widgets in ((self.button_prev, self.title, self.button_show, self.button_next),
+                        (self.button_today, modes)):
+            part = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+            for widget in widgets:
+                part.append(widget)
+            header.append(part)
         self._update_tooltips()
         return header
 
@@ -462,8 +469,10 @@ class MiAZCalendarView(Gtk.Box):
         the_day = date(year, month, day)
         if full:
             content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
-            top = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=4)
-            number.set_hexpand(True)
+            # On a phone the count goes under the number: side by side they
+            # made the seven columns wider than the window.
+            top = Adw.WrapBox(child_spacing=4, line_spacing=2,
+                              justify=Adw.JustifyMode.SPREAD, justify_last_line=True)
             top.append(number)
             if due:
                 mark = Gtk.Image.new_from_icon_name('io.github.t00m.MiAZ-project-symbolic')
@@ -539,7 +548,7 @@ class MiAZCalendarView(Gtk.Box):
             return
         css = (
             ".miaz-calendar-month .miaz-calendar-day {"
-            " min-height: 56px; padding: 4px 6px;"
+            " min-height: 56px; min-width: 0; padding: 4px 6px;"
             " border-radius: 6px;"
             " box-shadow: inset 0 0 0 1px alpha(currentColor, 0.12); }"
             ".miaz-calendar-mini .miaz-calendar-day {"

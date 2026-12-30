@@ -131,7 +131,7 @@ MiAZ/
 │           │   └── workflow.py   ← MiAZWorkflow (repo switching lifecycle)
 │           └── widgets/
 │               ├── assistant.py, browserpage.py, button.py, calendarview.py, chip.py
-│               ├── columnview.py, configview.py, conversationview.py
+│               ├── columnview.py, configview.py, contextclick.py, conversationview.py
 │               ├── dateentry.py, docpreview.py, dr.py, filenamesview.py
 │               ├── filetypebadge.py, gridview.py, helpwindow.py, iconstyle.py, mainwindow.py
 │               ├── jobindicator.py, markdownview.py, metadatapage.py
@@ -340,9 +340,13 @@ The Details table sits in an `Adw.BreakpointBin` (`workspace-column-fit`), so it
 
 The Timeline and Conversations views show no thumbnail and read no file. Their text is `describe(item, index.matters())` (`backend/narrative.py`): the seven fields, then where the document sits among those with the same `concept_key` (`backend/conversation.py`): the first word of the concept, plus the second when that is a reference number (four digits or more, not a date) and the first is not. The Conversations view groups by the same key, so the text and the list agree; MiAZRelated has its own, the whole concept. `index.matters()` groups the whole repository, not the filtered set, and is rebuilt on the first ask after the index changes. Each sentence is one msgid with named placeholders, so a translation can reorder it. Only Grid is in `_REMOTE_DISABLED_VIEWS`, since it is the only view that reads files.
 
+### Selection in the views
+
+Details, Grid and Filenames share one `Gtk.MultiSelection`. Timeline has its own order, so it keeps a second one (`marked`) and copies each change across by document id. Conversations marks its bubbles from the shared one, and shows documents the filters leave out, which are not in it and cannot be selected (`miaz-bubble-outside`). A right-click handler calls `select_under_pointer` (`widgets/contextclick.py`) before opening the menu, since GTK selects with the left button only.
+
 ### Calendar view
 
-`MiAZCalendarView` (`widgets/calendarview.py`, widget `workspace-calendar`) does not use `workspace.view.filter_model`: it keeps its own `Gtk.FilterListModel` over `workspace.view.store`, filtered by `workspace.matches_ignoring_date(item)`, which is the current query with `ignore_date=True` plus every `register_filter_view` filter. With `ignore_list=True` it also drops the `show_documents` list (`_read_query(include_list=False)`); the calendar asks for that only when the list on the workspace is the very object its own day click set, so a list from elsewhere, such as Repository health's Show, still applies. It refilters on `workspace-view-filtered`, and only while shown. The project dates above it and on the days come from `projects.with_deadline()` and ignore the filters. The counting and month layout are in `backend/daycount.py`.
+`MiAZCalendarView` (`widgets/calendarview.py`, widget `workspace-calendar`) does not use `workspace.view.filter_model`: it keeps its own `Gtk.FilterListModel` over `workspace.view.store`, filtered by `workspace.matches_ignoring_date(item)`, which is the current query with `ignore_date=True` plus every `register_filter_view` filter. With `ignore_list=True` it also drops the `show_documents` list (`_read_query(include_list=False)`); the calendar asks for that only when the list on the workspace is the very object its own day click set, so a list from elsewhere, such as Repository health's Show, still applies. It refilters on `workspace-view-filtered`, and only while shown. The project dates above it and on the days come from `projects.with_deadline()` and ignore the filters. The counting and month layout are in `backend/daycount.py`. It sets `shows_documents = False`, which any view may do: `workspace.view_shows_documents()` then makes the main window hide the actions on the selection.
 
 ### Workspace layout
 

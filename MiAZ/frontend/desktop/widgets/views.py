@@ -13,6 +13,7 @@ from gi.repository import Pango
 
 from MiAZ.backend.icons import filetype_family
 from MiAZ.backend.log import MiAZLog
+from MiAZ.frontend.desktop.widgets.contextclick import select_under_pointer
 from MiAZ.frontend.desktop.widgets.columnview import MiAZColumnView
 from MiAZ.frontend.desktop.widgets.columnview import MiAZColumnViewSelector
 from MiAZ.frontend.desktop.widgets.columnview import ColIcon, ColLabel, ColCheck
@@ -164,6 +165,7 @@ class MiAZColumnViewWorkspace(MiAZColumnView):
         menu_model = self.app.get_widget('workspace-menu-selection')
         if menu_model is None:
             return
+        select_under_pointer(self.cv, x, y)
         self._context_popover.set_menu_model(menu_model)
         rect = Gdk.Rectangle()
         rect.x = int(x)

@@ -650,6 +650,9 @@ class MiAZMainWindow(Gtk.Box):
             actions = self.app.get_service('actions')
             actions.show_stack_page_by_name('workspace')
             widget_workspace.connect('workspace-view-selection-changed', self._on_workspace_menu_update)
+            # Some views show no documents, and there the actions go away.
+            widget_workspace.get_view_stack().connect(
+                'notify::visible-child-name', lambda *_a: self._update_selection_widgets())
             widget_workspace.connect('workspace-view-filtered', self._on_workspace_menu_update)
             widget_workspace.connect('workspace-view-updated', self._on_workspace_menu_update)
             # Double-click on a row → view document
@@ -833,6 +836,11 @@ class MiAZMainWindow(Gtk.Box):
         document, mass rename needs more than one, delete needs at least one.
         """
         selected = getattr(self, '_selected_count', 0)
+        workspace = self.app.get_widget('workspace')
+        if workspace is not None and not workspace.view_shows_documents():
+            # Move to Trash next to a calendar would act on documents that
+            # are nowhere to be seen. The selection itself is kept.
+            selected = 0
         narrow = self.get_property('narrow')
         wide = not narrow
         # The bar is always there: Add needs no selection. What does need one

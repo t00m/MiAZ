@@ -16,6 +16,7 @@ from MiAZ.backend.log import MiAZLog
 from MiAZ.backend.narrative import describe
 from MiAZ.backend.util import date_is_valid, UNKNOWN_DATE
 from MiAZ.frontend.desktop.widgets import palette
+from MiAZ.frontend.desktop.widgets.contextclick import select_under_pointer
 
 log = MiAZLog('MiAZ.Timeline')
 
@@ -239,16 +240,30 @@ class MiAZTimelineView(Gtk.Box):
         # Set when the documents changed while hidden, read when shown again.
         self._stale = True
         # Any Gio.ListModel of MiAZItem works; plugins can hand in their own.
+        shared = None
         if model is None:
-            model = self.app.get_widget('workspace-view').filter_model
+            view = self.app.get_widget('workspace-view')
+            model = view.filter_model
+            shared = view.get_selection()
         sorter = Gtk.CustomSorter.new(self._sort_by_date)
         self.sort_model = Gtk.SortListModel(model=model, sorter=sorter)
+        # The timeline has its own order, so it cannot hold the selection of
+        # the document list, which goes by position. It keeps one of its own
+        # and copies each change across, both ways, by document.
+        self.marked = Gtk.MultiSelection.new(self.sort_model)
+        self._copying = False
+        self.selection = None
         factory = Gtk.SignalListItemFactory()
         factory.connect('setup', self._on_setup)
         factory.connect('bind', self._on_bind)
         self.listview = Gtk.ListView(factory=factory)
         self.listview.add_css_class('miaz-timeline')
         self.listview.connect('activate', self._on_activate)
+        if shared is not None:
+            self.selection = shared
+            self.marked.connect('selection-changed', self._on_marked_changed)
+            shared.connect('selection-changed', self._on_shared_changed)
+            self._setup_context_menu()
         scrwin = Gtk.ScrolledWindow()
         scrwin.set_hexpand(True)
         scrwin.set_vexpand(True)
@@ -279,7 +294,8 @@ class MiAZTimelineView(Gtk.Box):
         if active:
             if self._stale:
                 self.refresh_split()
-            self.listview.set_model(Gtk.NoSelection(model=self.sort_model))
+            self._read_shared_selection()
+            self.listview.set_model(self.marked)
         else:
             self._cancel_rebind()
             self.listview.set_model(None)
@@ -341,12 +357,72 @@ class MiAZTimelineView(Gtk.Box):
             self._rebind_id = GLib.idle_add(self._rebind)
 
     def _rebind(self):
-        # A fresh selection model rebinds every row, so cards change sides
+        # Taking the model off and back rebinds every row, so cards change sides
         # and the year and gap marks are recomputed against their neighbour.
         self._rebind_id = None
         if self._showing:
-            self.listview.set_model(Gtk.NoSelection(model=self.sort_model))
+            self.listview.set_model(None)
+            self._read_shared_selection()
+            self.listview.set_model(self.marked)
         return GLib.SOURCE_REMOVE
+
+    @staticmethod
+    def _copy_selection(source, target):
+        """Select in one model the documents selected in the other."""
+        chosen = source.get_selection()
+        ids = {source.get_item(chosen.get_nth(i)).id for i in range(chosen.get_size())}
+        count = target.get_n_items()
+        wanted = Gtk.Bitset.new_empty()
+        if ids:
+            for position in range(count):
+                if target.get_item(position).id in ids:
+                    wanted.add(position)
+        target.set_selection(wanted, Gtk.Bitset.new_range(0, count))
+
+    def _read_shared_selection(self):
+        if self.selection is None:
+            return
+        self._copying = True
+        try:
+            self._copy_selection(self.selection, self.marked)
+        finally:
+            self._copying = False
+
+    def _on_shared_changed(self, *_args):
+        if self._showing and not self._copying:
+            self._read_shared_selection()
+
+    def _on_marked_changed(self, *_args):
+        if not self._showing or self._copying:
+            return
+        self._copying = True
+        try:
+            self._copy_selection(self.marked, self.selection)
+        finally:
+            self._copying = False
+
+    def _setup_context_menu(self):
+        """A right click opens the same menu the document list does."""
+        self._context_popover = Gtk.PopoverMenu()
+        self._context_popover.set_parent(self.listview)
+        self._context_popover.set_has_arrow(False)
+        # Nested, so a long submenu is not squeezed into this one's height.
+        self._context_popover.set_flags(Gtk.PopoverMenuFlags.NESTED)
+        gesture = Gtk.GestureClick.new()
+        gesture.set_button(3)
+        gesture.connect('pressed', self._on_right_click)
+        self.listview.add_controller(gesture)
+
+    def _on_right_click(self, gesture, n_press, x, y):
+        menu_model = self.app.get_widget('workspace-menu-selection')
+        if menu_model is None:
+            return
+        select_under_pointer(self.listview, x, y)
+        self._context_popover.set_menu_model(menu_model)
+        rect = Gdk.Rectangle()
+        rect.x, rect.y, rect.width, rect.height = int(x), int(y), 0, 0
+        self._context_popover.set_pointing_to(rect)
+        self._context_popover.popup()
 
     def _on_setup(self, factory, list_item):
         list_item.set_child(TimelineCard())

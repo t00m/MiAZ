@@ -10058,3 +10058,21 @@ msgstr "No se pudo abrir la página"
 
 msgid "Write email"
 msgstr "Escribir un correo"
+
+#: MiAZ/frontend/desktop/widgets/conversationview.py:171
+msgid "Show all in Details"
+msgstr "Mostrar todos en Detalles"
+
+#: MiAZ/frontend/desktop/widgets/conversationview.py:378
+msgid ""
+"{count} document is outside the current filters. You can open it, but not "
+"select it."
+msgid_plural ""
+"{count} documents are outside the current filters. You can open them, but not "
+"select them."
+msgstr[0] ""
+"{count} documento queda fuera de los filtros actuales. Se puede abrir, pero "
+"no seleccionar."
+msgstr[1] ""
+"{count} documentos quedan fuera de los filtros actuales. Se pueden abrir, "
+"pero no seleccionar."

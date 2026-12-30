@@ -72,6 +72,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **A right click acts on the document under the pointer.** In Details, Grid and Filenames the menu acted on whatever was selected before.
+
+- **The selected documents can be seen in every view.** Timeline and Conversations marked nothing while the bar offered **Move to Trash**. Timeline now selects like the other views and has the right-click menu, Conversations outlines the document, and Calendar, which shows no documents, hides those actions.
+
+- **A conversation is shown whole.** The date filter left out its older documents, which its text still counted. They are now shown dimmed, with a button to list them all in Details.
+
+- **Calendar and Filenames fit a phone.** Their headers pushed the right side of the window out of view.
+
 - **A message naming something with an "&" is shown.** A project called "Home & car" gave an empty message at the bottom of the window.
 
 - **`miaz rename` and `miaz delete` keep projects right.** Only the window did it, so a document renamed from a terminal left its project until the window was opened.

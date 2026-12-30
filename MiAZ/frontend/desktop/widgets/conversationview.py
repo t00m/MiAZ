@@ -57,6 +57,7 @@ class Bubble(Gtk.Box):
 
     def __init__(self):
         super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        self.doc_id = None
         self.add_css_class('miaz-bubble')
         self.set_size_request(200, -1)
         self.label_who = Gtk.Label(xalign=0)
@@ -80,6 +81,7 @@ class Bubble(Gtk.Box):
         self.label_who.set_text(item.sentby_dsc or item.sentby_id)
         self.label_date.set_text(item.date_dsc or item.date)
         self.label_text.set_text(describe(item, app.get_service('index').matters()))
+        self.doc_id = item.id
         self.set_tooltip_text(os.path.basename(item.id))
         self.set_halign(Gtk.Align.END if outgoing else Gtk.Align.START)
         for css in ('miaz-bubble-out', 'miaz-bubble-in'):
@@ -173,6 +175,17 @@ class MiAZConversationView(Gtk.Box):
         header.add_css_class('miaz-conversation-header')
         header.append(self.button_list)
         header.append(titles)
+        # Said when some of the documents are not among those the filters show.
+        self.outside_label = Gtk.Label(xalign=0, wrap=True, hexpand=True)
+        self.outside_label.add_css_class('caption')
+        self.outside_label.add_css_class('dim-label')
+        button_all = Gtk.Button(label=_('Show all in Details'), valign=Gtk.Align.CENTER)
+        button_all.connect('clicked', self._on_show_all)
+        self.outside_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+        self.outside_box.add_css_class('miaz-conversation-header')
+        self.outside_box.append(self.outside_label)
+        self.outside_box.append(button_all)
+        self.outside_box.set_visible(False)
         self.thread = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
         self.thread.add_css_class('miaz-conversation-thread')
         self.thread.set_vexpand(True)
@@ -184,6 +197,7 @@ class MiAZConversationView(Gtk.Box):
         self._thread_scroll = thread_scroll
         content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         content.append(header)
+        content.append(self.outside_box)
         content.append(Gtk.Separator())
         content.append(thread_scroll)
 
@@ -215,6 +229,11 @@ class MiAZConversationView(Gtk.Box):
         self._context_popover.set_flags(Gtk.PopoverMenuFlags.NESTED)
 
         self.model.connect('items-changed', self._on_items_changed)
+        self._shown = {}
+        if self.selection is not None:
+            # A conversation also holds documents the filters leave out.
+            self.view.store.connect('items-changed', self._on_items_changed)
+            self.selection.connect('selection-changed', lambda *_a: self._mark_selected())
         self.connect('map', lambda *_a: self.set_active(True))
         self.connect('unmap', lambda *_a: self.set_active(False))
 
@@ -260,8 +279,22 @@ class MiAZConversationView(Gtk.Box):
         return self._open
 
     def _messages(self):
+        """The documents of every matter with at least one document shown.
+
+        The filters choose the conversations and each one is told whole: cut
+        by a date, an exchange loses the letters its answers belong to.
+        """
+        self._shown = {}
         for position in range(self.model.get_n_items()):
             item = self.model.get_item(position)
+            self._shown[item.id] = item
+        items = dict(self._shown)
+        if self.selection is not None:
+            matters = self.app.get_service('index').matters()
+            for item in self._shown.values():
+                for other in matters.of(item)[0]:
+                    items.setdefault(other.id, other)
+        for item in items.values():
             yield Message(date=item.date, sentby=item.sentby_id, sentto=item.sentto_id,
                           concept=item.subtitle or '', payload=item)
 
@@ -338,7 +371,14 @@ class MiAZConversationView(Gtk.Box):
         if conversation is None:
             self.label_title.set_text('')
             self.label_parties.set_text('')
+            self.outside_box.set_visible(False)
             return
+        outside = sum(m.payload.id not in self._shown for m in conversation.messages)
+        self.outside_label.set_text(ngettext(
+            '{count} document is outside the current filters. You can open it, but not select it.',
+            '{count} documents are outside the current filters. You can open them, but not select them.',
+            outside).format(count=outside))
+        self.outside_box.set_visible(self.selection is not None and outside > 0)
         self.label_title.set_text(conversation.title or _('No concept'))
         names = []
         for party in conversation.parties:
@@ -351,6 +391,27 @@ class MiAZConversationView(Gtk.Box):
             self._bubbles.append(bubble)
             self._attach_gestures(bubble, message.payload)
             bubble.update(message.payload, is_outgoing(message, home), self.app)
+            if self.selection is not None and message.payload.id not in self._shown:
+                bubble.add_css_class('miaz-bubble-outside')
+        self._mark_selected()
+
+    def _mark_selected(self):
+        """Outline the bubbles of the selected documents."""
+        if self.selection is None or not self._showing:
+            return
+        chosen = self.selection.get_selection()
+        ids = {self.selection.get_item(chosen.get_nth(i)).id
+               for i in range(chosen.get_size())}
+        for bubble in self._bubbles:
+            if bubble.doc_id in ids:
+                bubble.add_css_class('miaz-bubble-selected')
+            else:
+                bubble.remove_css_class('miaz-bubble-selected')
+
+    def _on_show_all(self, _button):
+        if self._open is not None:
+            self.app.get_widget('workspace').show_documents(
+                [m.payload.id for m in self._open.messages], label=self._open.title)
 
     def _party_name(self, conversation, party):
         for message in conversation.messages:
@@ -372,13 +433,17 @@ class MiAZConversationView(Gtk.Box):
         bubble.add_controller(right)
 
     def _select(self, item):
-        """Select the document in the workspace, so preview and actions follow."""
+        """Select the document in the workspace, so preview and actions follow.
+
+        False when the filters leave it out, since it cannot be selected.
+        """
         if self.selection is None:
-            return
+            return False
         for position in range(self.model.get_n_items()):
             if self.model.get_item(position) is item:
                 self.selection.select_item(position, True)
-                return
+                return True
+        return False
 
     def _on_bubble_click(self, gesture, n_press, x, y, item):
         self._select(item)
@@ -386,7 +451,9 @@ class MiAZConversationView(Gtk.Box):
             self.app.get_service('actions').document_display(item.id)
 
     def _on_bubble_right_click(self, gesture, n_press, x, y, bubble, item):
-        self._select(item)
+        if not self._select(item):
+            # The menu would act on whatever else is selected.
+            return
         menu_model = self.app.get_widget('workspace-menu-selection')
         if menu_model is None:
             return
@@ -412,6 +479,10 @@ class MiAZConversationView(Gtk.Box):
             ".miaz-bubble {"
             " padding: 8px 12px;"
             " border-radius: 12px; }"
+            ".miaz-bubble-outside { opacity: 0.6; }"
+            ".miaz-bubble-selected {"
+            " outline: 2px solid @accent_bg_color;"
+            " outline-offset: 1px; }"
             ".miaz-bubble-in { border-bottom-left-radius: 2px; }"
             ".miaz-bubble-out { border-bottom-right-radius: 2px; }"
         )

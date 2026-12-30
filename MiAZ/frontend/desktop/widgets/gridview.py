@@ -11,6 +11,7 @@ from gi.repository import GLib
 from gi.repository import Gtk
 from gi.repository import Pango
 
+from MiAZ.frontend.desktop.widgets.contextclick import select_under_pointer
 from MiAZ.frontend.desktop.widgets.dragout import install_for_workspace_selection
 from MiAZ.env import ENV
 from MiAZ.backend.log import MiAZLog
@@ -358,6 +359,7 @@ class MiAZGridView(Gtk.Box):
         menu_model = self.app.get_widget('workspace-menu-selection')
         if menu_model is None:
             return
+        select_under_pointer(self.gridview, x, y)
         self._context_popover.set_menu_model(menu_model)
         rect = Gdk.Rectangle()
         rect.x, rect.y, rect.width, rect.height = int(x), int(y), 0, 0
