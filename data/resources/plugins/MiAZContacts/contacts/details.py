@@ -127,7 +127,10 @@ class ContactDetails:
 
     def _person(self, person):
         name = person.person_name()
-        row = Adw.ExpanderRow(title=name, subtitle=person.title, use_markup=False)
+        row = Adw.ExpanderRow()
+        row.set_use_markup(False)
+        row.set_title(name)
+        row.set_subtitle(person.title)
         for title, rows in self._groups(person):
             for one in rows:
                 # No headings inside a person, so each row says what it is.
@@ -150,7 +153,9 @@ class ContactDetails:
     @staticmethod
     def _row(value, about='', copy='', button=None):
         """A value in full, with what can be done with it."""
-        row = Adw.ActionRow(title=value, subtitle=about, use_markup=False)
+        row = Adw.ActionRow(use_markup=False)
+        row.set_title(value)
+        row.set_subtitle(about)
         row.set_title_lines(0)
         row.set_title_selectable(True)
         if button is not None and button[2]:

@@ -613,3 +613,31 @@ def test_the_cards_offer_no_action_on_a_selection(contacts, clean_view):
     clean_view.pump(0.3)
     assert delete.get_visible(), 'the selection is kept'
     clean_view.workspace._on_select_none()
+
+
+def _shown(widget):
+    """Every label text below widget, as it is on screen."""
+    from gi.repository import Gtk
+    found, stack = [], [widget]
+    while stack:
+        node = stack.pop()
+        if isinstance(node, Gtk.Label):
+            found.append(node.get_text())
+        child = node.get_first_child()
+        while child is not None:
+            stack.append(child)
+            child = child.get_next_sibling()
+    return found
+
+
+def test_an_ampersand_in_a_name_is_shown(contacts, clean_view):
+    """Read as markup, the row of "Smith & Sons" had no title at all."""
+    from contacts.editor import AccountRow, AddressRow
+    from contacts.model import Account, Address, Contact
+    manager = contacts.make_manager()
+    row = manager._build_row('SMITH', Contact(key='SMITH', fn='Smith & Sons <Ltd>'))
+    assert 'Smith & Sons <Ltd>' in _shown(row)
+    address = AddressRow(Address(type='work', street='Oak & Elm 1'), None)
+    assert 'Oak & Elm 1' in _shown(address)
+    account = AccountRow(Account(holder='A', iban='', label='Rent & more'), None)
+    assert 'Rent & more' in _shown(account)

@@ -68,6 +68,7 @@ class AddressRow(Adw.ExpanderRow):
 
     def __init__(self, address, on_remove):
         super().__init__()
+        self.set_use_markup(False)
         self.set_title(_('Address'))
         self.dropdown = Gtk.DropDown.new_from_strings(list(TYPES['address']))
         self.dropdown.set_valign(Gtk.Align.CENTER)
@@ -97,6 +98,7 @@ class AccountRow(Adw.ExpanderRow):
 
     def __init__(self, account, on_remove):
         super().__init__()
+        self.set_use_markup(False)
         self.row_holder = Adw.EntryRow(title=_('Account holder'))
         self.row_holder.set_text(account.holder)
         self.row_iban = Adw.EntryRow(title=_('IBAN'))

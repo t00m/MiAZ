@@ -128,6 +128,7 @@ class MiAZAppSettings(Adw.PreferencesDialog):
         ### Row Repositories
         #### View active repository / Select repository
         row = Adw.ActionRow(title=_('Active repository'))
+        row.set_use_markup(False)  # the subtitle is a path
         self.app.add_widget('window-setting-row-active-repository', row)
         group.add(row)
 

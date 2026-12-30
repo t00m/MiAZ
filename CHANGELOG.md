@@ -88,6 +88,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **A conversation is shown whole.** The date filter left out its older documents, which its text still counted. They are now shown dimmed, with a button to list them all in Details.
 
+- **Names with an ampersand are shown.** A contact such as "Smith & Sons" had no name in the list of **Manage contacts…**, nor did an address or a bank account label in the editor. The same could happen to a folder or a repository name in the settings, the first-run assistant and Repository health.
+
 - **A change in the repository no longer moves the open conversation.** It went back to the top, and in a narrow window the list of conversations closed.
 
 - **Calendar says that the date filter does not apply to it.** The date tag stayed above a calendar that ignores it.

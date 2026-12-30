@@ -831,6 +831,7 @@ class MiAZDialogAddRepo(MiAZDialogAdd):
         group.add(self.row_key)
 
         self.row_folder = Adw.ActionRow(title=key2)
+        self.row_folder.set_use_markup(False)  # a path
         self.row_folder.set_subtitle(self._folder)
         btn_folder = Gtk.Button(icon_name='folder-symbolic')
         btn_folder.set_valign(Gtk.Align.CENTER)

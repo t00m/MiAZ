@@ -215,7 +215,8 @@ class SendMail(MiAZExtension):
         checks = []
         for position, candidate in enumerate(found):
             check = Gtk.CheckButton()
-            row = Adw.ActionRow(title=candidate.name, use_markup=False)
+            row = Adw.ActionRow(use_markup=False)
+            row.set_title(candidate.name)
             row.set_subtitle(f'{candidate.address} · {self._roles_text(candidate.roles)}')
             row.add_prefix(check)
             row.set_activatable_widget(check)

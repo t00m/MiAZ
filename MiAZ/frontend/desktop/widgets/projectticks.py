@@ -118,7 +118,8 @@ class MiAZProjectTicks(Gtk.Box):
         check.set_inconsistent(state is None)
         # A click on a half tick settles it.
         check.connect('toggled', lambda button: button.set_inconsistent(False))
-        row = Adw.ActionRow(use_markup=False, title=project.title)
+        row = Adw.ActionRow(use_markup=False)
+        row.set_title(project.title)
         row.category = project.category
         row.add_prefix(check)
         row.set_activatable_widget(check)

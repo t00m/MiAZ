@@ -152,9 +152,9 @@ class MiAZPluginList(Gtk.Box):
         name = info.get('Name', '')
         title = info.get('Description') or name
         subcategory = info.get('Subcategory') or ''
-        row = Adw.ActionRow(title=title)
+        row = Adw.ActionRow(use_markup=False)
+        row.set_title(title)
         row.set_title_lines(2)
-        row.set_use_markup(False)
         row.set_subtitle(f"{_(subcategory)} · {name}" if subcategory else name)
         icon = Gtk.Image.new_from_icon_name(self._icon_name(info))
         icon.set_pixel_size(32)

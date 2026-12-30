@@ -101,7 +101,8 @@ class ContactManager:
             self._rows.append(self._build_row(key, contact))
             self.group.add(self._rows[-1])
         for key, error in self.store.broken().items():
-            row = Adw.ActionRow(title=key)
+            row = Adw.ActionRow(use_markup=False)
+            row.set_title(key)
             row.set_subtitle(_('This contact file could not be read: {error}').format(error=error))
             row.add_css_class('error')
             self._rows.append(row)
@@ -112,7 +113,10 @@ class ContactManager:
         self.stack.set_visible_child_name('empty' if nothing else 'list')
 
     def _build_row(self, key, contact):
-        row = Adw.ActionRow(title=contact.display_name())
+        # Names are text: as markup, "Smith & Sons" shows nothing. It has to be
+        # said before the title is set, not with it.
+        row = Adw.ActionRow(use_markup=False)
+        row.set_title(contact.display_name())
         row.set_subtitle(key)
         edit = Gtk.Button(label=_('Edit'))
         edit.set_valign(Gtk.Align.CENTER)

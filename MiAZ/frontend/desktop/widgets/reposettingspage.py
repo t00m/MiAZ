@@ -237,6 +237,7 @@ class MiAZRepoSettingsPage(MiAZSidebarStack):
         self.app.add_widget('repository-settings-row-name', row_name)
 
         row_path = Adw.ActionRow(title=_('Location'))
+        row_path.set_use_markup(False)  # a path
         row_path.set_subtitle(repository.docs)
         # Read only: moving a repository is a different operation, and doing
         # it by editing a label would leave the documents behind.
@@ -269,6 +270,7 @@ class MiAZRepoSettingsPage(MiAZSidebarStack):
         repository.connect('remote-changed', self._on_remote_changed)
 
         row_detected = Adw.ActionRow(title=_('Detected'))
+        row_detected.set_use_markup(False)
         row_detected.set_subtitle(self._detection_summary(repository.docs))
         # Shown, never acted on. GIO reports an rclone mount as local and a
         # gocryptfs directory on a local disk as fuse, so this is a fact for

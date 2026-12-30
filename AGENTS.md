@@ -1002,6 +1002,7 @@ activation (with install instructions) when `ocrmypdf` is not on `PATH`.
   ```
 - **Architectural rules are tested**, not just written here: `tests/test_boundaries.py` fails the build when the backend imports a GUI toolkit, or when a frontend module calls `os.unlink` / `shutil.copy` and friends instead of the util service. Exemptions go in `FS_ALLOWED` with a reason, and a third test removes them once they stop being needed.
 - **GTK4 list-model chain** (Workspace, `widgets/columnview.py`): `Gio.ListStore` → `Gtk.SortListModel` → `Gtk.FilterListModel` → `Gtk.MultiSelection` → `Gtk.ColumnView`
+- **User text in an Adw row is not markup**: `Adw.ActionRow(use_markup=False)` and *then* `set_title(name)`. Rows parse their title as Pango markup by default, so "Smith & Sons" shows nothing; with both in one call GTK still parses the title first (`tests/test_markup.py`). Escaping with `GLib.markup_escape_text` works too
 - **No GTK3**: no `GtkListStore`, `GtkTreeView`, `GtkDialog` subclassing
 - **Filechooser**: `Gtk.FileDialog` (async GTK4 API), not `Gtk.FileChooserDialog`
 

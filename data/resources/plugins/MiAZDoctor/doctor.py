@@ -435,7 +435,7 @@ class Doctor(MiAZExtension):
                     row.add_row(line)
         else:
             for text in self._describe(finding):
-                line = Adw.ActionRow()
+                line = Adw.ActionRow(use_markup=False)
                 line.set_title(text)
                 line.set_title_lines(1)
                 row.add_row(line)
@@ -444,7 +444,7 @@ class Doctor(MiAZExtension):
     def _build_repair_row(self, check, field, code, count):
         """One vocabulary value with what can be done about it: a name for
         a value that has none, removal for a value nothing uses."""
-        row = Adw.ActionRow()
+        row = Adw.ActionRow(use_markup=False)
         row.set_title(code)
         row.set_subtitle(ngettext('{field}, used by {count} document',
                                   '{field}, used by {count} documents',

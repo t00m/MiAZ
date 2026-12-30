@@ -151,9 +151,9 @@ class Export2Dir(MiAZExtension):
         button.set_label(_('Select folder'))
         button.connect('clicked', self._on_select_folder)
         self.row_target = Adw.ActionRow(title=_('Select target folder'))
-        self.row_target.set_subtitle(self.target_dir or _('No target folder set yet'))
         # A path is not Pango markup: an ampersand in it would break the label.
         self.row_target.set_use_markup(False)
+        self.row_target.set_subtitle(self.target_dir or _('No target folder set yet'))
         self.row_target.add_suffix(button)
         listbox.append(self.row_target)
 

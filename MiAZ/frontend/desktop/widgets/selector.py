@@ -128,7 +128,7 @@ class MiAZSelector(Gtk.Box):
         if overlay is None:
             overlay = self.app.get_widget('toast-overlay')
         if overlay is not None:
-            overlay.add_toast(Adw.Toast(title=message))
+            overlay.add_toast(Adw.Toast(title=message, use_markup=False))
 
     def _on_restart_clicked(self, *args):
         actions = self.app.get_service('actions')
