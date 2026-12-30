@@ -516,12 +516,26 @@ class MiAZMainWindow(Gtk.Box):
             workspace.apply_show_bar_style()
 
     def apply_actions_bar_style(self):
-        """Label the Actions bar buttons the way its style says.
+        """Label the Actions bar buttons the way its style says."""
+        self.restyle_actions_bar()
+        self._queue_actions_bar_fit()
+
+    def _queue_actions_bar_fit(self):
+        """Call after changing what the Actions bar holds."""
+        fit = self.app.get_widget('workspace-selection-bar-fit')
+        if fit is not None:
+            fit.queue_fit()
+
+    def restyle_actions_bar(self):
+        """Label the buttons for the room there is.
 
         A narrow window shows Add as an icon and Move to Trash as a word
-        (unless icons only was chosen): the bar must fit in 360px.
+        (unless icons only was chosen): the bar must fit in 360px. When the
+        text does not fit, every button shows its icon but Move to Trash.
         """
         narrow = self.get_property('narrow')
+        fit = self.app.get_widget('workspace-selection-bar-fit')
+        compact = fit is not None and fit.compact
         style = barstyle.get_bar_style(self.app, barstyle.ACTIONS)
         buttons = (
             ('headerbar-button-add', 'list-add-symbolic', _('Add')),
@@ -543,6 +557,9 @@ class MiAZMainWindow(Gtk.Box):
                 effective = barstyle.ICONS
             elif narrow and key == 'headerbar-button-delete' and style == barstyle.BOTH:
                 effective = barstyle.TEXT
+            elif compact and not narrow:
+                trash_text = key == 'headerbar-button-delete' and style != barstyle.ICONS
+                effective = barstyle.TEXT if trash_text else barstyle.ICONS
             barstyle.style_button(button, icon_name, label, effective)
 
     def _set_tooltip(self, widget, text, *actions):
@@ -761,6 +778,8 @@ class MiAZMainWindow(Gtk.Box):
 
     def _on_plugins_updated(self, *args):
         """Rebuild workspace-menu-selection whenever plugins are loaded or unloaded."""
+        # A plugin may have put a button in the Actions bar, or taken it away.
+        self._queue_actions_bar_fit()
         workspace = self.app.get_widget('workspace')
         if workspace is None:
             return
@@ -894,6 +913,7 @@ class MiAZMainWindow(Gtk.Box):
             btn_actions.set_visible(narrow and selected >= 1)
             if narrow and selected >= 1:
                 btn_actions.set_menu_model(self._build_actions_menu(selected))
+        self._queue_actions_bar_fit()
 
     def _setup_menu_selection(self):
         """Create workspace menu with a dedicated section for plugin entries."""

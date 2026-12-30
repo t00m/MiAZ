@@ -310,6 +310,24 @@ def clean_view(miaz):
     reset()
 
 
+@pytest.fixture
+def wide_view(clean_view):
+    """clean_view with room for the text of every button in the bars.
+
+    A minimum width on the content does it: without a window manager the
+    window does not follow set_default_size.
+    """
+    content = clean_view.widget('mainwindow')
+    fits = [clean_view.widget(key) for key in
+            ('workspace-toolbar-fit', 'workspace-selection-bar-fit')]
+    content.set_size_request(2300, -1)
+    clean_view.wait_until(lambda: not any(fit.compact for fit in fits),
+                          timeout=5, message='room for the text of the bars')
+    yield clean_view
+    content.set_size_request(-1, -1)
+    clean_view.pump(0.3)
+
+
 def _probe_focus_is_observable(driver):
     """Whether grab_focus() on the document list is reflected in
     window.get_focus(), which is the only thing the strict focus assertions

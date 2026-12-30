@@ -73,6 +73,10 @@ automated UI suite, **[K]** needs a paid API key (skip unless you have one).
       labels rather than codes.
 - [ ] **2.2** Click each column header. Sorting toggles ascending and
       descending, and the date column sorts chronologically, not as text.
+- [ ] **2.3a [A]** With MiAZContacts, MiAZOikos and MiAZSendMail on, the sidebar
+      open and a document selected, the window fits a 1366 px screen in every
+      view. The buttons of both bars show icons
+      when their text does not fit, and the text again in a wider window.
 - [ ] **2.3** Resize the window narrow and wide. Columns reflow, nothing is
       clipped, no horizontal scrollbar appears at normal widths.
 - [ ] **2.4 [S] [A]** Select one row, then several with `Ctrl` and with `Shift`. The

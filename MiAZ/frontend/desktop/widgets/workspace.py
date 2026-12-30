@@ -33,6 +33,7 @@ from MiAZ.backend.tasks import run_in_background
 from MiAZ.frontend.desktop.widgets.browserpage import MiAZBrowserPage
 from MiAZ.frontend.desktop.widgets.calendarview import MiAZCalendarView
 from MiAZ.frontend.desktop.widgets.chip import MiAZChip
+from MiAZ.frontend.desktop.widgets.fitbin import MiAZFitBin
 from MiAZ.frontend.desktop.widgets.docpreview import MiAZDocPreview
 from MiAZ.frontend.desktop.widgets.conversationview import MiAZConversationView
 from MiAZ.frontend.desktop.widgets.filenamesview import MiAZFilenamesView
@@ -845,13 +846,16 @@ class MiAZWorkspace(Gtk.Box):
         self.connect('workspace-view-filtered', self._update_empty_page)
 
         page_content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, hexpand=True, vexpand=True)
-        self._view_toolbar = self.app.add_widget('workspace-toolbar', self._setup_view_toolbar())
+        self._view_toolbar = self._setup_view_toolbar_fit()
         # Shown while the user works on a project (services/projects.py).
         banner = Adw.Banner(button_label=_('Stop'))
         page_content.append(self.app.add_widget('workspace-project-banner', banner))
         page_content.append(self._view_toolbar)
         # Both bars on top: what is on screen, then what acts on it.
-        page_content.append(self._setup_selection_bar())
+        # The main window labels the Actions bar, so it does the restyling.
+        page_content.append(self.app.add_widget(
+            'workspace-selection-bar-fit',
+            MiAZFitBin(self._setup_selection_bar(), self._restyle_actions_bar)))
         page_content.append(Gtk.Separator(orientation=Gtk.Orientation.HORIZONTAL))
         page_content.append(self._content_stack)
         documents_page = self._stack.add_titled(page_content, 'workspace-default', _('Documents'))
@@ -935,6 +939,20 @@ class MiAZWorkspace(Gtk.Box):
     # index, so they stay.
     _REMOTE_DISABLED_VIEWS = ('grid',)
 
+    def _setup_view_toolbar_fit(self):
+        """The Show bar, showing icons only while its text does not fit."""
+        # The bar is built first, and building it asks for the bin.
+        self._toolbar_fit = None
+        bar = self.app.add_widget('workspace-toolbar', self._setup_view_toolbar())
+        self._toolbar_fit = self.app.add_widget(
+            'workspace-toolbar-fit', MiAZFitBin(bar, self._restyle_show_bar))
+        return self._toolbar_fit
+
+    def _queue_toolbar_fit(self):
+        """Call after changing what the Show bar holds."""
+        if self._toolbar_fit is not None:
+            self._toolbar_fit.queue_fit()
+
     def _setup_view_toolbar(self):
         """The toolbar above the documents.
 
@@ -997,6 +1015,11 @@ class MiAZWorkspace(Gtk.Box):
         self.app.add_widget('workspace-toolbar-end', end)
         return bar
 
+    def _restyle_actions_bar(self):
+        mainwindow = self.app.get_widget('mainwindow')
+        if mainwindow is not None:
+            mainwindow.restyle_actions_bar()
+
     def _setup_selection_bar(self):
         """The bar under the views bar that holds every document action.
 
@@ -1056,8 +1079,8 @@ class MiAZWorkspace(Gtk.Box):
         return mainwindow is not None and mainwindow.get_property('narrow')
 
     def _show_bar_style(self):
-        """The Show bar style in effect: a narrow window has room for icons only."""
-        if self._is_narrow():
+        """The Show bar style in effect: icons only when there is no room for text."""
+        if self._is_narrow() or (self._toolbar_fit is not None and self._toolbar_fit.compact):
             return barstyle.ICONS
         return barstyle.get_bar_style(self.app, barstyle.SHOW)
 
@@ -1081,13 +1104,17 @@ class MiAZWorkspace(Gtk.Box):
 
     def apply_show_bar_style(self):
         """Label the view buttons and Review as the Show bar style says."""
+        self._restyle_show_bar()
+        self._queue_toolbar_fit()
+
+    def _restyle_show_bar(self):
         style = self._show_bar_style()
         for button in (*getattr(self, '_view_buttons', {}).values(),
                        *getattr(self, '_view_controls', {}).values()):
             label = getattr(button, 'miaz_label', None)
             if label is not None:
                 barstyle.style_button(button, button.miaz_icon, label, style)
-        self.update_review_button()
+        self._label_review_button()
 
     def _setup_columns_menu(self):
         """The View menu: which columns the document table shows.
@@ -1281,6 +1308,7 @@ class MiAZWorkspace(Gtk.Box):
         self._view_button_group = first
         wanted = keep if keep in self._view_buttons else 'details'
         self._view_buttons[wanted].set_active(True)
+        self._queue_toolbar_fit()
 
     def _on_remote_changed(self, _repository, _remote):
         """Rebuild the toolbar and leave the user on a view that still exists."""
@@ -1348,7 +1376,7 @@ class MiAZWorkspace(Gtk.Box):
             button.set_visible(self._view_stack.get_visible_child_name() == name)
             self._view_controls[name] = button
             self.app.get_widget('workspace-toolbar-end').append(button)
-            self.apply_show_bar_style()
+        self.apply_show_bar_style()
         self.log.debug(f"Workspace view added: {name}")
 
     def remove_view(self, name):
@@ -1371,6 +1399,7 @@ class MiAZWorkspace(Gtk.Box):
         control = self._view_controls.pop(name, None)
         if control is not None:
             self.app.get_widget('workspace-toolbar-end').remove(control)
+        self._queue_toolbar_fit()
         self.log.debug(f"Workspace view removed: {name}")
 
     def _on_view_changed(self, *args):
@@ -1390,6 +1419,7 @@ class MiAZWorkspace(Gtk.Box):
             self._grid_controls.set_visible(name == 'grid')
         for view_name, button in getattr(self, '_view_controls', {}).items():
             button.set_visible(view_name == name)
+        self._queue_toolbar_fit()
 
     def _update_empty_page(self, *args):
         """Show the toolbar and the views when there are documents to show,
@@ -1681,6 +1711,7 @@ class MiAZWorkspace(Gtk.Box):
             while (child := shown_box.get_first_child()) is not None:
                 shown_box.remove(child)
             shown_box.set_visible(False)
+            self._queue_toolbar_fit()
 
         dropdowns = self.app.get_widget('ws-dropdowns') or {}
         count = 0
@@ -1699,6 +1730,7 @@ class MiAZWorkspace(Gtk.Box):
             if shown_box is not None:
                 shown_box.append(chip)
                 shown_box.set_visible(True)
+                self._queue_toolbar_fit()
             else:
                 flowbox.append(chip)
                 count += 1
@@ -1936,6 +1968,11 @@ class MiAZWorkspace(Gtk.Box):
             self._stack.set_visible_child_name('workspace-default')
 
     def update_review_button(self):
+        """Label the Review toggle, whose count changes the width it needs."""
+        self._label_review_button()
+        self._queue_toolbar_fit()
+
+    def _label_review_button(self):
         """Label the Review toggle, short enough for the window it is in.
 
         Narrow it goes down to the count. With icons only it keeps the icon and

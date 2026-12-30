@@ -937,11 +937,11 @@ def test_every_document_action_lives_in_the_bottom_bar(clean_view):
     assert bar.get_revealed() is True
 
 
-def test_plugin_views_are_named_like_the_built_in_ones(clean_view):
+def test_plugin_views_are_named_like_the_built_in_ones(wide_view):
     """A view a plugin adds shows its name next to its icon."""
     from gi.repository import Adw, Gtk as _Gtk
 
-    workspace = clean_view.workspace
+    workspace = wide_view.workspace
     workspace.add_view('probe', 'view-list-symbolic', 'Probe view', _Gtk.Label())
     try:
         content = workspace._view_buttons['probe'].get_child()
@@ -1839,23 +1839,23 @@ def test_the_empty_page_counts_review_like_the_toolbar(clean_view):
         assert empty.button_review.get_label() == expected
 
 
-def test_bar_styles_follow_the_setting(clean_view):
+def test_bar_styles_follow_the_setting(wide_view):
     """Each bar shows icons and text, icons only or text only, as configured."""
     from gi.repository import Adw
     from MiAZ.frontend.desktop.widgets import barstyle
 
-    app = clean_view.app
-    mainwindow = clean_view.widget('mainwindow')
-    workspace = clean_view.workspace
+    app = wide_view.app
+    mainwindow = wide_view.widget('mainwindow')
+    workspace = wide_view.workspace
     appconf = app.get_config('App')
     saved = {bar: appconf.get(barstyle.config_key(bar))
              for bar in (barstyle.SHOW, barstyle.ACTIONS)}
     view = workspace._view_buttons['details']
-    add = clean_view.widget('headerbar-button-add')
-    trash = clean_view.widget('headerbar-button-delete')
+    add = wide_view.widget('headerbar-button-add')
+    trash = wide_view.widget('headerbar-button-delete')
     try:
         mainwindow.set_property('narrow', False)
-        clean_view.pump(0.3)
+        wide_view.pump(0.3)
 
         barstyle.set_bar_style(app, barstyle.SHOW, barstyle.TEXT)
         barstyle.set_bar_style(app, barstyle.ACTIONS, barstyle.ICONS)
@@ -1877,14 +1877,14 @@ def test_bar_styles_follow_the_setting(clean_view):
 
         # Narrow, Add is an icon whatever the setting.
         mainwindow.set_property('narrow', True)
-        clean_view.pump(0.3)
+        wide_view.pump(0.3)
         assert add.get_icon_name() == 'list-add-symbolic'
     finally:
         for bar, value in saved.items():
             appconf.set(barstyle.config_key(bar), value)
         mainwindow.set_property('narrow', False)
         mainwindow.apply_bar_styles()
-        clean_view.pump(0.3)
+        wide_view.pump(0.3)
 
 
 def test_settings_offer_a_style_per_bar(clean_view):
