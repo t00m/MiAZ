@@ -13,6 +13,7 @@ MiAZ/backend/notes.py
 MiAZ/backend/ocr.py
 MiAZ/backend/plugins.py
 MiAZ/backend/projectexport.py
+MiAZ/backend/query.py
 MiAZ/backend/repository.py
 MiAZ/backend/secrets.py
 MiAZ/backend/util.py

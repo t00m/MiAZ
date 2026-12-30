@@ -12,6 +12,7 @@ import json
 from gi.repository import GObject
 
 from MiAZ.backend.log import MiAZLog
+from MiAZ.backend.query import DEFAULT_OPENING_PRESET, OPENING_PRESETS
 from MiAZ.backend.renames import RenameJournal
 from MiAZ.backend.notes import follow_renames, migrate_notes
 from MiAZ.backend.models import MiAZItem
@@ -31,6 +32,7 @@ class MiAZRepository(GObject.GObject):
         'repository-switched': (GObject.SignalFlags.RUN_LAST, None, ()),
         # Carries the new value so a handler does not have to ask again.
         'remote-changed': (GObject.SignalFlags.RUN_LAST, None, (bool,)),
+        'date-preset-changed': (GObject.SignalFlags.RUN_LAST, None, (str,)),
     }
     def __init__(self, app):
         super().__init__()
@@ -98,6 +100,24 @@ class MiAZRepository(GObject.GObject):
         self.config['Repository'].set_remote(repo_id, value, used=True)
         self.log.info(f"Repository '{repo_id}' remote flag set to {value}")
         self.emit('remote-changed', value)
+
+    @property
+    def date_preset(self) -> str:
+        """The period the documents are shown for when this repository opens."""
+        repo_id = self.get_active_id()
+        token = self.config['Repository'].get_date_preset(repo_id) if repo_id else ''
+        return token if token in OPENING_PRESETS else DEFAULT_OPENING_PRESET
+
+    def set_date_preset(self, token: str) -> None:
+        """Choose that period. Emits 'date-preset-changed' on a real change."""
+        repo_id = self.get_active_id()
+        if not repo_id or token not in OPENING_PRESETS:
+            self.log.warning(f"Opening period '{token}' not set")
+            return
+        if token == self.date_preset:
+            return
+        self.config['Repository'].set_date_preset(repo_id, token)
+        self.emit('date-preset-changed', token)
 
     def validate(self, path: str) -> bool:
         if not path:

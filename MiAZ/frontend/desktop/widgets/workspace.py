@@ -27,10 +27,7 @@ from MiAZ.backend.gate import UpdateGate
 from MiAZ.backend.importer import free_target
 from MiAZ.backend.query import (
     ANY, DATE_ALL, DATE_NONE, DATE_RANGE, DocumentQuery,
-    DATE_PRESET_THIS_MONTH, DATE_PRESET_PAST_MONTH, DATE_PRESET_LAST_3_MONTHS,
-    DATE_PRESET_LAST_6_MONTHS, DATE_PRESET_LAST_12_MONTHS, DATE_PRESET_2_YEARS,
-    DATE_PRESET_3_YEARS, DATE_PRESET_5_YEARS, DATE_PRESET_10_YEARS,
-    DATE_PRESET_FUTURE, DATE_PRESET_ALL, resolve_preset, year_preset,
+    DATE_PRESETS, DATE_PRESET_ALL, preset_titles, resolve_preset, year_preset,
     preset_year, years_present)
 from MiAZ.backend.tasks import run_in_background
 from MiAZ.frontend.desktop.widgets.browserpage import MiAZBrowserPage
@@ -272,9 +269,7 @@ class MiAZWorkspace(Gtk.Box):
         ## Date dropdown
         i_type = Date.__gtype_name__
         dd_date = dropdowns[i_type]
-        # _update_dropdown_date selects All documents on the first build.
-        # This used to force the first entry ("This month") straight after,
-        # which is what opened MiAZ on one document of 62 (F-02).
+        # On the first build this selects the period the repository opens on.
         self._update_dropdown_date()
         self._sid_date_selected = dd_date.connect("notify::selected-item", self.update)
 
@@ -314,6 +309,7 @@ class MiAZWorkspace(Gtk.Box):
         # Marking a repository remote takes views away; unmarking is the only
         # way back, so it has to land without a restart.
         repository.connect('remote-changed', self._on_remote_changed)
+        repository.connect('date-preset-changed', self._on_date_preset_changed)
 
         # Observe config changes
         for node in self.config:
@@ -343,8 +339,12 @@ class MiAZWorkspace(Gtk.Box):
 
     def _on_repo_switch(self, *args):
         self.selected_items = []
-        # A fresh repository (also the initial load): let the next parse pick the
-        # nearest non-empty date preset instead of showing an empty workspace.
+        # A fresh repository (also the initial load) opens on its own period.
+        # When that holds no documents, the next parse picks the nearest longer
+        # one that does, instead of showing an empty workspace.
+        dd_date = self.app.get_widget('ws-dropdowns')[Date.__gtype_name__]
+        with dd_date.handler_block(self._sid_date_selected):
+            dd_date.set_selected(self._date_opening_position(dd_date))
         self._auto_date_pending = True
         self.update()
         for node in self.config:
@@ -623,28 +623,14 @@ class MiAZWorkspace(Gtk.Box):
         # the only thing that still identifies an entry tomorrow, or in another
         # language. set_query() writes a query back to this dropdown by token.
         #
-        # Only the labels live here. What a token means is query.resolve_preset,
-        # so the sidebar and anything else asking the same question (the command
-        # line, for one) cannot drift apart.
-        titles = [
-            (DATE_PRESET_THIS_MONTH, _('This month')),
-            (DATE_PRESET_PAST_MONTH, _('Since past month')),
-            (DATE_PRESET_LAST_3_MONTHS, _('Since last 3 months')),
-            (DATE_PRESET_LAST_6_MONTHS, _('Since last 6 months')),
-            # The last twelve months. This used to resolve through
-            # since_date_this_year, so the label said "last year" while the
-            # range was the calendar year to date: seven months on 7 August,
-            # and two days on 2 January.
-            (DATE_PRESET_LAST_12_MONTHS, _('Since last year')),
-            (DATE_PRESET_2_YEARS, _('Since two years ago')),
-            (DATE_PRESET_3_YEARS, _('Since three years ago')),
-            (DATE_PRESET_5_YEARS, _('Since five years ago')),
-            (DATE_PRESET_10_YEARS, _('Since ten years ago')),
-            (DATE_PRESET_FUTURE, _('Future')),
-        ]
-        for token, title in titles:
+        # What a token means and what it is called live in backend/query.py, so
+        # the sidebar and anything else asking cannot drift apart.
+        titles = preset_titles()
+        for token in DATE_PRESETS:
+            if token == DATE_PRESET_ALL:
+                continue
             ll, ul = resolve_preset(token, now, util)
-            model.append(Date(id=f"{dt2str(ll)}-{dt2str(ul)}", title=title,
+            model.append(Date(id=f"{dt2str(ll)}-{dt2str(ul)}", title=titles[token],
                               preset=token))
 
         # One entry per calendar year the repository holds: "everything from
@@ -656,18 +642,15 @@ class MiAZWorkspace(Gtk.Box):
                               preset=token))
 
         ## All documents
-        model.append(Date(id="All-All", title=_('All documents'),
+        model.append(Date(id="All-All", title=titles[DATE_PRESET_ALL],
                           preset=DATE_PRESET_ALL))
 
         self._date_presets_day = now
 
         # Reselect the same preset by title, then unblock update(). With
-        # nothing selected yet (the first load) the default is every document:
-        # opening on "this month" showed one document of 62 in the UX baseline
-        # (design/ui-redesign/baseline.md, F-02), with the reason hidden in a
-        # closed sidebar. The list is sorted newest first, so the recent ones
-        # are still at the top.
-        target = self._date_all_position(dd_date)
+        # nothing selected yet (the first load) it is the period the repository
+        # opens on.
+        target = self._date_opening_position(dd_date)
         if selected_title is not None:
             for i in range(model.get_n_items()):
                 if model.get_item(i).title == selected_title:
@@ -682,14 +665,22 @@ class MiAZWorkspace(Gtk.Box):
         # empty.
         self._auto_date_pending = True
 
+    def _date_opening_position(self, dropdown):
+        """Where the period the repository opens on is in the Date dropdown."""
+        return self._date_position(dropdown, self.app.get_service('repo').date_preset)
+
+    def _date_all_position(self, dropdown):
+        """Where "All documents" is in the Date dropdown."""
+        return self._date_position(dropdown, DATE_PRESET_ALL)
+
     @staticmethod
-    def _date_all_position(dropdown):
-        """Where "All documents" is in the Date dropdown (0 if it is not)."""
+    def _date_position(dropdown, token):
+        """Where a preset is in the Date dropdown (0 if it is not)."""
         model = dropdown.get_model() if dropdown is not None else None
         if model is None:
             return 0
         for pos in range(model.get_n_items()):
-            if getattr(model.get_item(pos), 'preset', None) == DATE_PRESET_ALL:
+            if getattr(model.get_item(pos), 'preset', None) == token:
                 return pos
         return 0
 
@@ -1250,6 +1241,14 @@ class MiAZWorkspace(Gtk.Box):
         self._rebuild_view_buttons(keep=current)
         if current not in self._view_buttons:
             self.show_view('details')
+
+    def _on_date_preset_changed(self, _repository, _token):
+        """Show the new opening period now, widened when it holds nothing."""
+        dd_date = self.app.get_widget('ws-dropdowns')[Date.__gtype_name__]
+        position = self._date_opening_position(dd_date)
+        if position != dd_date.get_selected():
+            self._auto_date_pending = True
+            dd_date.set_selected(position)
 
     def show_view(self, name):
         """Show one of details, grid, timeline, conversation or filenames.

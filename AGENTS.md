@@ -402,6 +402,8 @@ Use `register_filter_view(name, callback)` when you need an extra condition ANDe
 
 When a plugin's own filter control changes, call `workspace.filters_changed()`: it runs the pass a built-in dropdown runs (refilter, counts, dropdown narrowing, `workspace-view-filtered`) without `update()`'s repository rescan. `clear_filters()` resets every dropdown in `plugin-dropdowns` to index 0, so a filter dropdown's first entry must mean "no restriction". `register_filter_view` conditions are not removed on unload; unregister them in `do_deactivate` and call `filters_changed()` so the documents they hid come back. MiAZOikos's income or expense filter (`oikos/filter.py`) is the small example.
 
+The date starts on `repository.date_preset`: the token stored in the repository's entry of the `Repository` config, else `DEFAULT_OPENING_PRESET` in `backend/query.py`, the last twelve months. It applies on every open and switch, and `date-preset-changed` applies a change at once. `pick_date_preset` widens it when it holds nothing. `clear_filters()` goes to All documents, not to it.
+
 The Documents page itself is a `Gtk.ColumnView` fed by `Gio.ListStore` → `Gtk.FilterListModel` with a single composite filter callback (`_do_filter_view`). The filter widgets stay registered in the app's widget registry:
 
 - `app.get_widget('searchentry')` → free-text search across all fields.

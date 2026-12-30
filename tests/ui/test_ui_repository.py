@@ -66,6 +66,8 @@ def test_switching_back_does_not_show_the_other_repository(clean_view, sandbox,
     alpha_countries = set(clean_view.app.get_config('Country').load_used())
     switch_to(clean_view, 'Beta')
     switch_to(clean_view, 'Alpha')
+    # It opens on its own period, not on what was selected before.
+    clean_view.select_dropdown_value('Date', 'all-documents')
     assert set(clean_view.app.get_config('Country').load_used()) == alpha_countries
     assert len(clean_view.displayed()) == 3
 
@@ -259,3 +261,34 @@ def test_a_repository_whose_directory_is_gone(miaz, sandbox, back_to_alpha):
 
     assert not os.path.exists(missing), 'the missing directory was recreated'
     assert 'not found' in str(miaz.service('repo').get_error())
+
+
+def _period(driver):
+    return driver.dropdown('Date').get_selected_item().preset
+
+
+def test_a_repository_opens_on_its_own_period(clean_view, back_to_alpha):
+    """The setting decides, not whatever the repository before was showing."""
+    repository = clean_view.service('repo')
+    repository.set_date_preset('10-years')
+    clean_view.pump(0.6)
+    assert _period(clean_view) == '10-years', 'a change shows at once'
+    try:
+        switch_to(clean_view, 'Beta')
+        clean_view.select_dropdown_value('Date', 'all-documents')
+        switch_to(clean_view, 'Alpha')
+        assert _period(clean_view) == '10-years'
+        assert len(clean_view.displayed()) == 3
+    finally:
+        repository.set_date_preset('last-12-months')
+
+
+def test_an_empty_period_opens_on_the_nearest_longer_one(clean_view, back_to_alpha):
+    """Beta's only document is from March 2025."""
+    clean_view.app.get_config('Repository').set_date_preset('Beta', 'this-month')
+    try:
+        switch_to(clean_view, 'Beta')
+        assert _period(clean_view) not in ('this-month', 'all-documents')
+        assert len(clean_view.displayed()) == 1
+    finally:
+        clean_view.app.get_config('Repository').set_date_preset('Beta', '')

@@ -9,6 +9,7 @@
 import functools
 from dataclasses import asdict, dataclass, fields
 from datetime import datetime, timedelta
+from gettext import gettext as _
 from typing import Optional
 
 # Dropdown sentinels. They travel from the dropdown item ids straight into the
@@ -57,6 +58,29 @@ DATE_PRESETS = (
 # A calendar year: 'year:2025'. Not in DATE_PRESETS, since which years exist
 # depends on the repository.
 DATE_PRESET_YEAR_PREFIX = 'year:'
+
+
+# What a repository can open on: every period but the future. No calendar years
+# either, since a year chosen once is the wrong one by next January.
+OPENING_PRESETS = tuple(t for t in DATE_PRESETS if t != DATE_PRESET_FUTURE)
+DEFAULT_OPENING_PRESET = DATE_PRESET_LAST_12_MONTHS
+
+
+def preset_titles() -> dict:
+    """What each preset is called, in the language in use now."""
+    return {
+        DATE_PRESET_THIS_MONTH: _('This month'),
+        DATE_PRESET_PAST_MONTH: _('Since past month'),
+        DATE_PRESET_LAST_3_MONTHS: _('Since last 3 months'),
+        DATE_PRESET_LAST_6_MONTHS: _('Since last 6 months'),
+        DATE_PRESET_LAST_12_MONTHS: _('Since last year'),
+        DATE_PRESET_2_YEARS: _('Since two years ago'),
+        DATE_PRESET_3_YEARS: _('Since three years ago'),
+        DATE_PRESET_5_YEARS: _('Since five years ago'),
+        DATE_PRESET_10_YEARS: _('Since ten years ago'),
+        DATE_PRESET_FUTURE: _('Future'),
+        DATE_PRESET_ALL: _('All documents'),
+    }
 
 
 def year_preset(year: int) -> str:

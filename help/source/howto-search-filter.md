@@ -31,7 +31,11 @@ month**, **Since last 3 months** and so on up to **Since ten years ago**, then
 see that year from January to December; pick **All documents** to see
 everything.
 
-MiAZ opens showing **All documents**.
+A repository opens on **Since last year**, the last twelve months. When it has
+no documents from that time, MiAZ picks the nearest longer period that has some.
+To open on another period, such as **All documents**, change **Documents shown
+when it opens** in [Repository settings](reference-repository-settings.md); each
+repository has its own.
 
 Documents with the unknown date `99991231` are in no year.
 
@@ -61,8 +65,7 @@ Repository health, has no sidebar control. Its tag, **Showing: …**, sits in
 the **Show** bar next to the views; click it to see every document again.
 
 To remove every filter, press **Clear all filters** in the header bar, or
-<kbd>F8</kbd>. Clearing puts every filter back to its start, the date
-included, so all documents show again. When nothing matches, the empty page
+<kbd>F8</kbd>. Clearing shows all documents again, whatever their date. When nothing matches, the empty page
 has a **Clear filters** button too.
 
 The bottom of the sidebar says how many documents are shown out of the

@@ -11,6 +11,7 @@ from gi.repository import GLib
 from gi.repository import Gtk
 
 from MiAZ.backend.log import MiAZLog
+from MiAZ.backend.query import OPENING_PRESETS, preset_titles
 from MiAZ.frontend.desktop.widgets.sidebarstack import MiAZSidebarStack
 
 # The page every repository has, whatever plugins are enabled. Kept apart from
@@ -242,6 +243,17 @@ class MiAZRepoSettingsPage(MiAZSidebarStack):
         group.add(row_path)
         self.app.add_widget('repository-settings-row-location', row_path)
 
+        titles = preset_titles()
+        row_period = Adw.ComboRow(title=_('Documents shown when it opens'))
+        row_period.set_subtitle(
+            _('When there are none in that period, the nearest longer one that '
+              'has documents is used'))
+        row_period.set_model(Gtk.StringList.new([titles[t] for t in OPENING_PRESETS]))
+        row_period.set_selected(OPENING_PRESETS.index(repository.date_preset))
+        row_period.connect('notify::selected', self._on_period_selected)
+        group.add(row_period)
+        self.app.add_widget('repository-settings-row-period', row_period)
+
         row_remote = Adw.SwitchRow(title=_('Remote repository'))
         row_remote.set_subtitle(
             _('Disables the grid, timeline and conversation views and the '
@@ -263,6 +275,9 @@ class MiAZRepoSettingsPage(MiAZSidebarStack):
         # the user to weigh, not a decision MiAZ can make.
         group.add(row_detected)
         self.app.add_widget('repository-settings-row-detected', row_detected)
+
+    def _on_period_selected(self, row, _pspec):
+        self.app.get_service('repo').set_date_preset(OPENING_PRESETS[row.get_selected()])
 
     def _on_remote_toggled(self, row, _pspec):
         self.app.get_service('repo').set_remote(row.get_active())

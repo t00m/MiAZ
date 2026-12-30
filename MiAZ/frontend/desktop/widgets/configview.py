@@ -354,6 +354,9 @@ class MiAZRepositories(MiAZConfigView):
                 remote = self.config.get_remote(selected_item.id, used=False)
                 self.config.set_repo_used(selected_item.id, selected_item.title, selected_item.description)
                 self.config.set_remote(selected_item.id, remote, used=True)
+                self.config.set_date_preset(
+                    selected_item.id,
+                    self.config.get_date_preset(selected_item.id, used=False))
                 body = _('{title} {item} ready to be used').format(title=i_title, item=selected_item.id)
                 self.log.debug(body)
             else:
@@ -396,7 +399,8 @@ class MiAZRepositories(MiAZConfigView):
             items_available[selected_item.id] = {
                 'path': selected_item.title,
                 'description': selected_item.description,
-                'remote': remote}
+                'remote': remote,
+                'date_preset': self.config.get_date_preset(selected_item.id)}
             self.log.debug(f"{i_title} {selected_item.id} added back to the list of available items")
             del items_used[selected_item.id]
             self.log.debug(f"{i_title} {selected_item.id} removed from de list of used items")

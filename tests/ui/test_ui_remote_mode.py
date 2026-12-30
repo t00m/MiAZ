@@ -161,3 +161,18 @@ def test_the_detection_hint_is_shown(settings_open):
 
     assert row is not None
     assert row.get_subtitle()
+
+
+def test_the_opening_period_is_chosen_in_the_settings(settings_open):
+    from MiAZ.backend.query import OPENING_PRESETS
+    repository = settings_open.service('repo')
+    row = settings_open.widget('repository-settings-row-period')
+    before = repository.date_preset
+    assert OPENING_PRESETS[row.get_selected()] == before
+    try:
+        row.set_selected(OPENING_PRESETS.index('2-years'))
+        settings_open.pump(0.4)
+        assert repository.date_preset == '2-years'
+    finally:
+        repository.set_date_preset(before)
+        settings_open.pump(0.4)

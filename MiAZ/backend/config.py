@@ -441,6 +441,9 @@ class MiAZConfigRepositories(MiAZConfig):
                 remote = bool(value.get('remote', False))
                 normalized[key] = {'path': path, 'description': desc,
                                    'remote': remote}
+                # Only when chosen, so the default can be told apart.
+                if value.get('date_preset'):
+                    normalized[key]['date_preset'] = value['date_preset']
                 if not {'path', 'description', 'remote'} <= set(value):
                     changed = True
             else:
@@ -490,12 +493,22 @@ class MiAZConfigRepositories(MiAZConfig):
         return False
 
     def set_remote(self, key: str, value: bool, used: bool = True) -> bool:
+        return self._set_entry(key, 'remote', bool(value), used)
+
+    def get_date_preset(self, key: str, used: bool = True) -> str:
+        """The period this repository opens on, '' when none was chosen."""
+        entry = self.load(self.used if used else self.available).get(key)
+        return entry.get('date_preset', '') if isinstance(entry, dict) else ''
+
+    def set_date_preset(self, key: str, token: str, used: bool = True) -> bool:
+        return self._set_entry(key, 'date_preset', token or '', used)
+
+    def _set_entry(self, key: str, name: str, value, used: bool) -> bool:
         filepath = self.used if used else self.available
         items = self.load(filepath)
-        entry = dict(items.get(key) or {})
-        entry.setdefault('path', '')
-        entry.setdefault('description', '')
-        entry['remote'] = bool(value)
+        entry = {'path': '', 'description': '', 'remote': False}
+        entry.update(items.get(key) or {})
+        entry[name] = value
         items[key] = entry
         return self.save(filepath, items)
 

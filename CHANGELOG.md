@@ -54,7 +54,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **A new repository starts with no plugin turned on.** MiAZProjectMgt was the only one.
 
-- **MiAZ opens on all documents, and Clear filters shows them all.** The date filter used to start on the nearest recent period, and clearing went back to it, so documents stayed hidden. The calendar years now sit before **All documents** in the list.
+- **MiAZ opens on the documents of the last year, and each repository can open on another period.** Choose it in Repository settings, General, **Documents shown when it opens**. A period with no documents gives way to the nearest longer one that has some. **Clear filters** shows all documents; it used to go back to a recent period, so some stayed hidden. The calendar years now sit before **All documents** in the list.
 
 - **Rename applies at once, with Undo.** The "Are you sure?" question is gone. The message that follows has an **Undo** button, which refuses when the old name has been taken or the document has moved again.
 

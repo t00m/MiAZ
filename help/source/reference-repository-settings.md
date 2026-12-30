@@ -26,6 +26,7 @@ such as the health check when it opens or the changes MiAZHistory keeps.
 |---|---|
 | Name | the repository's name |
 | Location | the folder holding its documents |
+| Documents shown when it opens | the period of the [date filter](howto-search-filter.md#date) the repository starts on, **Since last year** unless you change it |
 | Remote repository | for a folder on a network; see [Repositories on a network](howto-remote-repository.md) |
 | Detected | the file system the folder is on, as the system reports it |
 

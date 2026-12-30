@@ -616,3 +616,31 @@ def test_set_remote_without_a_registered_id_does_nothing(miaz_env, make_repo):
     repository.set_remote(True)
 
     assert repository.remote is False
+
+
+def test_a_repository_opens_on_the_last_year(miaz_env, make_repo, register_repo):
+    repository = _opened(miaz_env, make_repo, register_repo).get_service('repo')
+    assert repository.date_preset == 'last-12-months'
+
+
+def test_the_opening_period_can_be_changed(miaz_env, make_repo, register_repo):
+    repository = _opened(miaz_env, make_repo, register_repo).get_service('repo')
+    heard = []
+    repository.connect('date-preset-changed', lambda _repo, token: heard.append(token))
+
+    repository.set_date_preset('all-documents')
+    repository.set_date_preset('all-documents')
+
+    assert repository.date_preset == 'all-documents'
+    assert heard == ['all-documents'], 'only a real change is announced'
+
+
+def test_an_opening_period_that_is_not_offered_is_not_used(
+        miaz_env, make_repo, register_repo):
+    app = _opened(miaz_env, make_repo, register_repo)
+    repository = app.get_service('repo')
+    repository.set_date_preset('future')
+    assert repository.date_preset == 'last-12-months'
+    # Written by hand, or by another version.
+    app.get_config('Repository').set_date_preset(repository.get_active_id(), 'nonsense')
+    assert repository.date_preset == 'last-12-months'

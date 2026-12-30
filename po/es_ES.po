@@ -3445,6 +3445,18 @@ msgid "Name"
 msgstr "Nombre"
 
 #: MiAZ/frontend/desktop/widgets/reposettingspage.py:245
+msgid "Documents shown when it opens"
+msgstr "Documentos que se muestran al abrirlo"
+
+#: MiAZ/frontend/desktop/widgets/reposettingspage.py:247
+msgid ""
+"When there are none in that period, the nearest longer one that has documents "
+"is used"
+msgstr ""
+"Si no hay ninguno en ese periodo, se usa el siguiente más largo que tenga "
+"documentos"
+
+#: MiAZ/frontend/desktop/widgets/reposettingspage.py:260
 msgid "Remote repository"
 msgstr "Repositorio remoto"
 
@@ -3828,7 +3840,7 @@ msgstr "Desde hace seis meses"
 #: MiAZ/frontend/desktop/widgets/workspace.py:604
 #: data/resources/plugins/MiAZInsights/MiAZInsights.py:230
 msgid "Since last year"
-msgstr "Desde hace dos años"
+msgstr "Desde hace un año"
 
 #: MiAZ/frontend/desktop/widgets/workspace.py:605
 #: data/resources/plugins/MiAZInsights/MiAZInsights.py:231

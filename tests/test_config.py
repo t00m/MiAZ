@@ -461,6 +461,20 @@ def test_disabling_and_re_enabling_keeps_the_remote_flag(miaz_env):
     assert config.get_remote('Work', used=True) is True
 
 
+def test_the_opening_period_is_kept_per_repository(miaz_env):
+    config = _repos_config(miaz_env)
+    config.set_repo('Work', '/tmp/work', 'Work')
+    config.set_repo('Home', '/tmp/home', 'Home')
+    config.set_date_preset('Work', '5-years')
+    config.set_repo('Work', '/tmp/work', 'Renamed')
+    config.set_remote('Work', True)
+
+    # A second application reads it from the disk.
+    config = _repos_config(miaz_env)
+    assert config.get_date_preset('Work') == '5-years'
+    assert config.get_date_preset('Home') == ''
+
+
 # ---------------------------------------------------------------------------
 # _add_batch writes only when the batch changes something
 # ---------------------------------------------------------------------------
