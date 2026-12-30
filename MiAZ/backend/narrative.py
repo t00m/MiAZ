@@ -39,6 +39,11 @@ class Matters:
         return self._groups[concept_key(item.subtitle)], self._positions[item.id]
 
 
+# What the heading above a text already says, beside the date.
+CONCEPT = 'concept'
+SENDER = 'sender'
+
+
 def _known(date):
     return date != UNKNOWN_DATE and date_is_valid(date)
 
@@ -74,10 +79,19 @@ def _elapsed(first, second):
     return ngettext('{count} year', '{count} years', years).format(count=years)
 
 
-def _what(item):
-    """Date, sender, recipient, purpose and concept."""
+def _what(item, heading=None):
+    """Date, sender, recipient, purpose and concept, less what the heading says."""
     same = item.sentby_id == item.sentto_id
-    if _known(item.date):
+    if heading == CONCEPT:
+        text = (_('{sender} kept this {purpose}.') if same else
+                _('{sender} sent {recipient} this {purpose}.'))
+        date = ''
+    elif heading == SENDER:
+        # Read after the name of the sender: "Acme: Sent John this letter".
+        text = (_('Kept this {purpose} about “{concept}”.') if same else
+                _('Sent {recipient} this {purpose} about “{concept}”.'))
+        date = ''
+    elif _known(item.date):
         text = (_('On {date}, {sender} kept this {purpose} about “{concept}”.') if same else
                 _('On {date}, {sender} sent {recipient} this {purpose} about “{concept}”.'))
         date = _long_date(item.date)
@@ -134,8 +148,12 @@ def _among_others(item, matters):
                        position=position + 1, total=count)
 
 
-def describe(item, matters):
-    """The document in two or three sentences."""
+def describe(item, matters, heading=None):
+    """The document in two or three sentences.
+
+    `heading` is CONCEPT or SENDER when the text goes under a heading with the
+    date and that: the text leaves both out instead of saying them again.
+    """
     filed = _('It is filed under {group}, {country}.').format(
         group=item.group_dsc or item.group, country=item.country_dsc or item.country)
-    return ' '.join(part for part in (_what(item), filed, _among_others(item, matters)) if part)
+    return ' '.join(part for part in (_what(item, heading), filed, _among_others(item, matters)) if part)

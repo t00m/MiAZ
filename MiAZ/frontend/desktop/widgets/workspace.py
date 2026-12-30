@@ -815,6 +815,7 @@ class MiAZWorkspace(Gtk.Box):
         # The keys of the document list, on the other views that select.
         for name, listing in (('grid', grid.gridview),
                               ('timeline', timeline.listview),
+                              ('conversation', conversation.thread),
                               ('filenames', filenames.listview)):
             self._install_list_shortcuts(listing, f'workspace-shortcut-controller-{name}')
 

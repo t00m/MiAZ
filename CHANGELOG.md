@@ -46,13 +46,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **The Timeline and each conversation start with the newest document.** They started with the oldest. Documents with an unknown date are at the end.
 
+- **Conversations can be read and used with the keyboard.** Enter goes into a conversation, the arrow keys move between its documents, and Enter opens one. They could only be reached with the mouse.
+
+- **The Calendar month says what each day holds.** The first two concepts are in the cell and more are in its tooltip. The weekday names are written once, above the columns.
+
+- **The Timeline uses the whole width.** Its entries sit on two sides only between exactly two parties, where the side says who sent them. They used to alternate, which meant nothing and left half the window empty.
+
 - **MiAZ opens on the view you used last.** It always started on Details. The page size of Grid is remembered too.
 
-- **F2 and Delete work in Grid, Timeline and Filenames.** So do the other keys of the document list. They only worked in Details. Documents can also be dragged out of Filenames into another application.
+- **F2 and Delete work in every view of documents.** So do the other keys of the document list. They only worked in Details. Documents can also be dragged out of Filenames into another application.
 
 - **Conversations are grouped by the first word of the Concept.** They needed the whole Concept to be the same, so `Loan_contract` and `Loan_payment_2024` were apart. When the first word only labels a number, as in `RNR_12345`, the number counts too, so unrelated invoices stay apart. The descriptions count documents the same way. **Only exchanges** remembers your choice.
 
-- **Timeline and Conversations tell each document in words.** The thumbnails are gone, and so is the table of fields in the Timeline. Two or three sentences use the seven fields and place the document among those on the same matter: what came before it, how long before, and how many there are. Several times more documents fit on the screen. Both views now also work on a repository marked remote, since they no longer open any file.
+- **Timeline and Conversations tell each document in words.** The thumbnails are gone, and so is the table of fields in the Timeline. Two or three sentences say what the heading does not and place the document among those on the same matter: what came before it, how long before, and how many there are. Several times more documents fit on the screen. Both views now also work on a repository marked remote, since they no longer open any file.
 
 - **A contact opens to be read, and each card has one menu (MiAZContacts).** **Show** on a card listed documents, and nothing showed the contact itself. Pressing a card now opens its details: every value in full with a copy button, **Write** beside each email and **Open** beside a web page, the people included. One menu per card, also on a right click, replaces **Show** and **Edit**: write an email, copy, show the documents, edit, and delete the details. **Manage contacts…** in the Show bar opens the list with New, Import and Export, which could only be reached from the menu of selected documents. Saving a contact no longer takes the cards back to the top. A plugin view can have a button of its own in the Show bar (`add_workspace_view(control=...)`).
 
@@ -81,6 +87,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The selected documents can be seen in every view.** Timeline and Conversations marked nothing while the bar offered **Move to Trash**. Timeline now selects like the other views and has the right-click menu, Conversations outlines the document, and Calendar and Contacts, which show no documents, hide those actions.
 
 - **A conversation is shown whole.** The date filter left out its older documents, which its text still counted. They are now shown dimmed, with a button to list them all in Details.
+
+- **A change in the repository no longer moves the open conversation.** It went back to the top, and in a narrow window the list of conversations closed.
 
 - **Calendar says that the date filter does not apply to it.** The date tag stayed above a calendar that ignores it.
 

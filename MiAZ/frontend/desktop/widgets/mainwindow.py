@@ -485,6 +485,7 @@ class MiAZMainWindow(Gtk.Box):
         if workspace is not None:
             workspace.update_review_button()
             workspace.set_view_labels(not narrow)
+            self.app.get_widget('workspace-calendar').set_compact(narrow)
 
         # The page switcher is the widest thing in the header bar. It is taken
         # out by dropping the title widget rather than by hiding the switcher,

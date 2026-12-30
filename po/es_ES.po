@@ -10080,3 +10080,23 @@ msgstr[1] ""
 #: MiAZ/frontend/desktop/widgets/calendarview.py:131
 msgid "The date filter does not apply to the calendar"
 msgstr "El filtro de fecha no se aplica al calendario"
+
+#: MiAZ/backend/narrative.py
+#, python-brace-format
+msgid "{sender} kept this {purpose}."
+msgstr "{sender} guardó este documento ({purpose})."
+
+#: MiAZ/backend/narrative.py
+#, python-brace-format
+msgid "{sender} sent {recipient} this {purpose}."
+msgstr "{sender} envió a {recipient} este documento ({purpose})."
+
+#: MiAZ/backend/narrative.py
+#, python-brace-format
+msgid "Kept this {purpose} about “{concept}”."
+msgstr "Guardó este documento ({purpose}) sobre «{concept}»."
+
+#: MiAZ/backend/narrative.py
+#, python-brace-format
+msgid "Sent {recipient} this {purpose} about “{concept}”."
+msgstr "Envió a {recipient} este documento ({purpose}) sobre «{concept}»."

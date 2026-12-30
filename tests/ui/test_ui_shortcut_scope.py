@@ -44,7 +44,7 @@ def test_the_other_lists_have_the_same_keys(miaz):
     same. LOCAL there too, for the same reason."""
     wanted = {s.get_trigger().to_string() for s in controller(miaz)}
     for name, listing in (('grid', 'gridview'), ('timeline', 'listview'),
-                          ('filenames', 'listview')):
+                          ('conversation', 'thread'), ('filenames', 'listview')):
         other = miaz.widget(f'workspace-shortcut-controller-{name}')
         assert other.get_scope() == Gtk.ShortcutScope.LOCAL
         assert other.get_widget() is getattr(miaz.widget(f'workspace-{name}'), listing)

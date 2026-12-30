@@ -240,3 +240,40 @@ def test_the_calendar_says_that_the_date_filter_does_not_apply(clean_view):
     clean_view.select_dropdown_value('Date', 'all-documents')
     clean_view.pump(0.4)
     assert not view.date_label.get_visible()
+
+
+def _texts(widget, css):
+    found, stack = [], [widget]
+    while stack:
+        node = stack.pop()
+        if node.has_css_class(css):
+            found.append(node.get_text())
+        child = node.get_first_child()
+        while child is not None:
+            stack.append(child)
+            child = child.get_next_sibling()
+    return found
+
+
+def test_the_weekdays_are_written_once(clean_view):
+    view = _open(clean_view)
+    view.set_period(2026, 5)
+    clean_view.pump(0.2)
+    assert len(_texts(view.body, 'miaz-calendar-weekday')) == 7
+
+
+def test_a_day_names_its_first_concepts_when_there_is_room(clean_view):
+    view = _open(clean_view)
+    view.set_period(2026, 5)
+    view.set_compact(False)
+    clean_view.pump(0.2)
+    try:
+        cell = _cells(view.body)['20260505']
+        assert _texts(cell, 'miaz-calendar-concept') == ['electricity']
+        assert 'electricity' in cell.get_tooltip_text()
+        view.set_compact(True)
+        cell = _cells(view.body)['20260505']
+        assert _texts(cell, 'miaz-calendar-concept') == []
+        assert 'electricity' in cell.get_tooltip_text()
+    finally:
+        view.set_compact(clean_view.widget('mainwindow').get_property('narrow'))

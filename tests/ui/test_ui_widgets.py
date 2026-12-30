@@ -210,6 +210,19 @@ def test_timeline_is_single_sided_with_many_parties(clean_view):
     clean_view.wait_until(lambda: timeline.sort_model.get_n_items() > 0,
                           message='timeline has items')
     assert timeline.get_split() is None
+    clean_view.workspace.show_view('timeline')
+    clean_view.wait_until(lambda: _find_widget(timeline.listview, TimelineCard) is not None,
+                          message='the timeline builds cards when shown')
+    card = _find_widget(timeline.listview, TimelineCard)
+    assert card.card.get_parent() is card.single, 'one column'
+    assert card.single_row.get_visible() and not card.row.get_visible()
+    # The same card, reused for an exchange between two.
+    item = timeline.sort_model.get_item(0)
+    card.update(item, None, (item.sentby_id, item.sentto_id), clean_view.app)
+    assert card.card.get_parent() is card.left
+    assert card.row.get_visible() and not card.single_row.get_visible()
+    clean_view.workspace.show_view('details')
+    clean_view.pump(0.3)
 
 
 def test_timeline_splits_a_two_party_exchange(clean_view):
@@ -771,9 +784,12 @@ def test_a_timeline_card_tells_the_document_in_words(clean_view):
     card = _find_widget(timeline.listview, TimelineCard)
     item = timeline.sort_model.get_item(0)
     text = card.label_text.get_text()
-    for value in (item.sentby_dsc, item.sentto_dsc, item.country_dsc, item.group_dsc,
-                  item.subtitle, item.date[:4]):
+    for value in (item.sentby_dsc, item.sentto_dsc, item.country_dsc, item.group_dsc):
         assert value in text, (value, text)
+    # The heading says these.
+    assert card.label_concept.get_text() == item.subtitle
+    assert item.date[:4] in card.label_date.get_text()
+    assert f'“{item.subtitle}”' not in text
     assert item.purpose_dsc.lower() in text.lower(), text
     assert _find_widget(card, Gtk.Picture) is None
     assert card.card.get_tooltip_text() == item.id
@@ -1249,7 +1265,7 @@ def test_conversation_view_groups_by_concept_and_reads_as_an_exchange(clean_view
 
     # The document told in words, with no picture of it.
     assert bubble.label_text.get_text() == (
-        'On 12 June 2026, Bank X sent John Doe this invoice about “mortgage”. '
+        'Sent John Doe this invoice about “mortgage”. '
         'It is filed under Finance, Spain. No other document is about this.')
     assert _find_widget(bubble, Gtk.Picture) is None
     item = conversation.get_open().messages[0].payload
@@ -1332,6 +1348,7 @@ def test_the_timeline_shares_the_selection(clean_view):
 def test_a_conversation_marks_the_selected_document(clean_view):
     workspace = clean_view.workspace
     view = clean_view.widget('workspace-conversation')
+    workspace._on_select_none()
     workspace.show_view('conversation')
     view.check_exchanges.set_active(False)
     clean_view.pump(0.5)
@@ -1418,6 +1435,90 @@ def test_the_grid_keeps_its_page_size(clean_view):
     finally:
         grid.smaller()
     assert grid.get_icon_size() == ICON_SIZES[DEFAULT_SIZE]
+
+
+def test_a_refresh_leaves_the_open_conversation_alone(clean_view, monkeypatch):
+    """The list is filled again, and that must not open anything in between."""
+    workspace = clean_view.workspace
+    view = clean_view.widget('workspace-conversation')
+    workspace.show_view('conversation')
+    view.check_exchanges.set_active(False)
+    clean_view.pump(0.4)
+    try:
+        view.list_selection.set_selected(1)
+        key = view.get_open().key
+        opened = []
+        real = view._open_conversation
+        monkeypatch.setattr(view, '_open_conversation',
+                            lambda c: (opened.append(c and c.key), real(c)))
+        view._rebuild()
+        assert opened == [key]
+        assert view.list_selection.get_selected() == 1
+    finally:
+        monkeypatch.undo()
+        view.check_exchanges.set_active(True)
+        workspace.show_view('details')
+        clean_view.pump(0.3)
+
+
+def test_the_keyboard_walks_a_conversation(clean_view, monkeypatch):
+    """Arrows select as in a list, and no key acts on another document."""
+    from gi.repository import Gdk
+    from MiAZ.backend.models import MiAZItem
+    from MiAZ.backend.narrative import Matters
+    index = clean_view.service('index')
+    shown = index.document('20260612-ES-FIN-BANKX-INV-mortgage-JOHNDOE.pdf')
+    older = MiAZItem(id='20200101-ES-FIN-BANKX-INV-mortgage_old-JOHNDOE.pdf',
+                     date='20200101', sentby_id='BANKX', sentto_id='JOHNDOE',
+                     purpose='INV', subtitle='mortgage_old')
+    matters = Matters([older, *index.documents()])
+    monkeypatch.setattr(index, 'matters', lambda: matters)
+    workspace = clean_view.workspace
+    opened = []
+    monkeypatch.setattr(clean_view.service('actions'), 'document_display', opened.append)
+    view = clean_view.widget('workspace-conversation')
+    workspace.show_view('conversation')
+    view._rebuild()
+    clean_view.pump(0.3)
+    place = {'at': 0}
+    # Focus needs an active window, which a headless run may not have.
+    monkeypatch.setattr(view, '_focused',
+                        lambda: (place['at'], view._bubbles[place['at']].doc_id))
+
+    def focus(position):
+        place['at'] = position
+        view._set_tab_stop(position)
+    monkeypatch.setattr(view, '_focus', focus)
+
+    def press(keyval, state=0):
+        return view._on_thread_key(None, keyval, 0, Gdk.ModifierType(state))
+
+    def selected():
+        return [i.id for i in workspace.get_selected_items()]
+    try:
+        assert [b.get_focusable() for b in view._bubbles] == [True, False], 'one Tab stop'
+        assert press(Gdk.KEY_F2) is False, 'left to the workspace key'
+        assert selected() == [shown.id], 'selected first'
+        assert press(Gdk.KEY_Down) is True
+        assert place['at'] == 1
+        assert selected() == [], 'outside the filters: nothing stays selected'
+        assert press(Gdk.KEY_Delete) is True, 'stopped: it cannot be selected'
+        assert selected() == []
+        assert press(Gdk.KEY_Return) is True
+        assert opened == [older.id]
+        press(Gdk.KEY_Down)
+        assert place['at'] == 1, 'stays on the last one'
+        press(Gdk.KEY_Home)
+        assert place['at'] == 0 and selected() == [shown.id]
+        workspace._on_select_none()
+        assert press(Gdk.KEY_a, Gdk.ModifierType.CONTROL_MASK) is True
+        assert selected() == [shown.id], 'this conversation, not every document'
+    finally:
+        monkeypatch.undo()
+        view._rebuild()
+        workspace._on_select_none()
+        workspace.show_view('details')
+        clean_view.pump(0.3)
 
 
 def test_the_calendar_offers_no_action_on_a_selection(clean_view):

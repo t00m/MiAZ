@@ -15,7 +15,7 @@ same filtered documents and share one selection. A right click selects the
 document under the pointer, unless it is already among the selected ones.
 
 MiAZ remembers the view you chose last and opens on it, in every repository. In
-Details, Grid, Timeline and Filenames, <kbd>F2</kbd> renames the selected
+every view of documents, <kbd>F2</kbd> renames the selected
 document and <kbd>Delete</kbd> deletes the selected ones. From Details, Grid
 and Filenames you can drag the selected documents into another application,
 such as a mail program; it gets a copy.
@@ -74,11 +74,15 @@ archive) shows its file type icon and its extension in place of the page. **Card
 ## Documents in words {#in-words}
 
 The Timeline and Conversations views show no thumbnail. They tell each document
-in two or three sentences made from its seven fields, for example:
+in two or three sentences made from its fields. Under the heading “Water damage
+claim, 20/06/2025” the Timeline says:
 
-> On 20 June 2025, North Insurance sent John Doe this letter about “Water damage
-> claim”. It is filed under Insurance, Germany. It came 8 days after the claim
-> from John Doe, as document 2 of 4 on this matter.
+> North Insurance sent John Doe this letter. It is filed under Insurance,
+> Germany. It came 8 days after the claim from John Doe, as document 2 of 4 on
+> this matter.
+
+In Conversations the heading is the sender and the date, so the text names the
+Concept instead.
 
 The last sentence places the document among those on the same matter, which
 are the ones [Conversations](#conversations) puts together. It counts the whole repository, whatever the filters show. MiAZ writes the text
@@ -90,7 +94,8 @@ double-click it, or select it and press <kbd>F3</kbd>.
 The newest document is at the top. Click a document to select it. Documents with an unknown date are at the end.
 
 When the documents shown involve exactly two parties, the timeline splits into
-two columns, one per side, so a correspondence reads as an exchange.
+two columns, one per side, so a correspondence reads as an exchange. With more
+parties it is one column.
 
 ## Conversations {#conversations}
 
@@ -120,6 +125,11 @@ Documents outside the filters are dimmed: double-click opens them, but they
 cannot be selected. **Show all in Details** lists every document of the
 conversation there, where they can.
 
+With the keyboard, <kbd>Enter</kbd> on a conversation goes into it. The arrow
+keys move from one document to the next and select it, <kbd>Enter</kbd> opens
+it, and <kbd>Menu</kbd> or <kbd>Shift</kbd>+<kbd>F10</kbd> opens its menu.
+<kbd>Ctrl</kbd>+<kbd>A</kbd> selects the documents of this conversation only.
+
 **Only exchanges** leaves out the matters with a single document. MiAZ remembers
 your choice.
 
@@ -129,7 +139,8 @@ The calendar counts the documents shown per day. A day with documents is
 tinted and carries a badge with the count; today has an outline. The actions on
 selected documents are hidden here; your selection is kept.
 
-- **Month** shows one month, each day with its number and weekday.
+- **Month** shows one month. Each day has the first two concepts of its
+  documents, when the window is wide enough; hover over it to read more.
 - **Year** shows the twelve months of a year, smaller. Click a month name to
   open that month.
 - The arrows move one month, or one year in **Year**. **Today** goes back to

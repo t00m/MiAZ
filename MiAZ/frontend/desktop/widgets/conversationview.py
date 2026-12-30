@@ -18,7 +18,7 @@ from gi.repository import Pango
 from MiAZ.backend.log import MiAZLog
 from MiAZ.backend.conversation import (
     Message, conversations, exchanges, home_party, is_outgoing, owner_of)
-from MiAZ.backend.narrative import describe
+from MiAZ.backend.narrative import SENDER, describe
 from MiAZ.backend.util import UNKNOWN_DATE
 from MiAZ.frontend.desktop.widgets import palette
 
@@ -56,7 +56,9 @@ class Bubble(Gtk.Box):
     """
 
     def __init__(self):
-        super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=4,
+                         accessible_role=Gtk.AccessibleRole.LIST_ITEM)
+        self.item = None
         self.doc_id = None
         self.add_css_class('miaz-bubble')
         self.set_size_request(200, -1)
@@ -80,7 +82,12 @@ class Bubble(Gtk.Box):
     def update(self, item, outgoing, app):
         self.label_who.set_text(item.sentby_dsc or item.sentby_id)
         self.label_date.set_text(item.date_dsc or item.date)
-        self.label_text.set_text(describe(item, app.get_service('index').matters()))
+        text = describe(item, app.get_service('index').matters(), heading=SENDER)
+        self.label_text.set_text(text)
+        # What a screen reader says when the bubble gets the focus.
+        self.update_property([Gtk.AccessibleProperty.LABEL], [
+            f'{self.label_who.get_text()}, {self.label_date.get_text()}. {text}'])
+        self.item = item
         self.doc_id = item.id
         self.set_tooltip_text(os.path.basename(item.id))
         self.set_halign(Gtk.Align.END if outgoing else Gtk.Align.START)
@@ -109,6 +116,7 @@ class MiAZConversationView(Gtk.Box):
         self._showing = False
         self._stale = True
         self._rebuild_id = None
+        self._filling = False
         self._owner = None
         self._open = None
         self._bubbles = []
@@ -128,6 +136,8 @@ class MiAZConversationView(Gtk.Box):
         self.listview = Gtk.ListView(model=self.list_selection, factory=factory)
         self.listview.add_css_class('navigation-sidebar')
         self.list_selection.connect('notify::selected', self._on_conversation_selected)
+        # Enter on a conversation goes into it.
+        self.listview.connect('activate', lambda *_a: self._go_to(0))
         list_scroll = Gtk.ScrolledWindow()
         list_scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
         list_scroll.set_child(self.listview)
@@ -186,7 +196,14 @@ class MiAZConversationView(Gtk.Box):
         self.outside_box.append(self.outside_label)
         self.outside_box.append(button_all)
         self.outside_box.set_visible(False)
-        self.thread = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        self.thread = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10,
+                              accessible_role=Gtk.AccessibleRole.LIST)
+        # Before the keys the workspace adds here (F2, Delete), which act on
+        # the selection: the bubble with the focus has to be the selected one.
+        keys = Gtk.EventControllerKey()
+        keys.set_propagation_phase(Gtk.PropagationPhase.CAPTURE)
+        keys.connect('key-pressed', self._on_thread_key)
+        self.thread.add_controller(keys)
         self.thread.add_css_class('miaz-conversation-thread')
         self.thread.set_vexpand(True)
         self.thread.set_valign(Gtk.Align.START)
@@ -308,6 +325,9 @@ class MiAZConversationView(Gtk.Box):
         if self.check_exchanges.get_active():
             groups = exchanges(groups)
         was_open = self._open.key if self._open is not None else None
+        # Emptying and filling the list moves its selection, which would open
+        # nothing and then the first one, losing the place and the focus.
+        self._filling = True
         self.store.remove_all()
         reopen = 0
         for index, conversation in enumerate(groups):
@@ -318,6 +338,8 @@ class MiAZConversationView(Gtk.Box):
             '{count} conversation', '{count} conversations', len(groups)).format(count=len(groups)))
         if groups:
             self.list_selection.set_selected(reopen)
+        self._filling = False
+        if groups:
             self._open_conversation(groups[reopen])
         else:
             self._open_conversation(None)
@@ -354,6 +376,8 @@ class MiAZConversationView(Gtk.Box):
         box.set_tooltip_text(', '.join(conversation.parties))
 
     def _on_conversation_selected(self, selection, _pspec):
+        if self._filling:
+            return
         row = selection.get_selected_item()
         self._open_conversation(row.conversation if row is not None else None)
         if self.split.get_collapsed():
@@ -364,6 +388,8 @@ class MiAZConversationView(Gtk.Box):
             # Another conversation starts at its newest document, not where
             # the one before was left.
             self._thread_scroll.get_vadjustment().set_value(0)
+        # The bubbles are built again, so the focus has to be put back.
+        focused = self._focused()
         self._open = conversation
         while (child := self.thread.get_first_child()) is not None:
             self.thread.remove(child)
@@ -394,6 +420,104 @@ class MiAZConversationView(Gtk.Box):
             if self.selection is not None and message.payload.id not in self._shown:
                 bubble.add_css_class('miaz-bubble-outside')
         self._mark_selected()
+        ids = [bubble.doc_id for bubble in self._bubbles]
+        if focused is None:
+            self._set_tab_stop(0)
+        else:
+            place, doc_id = focused
+            self._focus(ids.index(doc_id) if doc_id in ids else min(place, len(ids) - 1))
+
+    # The keyboard
+    def _focused(self):
+        """(position, document) of the bubble with the focus, or None."""
+        for position, bubble in enumerate(self._bubbles):
+            # Of this window, active or not: the rename window may be in front.
+            if bubble.is_focus():
+                return position, bubble.doc_id
+        return None
+
+    def _set_tab_stop(self, position):
+        """Make one bubble the way in, so Tab does not visit every one."""
+        for index, bubble in enumerate(self._bubbles):
+            bubble.set_focusable(index == position)
+
+    def _focus(self, position):
+        self._set_tab_stop(position)
+        bubble = self._bubbles[position]
+        bubble.grab_focus()
+        # GTK does not bring it into view here. Just built, it has no place
+        # yet and the scroll stays where it is.
+        ok, bounds = bubble.compute_bounds(self.thread)
+        if ok and bounds.get_height() > 0:
+            top = bounds.get_y()
+            self._thread_scroll.get_vadjustment().clamp_page(
+                top - 12, top + bounds.get_height() + 12)
+
+    def _go_to(self, position):
+        """Focus one bubble and select its document, as a list row does."""
+        if not self._bubbles:
+            return
+        position = max(0, min(position, len(self._bubbles) - 1))
+        self._pick(self._bubbles[position].item)
+        self._focus(position)
+
+    def _pick(self, item):
+        """Select a document; one the filters leave out selects nothing.
+
+        Keeping the previous selection would let Delete, pressed on this
+        bubble, act on another document.
+        """
+        if self._select(item):
+            return True
+        if self.selection is not None:
+            self.selection.unselect_all()
+        return False
+
+    def _select_conversation(self):
+        """Select the documents of the open conversation, those it can."""
+        ids = {bubble.doc_id for bubble in self._bubbles}
+        wanted = Gtk.Bitset.new_empty()
+        count = self.selection.get_n_items()
+        for position in range(count):
+            if self.selection.get_item(position).id in ids:
+                wanted.add(position)
+        self.selection.set_selection(wanted, Gtk.Bitset.new_range(0, count))
+
+    def _on_thread_key(self, _controller, keyval, _keycode, state):
+        focused = self._focused()
+        if focused is None or self.selection is None:
+            return False
+        position = focused[0]
+        bubble = self._bubbles[position]
+        mods = state & Gtk.accelerator_get_default_mod_mask()
+        if keyval == Gdk.KEY_Menu or (
+                keyval == Gdk.KEY_F10 and mods == Gdk.ModifierType.SHIFT_MASK):
+            self._open_menu(bubble, 24, 24)
+            return True
+        if mods == Gdk.ModifierType.CONTROL_MASK and keyval in (Gdk.KEY_a, Gdk.KEY_A):
+            # Of this conversation: the others are not on screen.
+            self._select_conversation()
+            return True
+        if mods:
+            return False
+        moves = {Gdk.KEY_Up: position - 1, Gdk.KEY_Down: position + 1,
+                 Gdk.KEY_Home: 0, Gdk.KEY_End: len(self._bubbles) - 1}
+        if keyval in moves:
+            self._go_to(moves[keyval])
+            return True
+        if keyval in (Gdk.KEY_Return, Gdk.KEY_KP_Enter):
+            self._pick(bubble.item)
+            self.app.get_service('actions').document_display(bubble.doc_id)
+            return True
+        if keyval == Gdk.KEY_space:
+            self._pick(bubble.item)
+            return True
+        if (keyval in (Gdk.KEY_F2, Gdk.KEY_Delete)
+                and not bubble.has_css_class('miaz-bubble-selected')):
+            # Reached with Tab, so not selected yet. When it cannot be, the
+            # key does nothing.
+            return not self._pick(bubble.item)
+        return False
 
     def _mark_selected(self):
         """Outline the bubbles of the selected documents."""
@@ -425,7 +549,7 @@ class MiAZConversationView(Gtk.Box):
     def _attach_gestures(self, bubble, item):
         click = Gtk.GestureClick.new()
         click.set_button(1)
-        click.connect('released', self._on_bubble_click, item)
+        click.connect('released', self._on_bubble_click, bubble, item)
         bubble.add_controller(click)
         right = Gtk.GestureClick.new()
         right.set_button(3)
@@ -445,13 +569,18 @@ class MiAZConversationView(Gtk.Box):
                 return True
         return False
 
-    def _on_bubble_click(self, gesture, n_press, x, y, item):
-        self._select(item)
+    def _on_bubble_click(self, gesture, n_press, x, y, bubble, item):
+        self._pick(item)
+        self._focus(self._bubbles.index(bubble))
         if n_press == 2:
             self.app.get_service('actions').document_display(item.id)
 
     def _on_bubble_right_click(self, gesture, n_press, x, y, bubble, item):
-        if not self._select(item):
+        self._open_menu(bubble, x, y)
+
+    def _open_menu(self, bubble, x, y):
+        if (not bubble.has_css_class('miaz-bubble-selected')
+                and not self._select(bubble.item)):
             # The menu would act on whatever else is selected.
             return
         menu_model = self.app.get_widget('workspace-menu-selection')
@@ -480,7 +609,10 @@ class MiAZConversationView(Gtk.Box):
             " padding: 8px 12px;"
             " border-radius: 12px; }"
             ".miaz-bubble-outside { opacity: 0.6; }"
-            ".miaz-bubble-selected {"
+            ".miaz-bubble:focus-visible {"
+            " outline: 2px dashed @accent_color;"
+            " outline-offset: 1px; }"
+            ".miaz-bubble.miaz-bubble-selected {"
             " outline: 2px solid @accent_bg_color;"
             " outline-offset: 1px; }"
             ".miaz-bubble-in { border-bottom-left-radius: 2px; }"

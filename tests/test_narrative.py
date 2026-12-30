@@ -3,7 +3,7 @@
 """A document told in words, from its seven fields and its neighbours."""
 
 from MiAZ.backend.models import MiAZItem
-from MiAZ.backend.narrative import Matters, describe
+from MiAZ.backend.narrative import CONCEPT, SENDER, Matters, describe
 
 
 def doc(date, sender, purpose, concept, recipient, group='Insurance', country='Germany'):
@@ -92,3 +92,16 @@ def test_a_missing_description_falls_back_to_the_key():
 
 def test_a_document_outside_the_matters_is_still_told():
     assert describe(LETTER, Matters([])).endswith('It is filed under Insurance, Germany.')
+
+
+def test_a_text_does_not_repeat_its_heading():
+    """Under a heading with the date and the concept, or the date and the sender."""
+    rest = ('It is filed under Insurance, Germany. '
+            'It came 8 days after the claim from John, as document 2 of 3 on this matter.')
+    assert describe(LETTER, MATTERS, heading=CONCEPT) == f'Acme sent John this letter. {rest}'
+    assert describe(LETTER, MATTERS, heading=SENDER) == (
+        f'Sent John this letter about “water damage”. {rest}')
+    own = doc('99991231', 'JOHN', 'Certificate', 'Diving', 'JOHN')
+    alone = Matters([own])
+    assert describe(own, alone, heading=CONCEPT).startswith('John kept this certificate. It')
+    assert describe(own, alone, heading=SENDER).startswith('Kept this certificate about “Diving”. It')

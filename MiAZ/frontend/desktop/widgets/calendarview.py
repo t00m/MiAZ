@@ -28,6 +28,10 @@ MODE_CONFIG_KEY = 'calendar-mode'
 # Dates of projects listed above the calendar. The days show the rest.
 MAX_DUE = 12
 
+# Concepts written in the cell of a day, and in its tooltip.
+MAX_CONCEPTS = 2
+MAX_TIP_CONCEPTS = 10
+
 # A Monday, so date(2024, 1, 1 + n) is weekday n (0 is Monday).
 _A_MONDAY = date(2024, 1, 1)
 
@@ -69,6 +73,10 @@ class MiAZCalendarView(Gtk.Box):
         self._render_id = None
         self._days = {}
         self._undated = 0
+        # {document id: concept}, for the cells of the month.
+        self._concepts = {}
+        # No room for concepts in the cells: a narrow window.
+        self._compact = False
         # Placed on the newest month with documents the first time there are
         # any; after that the user moves it.
         self._positioned = False
@@ -191,6 +199,14 @@ class MiAZCalendarView(Gtk.Box):
         else:
             self._cancel_render()
 
+    def set_compact(self, compact):
+        """Leave the concepts out of the cells, when the window is narrow."""
+        if compact == self._compact:
+            return
+        self._compact = compact
+        if self._showing:
+            self.render()
+
     def get_mode(self):
         return self._mode
 
@@ -307,9 +323,12 @@ class MiAZCalendarView(Gtk.Box):
         if not self._stale:
             return
 
+        self._concepts = {}
+
         def pairs():
             for position in range(self.model.get_n_items()):
                 item = self.model.get_item(position)
+                self._concepts[item.id] = (item.subtitle or '').replace('_', ' ')
                 yield item.id, item.date
 
         self._days, self._undated = documents_by_day(pairs())
@@ -385,14 +404,24 @@ class MiAZCalendarView(Gtk.Box):
         self._projects.show_page(key=key)
 
     def _build_month(self):
-        grid = Gtk.Grid()
-        grid.add_css_class('miaz-calendar-month')
-        grid.set_column_homogeneous(True)
-        grid.set_row_homogeneous(True)
-        grid.set_column_spacing(4)
-        grid.set_row_spacing(4)
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
         for margin in ('start', 'end', 'top', 'bottom'):
-            getattr(grid, f'set_margin_{margin}')(8)
+            getattr(box, f'set_margin_{margin}')(8)
+        # A grid of its own, since the rows of the days share one height. Both
+        # divide the same width by seven, so the columns line up.
+        heads = Gtk.Grid(column_homogeneous=True, column_spacing=4)
+        for column, weekday in enumerate(weekday_order()):
+            head = Gtk.Label(label=_weekday_name(weekday))
+            head.add_css_class('dim-label')
+            head.add_css_class('miaz-calendar-weekday')
+            heads.attach(head, column, 0, 1, 1)
+        grid = Gtk.Grid(column_homogeneous=True, row_homogeneous=True,
+                        column_spacing=4, row_spacing=4)
+        grid.add_css_class('miaz-calendar-month')
+        if not self._compact:
+            grid.add_css_class('miaz-calendar-roomy')
+        box.append(heads)
+        box.append(grid)
         for row, week in enumerate(month_weeks(self._year, self._month)):
             for column, day in enumerate(week):
                 if day:
@@ -400,7 +429,7 @@ class MiAZCalendarView(Gtk.Box):
                 else:
                     cell = Gtk.Box()
                 grid.attach(cell, column, row, 1, 1)
-        return grid
+        return box
 
     def _build_year(self):
         flow = Gtk.FlowBox()
@@ -456,7 +485,7 @@ class MiAZCalendarView(Gtk.Box):
         return box
 
     def _day_cell(self, year, month, day, full):
-        """One day: its number, in month mode its weekday, and a count badge."""
+        """One day: its number, a count badge, and in month mode the first concepts."""
         key = day_key(year, month, day)
         ids = self._days.get(key, [])
         button = Gtk.Button()
@@ -480,6 +509,7 @@ class MiAZCalendarView(Gtk.Box):
         button.miaz_badge = badge
 
         the_day = date(year, month, day)
+        concepts = [c for c in (self._concepts.get(i) for i in ids) if c]
         if full:
             content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
             # On a phone the count goes under the number: side by side they
@@ -492,11 +522,14 @@ class MiAZCalendarView(Gtk.Box):
                 mark.add_css_class('warning')
                 top.append(mark)
             top.append(badge)
-            weekday = Gtk.Label(label=the_day.strftime('%a'), xalign=0)
-            weekday.add_css_class('dim-label')
-            weekday.add_css_class('miaz-calendar-weekday')
             content.append(top)
-            content.append(weekday)
+            for concept in concepts[:0 if self._compact else MAX_CONCEPTS]:
+                # Cut, and asking for next to nothing: a long concept must not
+                # widen the seven columns.
+                line = Gtk.Label(label=concept, xalign=0, max_width_chars=1,
+                                 ellipsize=Pango.EllipsizeMode.END)
+                line.add_css_class('miaz-calendar-concept')
+                content.append(line)
         else:
             content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
             number.set_xalign(0.5)
@@ -512,7 +545,10 @@ class MiAZCalendarView(Gtk.Box):
             button.connect('clicked', self._on_day_clicked, key)
         elif due:
             button.connect('clicked', self._on_due_clicked, due[0][0])
-        button.set_tooltip_text('\n'.join([when, *(text for _key, text in due)]))
+        listed = concepts[:MAX_TIP_CONCEPTS]
+        if len(concepts) > len(listed):
+            listed.append('…')
+        button.set_tooltip_text('\n'.join([when, *listed, *(text for _key, text in due)]))
         return button
 
     def _on_day_clicked(self, _button, key):
@@ -564,6 +600,9 @@ class MiAZCalendarView(Gtk.Box):
             " min-height: 56px; min-width: 0; padding: 4px 6px;"
             " border-radius: 6px;"
             " box-shadow: inset 0 0 0 1px alpha(currentColor, 0.12); }"
+            # One height for every month, with concepts or without.
+            ".miaz-calendar-roomy .miaz-calendar-day { min-height: 72px; }"
+            ".miaz-calendar-concept { font-size: 0.8em; font-weight: normal; }"
             ".miaz-calendar-mini .miaz-calendar-day {"
             " min-height: 0; min-width: 0; padding: 1px 2px; border-radius: 4px; }"
             ".miaz-calendar-busy { background-color: alpha(@accent_bg_color, 0.10); }"

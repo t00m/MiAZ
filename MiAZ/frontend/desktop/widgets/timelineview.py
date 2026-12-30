@@ -13,7 +13,7 @@ from gi.repository import Gtk
 from gi.repository import Pango
 
 from MiAZ.backend.log import MiAZLog
-from MiAZ.backend.narrative import describe
+from MiAZ.backend.narrative import CONCEPT, describe
 from MiAZ.backend.util import date_is_valid, UNKNOWN_DATE
 from MiAZ.frontend.desktop.widgets import palette
 from MiAZ.frontend.desktop.widgets.contextclick import select_under_pointer
@@ -76,9 +76,11 @@ def timeline_marks(prev_sdate, sdate):
 class TimelineCard(Gtk.Box):
     """One entry: a headline beside the spine, its detail underneath.
 
-    The shape is the one a printed timeline uses. A rule runs down the middle,
-    every entry sits on one side of it with an arrow pointing back at the rule,
-    and the headline carries what names the document while the box under it
+    Between exactly two parties the shape is the one a printed timeline uses: a
+    rule runs down the middle and every entry sits on the side of its sender,
+    with an arrow pointing back at the rule. Otherwise a side would mean
+    nothing, so the rule is at the left and the entries take the whole width.
+    Either way the headline carries what names the document while the box under it
     tells the document in words.
     """
 
@@ -103,6 +105,16 @@ class TimelineCard(Gtk.Box):
         self.row.set_start_widget(self.left)
         self.row.set_center_widget(self.spine)
         self.row.set_end_widget(self.right)
+
+        # The other shape: the rule at the left and one column.
+        self.single = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, hexpand=True)
+        self.single.add_css_class('miaz-timeline-half')
+        self.single_spine = Gtk.Box()
+        self.single_spine.add_css_class('miaz-timeline-spine')
+        self.single_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL)
+        self.single_row.set_margin_start(14)
+        self.single_row.append(self.single_spine)
+        self.single_row.append(self.single)
 
         # The card: a headline with an arrow, then the detail box.
         self.card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
@@ -145,6 +157,7 @@ class TimelineCard(Gtk.Box):
         self.card.append(self.body)
         self.append(self.marks)
         self.append(self.row)
+        self.append(self.single_row)
 
     def update(self, item, prev, split, app, position=0):
         while (child := self.marks.get_first_child()) is not None:
@@ -163,22 +176,22 @@ class TimelineCard(Gtk.Box):
         # The headline is cut, so the whole of it is one hover away.
         self.label_concept.set_tooltip_text(concept)
         self.label_date.set_text(item.date_dsc)
-        self.label_text.set_text(describe(item, app.get_service('index').matters()))
+        self.label_text.set_text(describe(item, app.get_service('index').matters(),
+                                          heading=CONCEPT))
         self.card.set_tooltip_text(os.path.basename(item.id))
 
-        # Which side. With exactly two parties the side says who sent it, which
-        # is worth reading. Otherwise the entries simply alternate: it keeps the
-        # shape of a timeline, and no meaning is claimed for the side.
-        if split is not None:
-            on_right = item.sentby_id == split[1]
+        # With exactly two parties the side says who sent it.
+        self.row.set_visible(split is not None)
+        self.single_row.set_visible(split is None)
+        if split is None:
+            self._place(self.single)
         else:
-            on_right = bool(position % 2)
-        self._place(on_right)
+            self._place(self.right if item.sentby_id == split[1] else self.left)
         self._paint(position)
 
-    def _place(self, on_right):
-        """Move the card to its side and turn the arrow towards the spine."""
-        target = self.right if on_right else self.left
+    def _place(self, target):
+        """Move the card to its column and turn the arrow towards the spine."""
+        on_right = target is not self.left
         parent = self.card.get_parent()
         if parent is not target:
             if parent is not None:
