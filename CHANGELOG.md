@@ -46,6 +46,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **The Timeline and each conversation start with the newest document.** They started with the oldest. Documents with an unknown date are at the end.
 
+- **MiAZ opens on the view you used last.** It always started on Details. The page size of Grid is remembered too.
+
+- **F2 and Delete work in Grid, Timeline and Filenames.** So do the other keys of the document list. They only worked in Details. Documents can also be dragged out of Filenames into another application.
+
 - **Conversations are grouped by the first word of the Concept.** They needed the whole Concept to be the same, so `Loan_contract` and `Loan_payment_2024` were apart. When the first word only labels a number, as in `RNR_12345`, the number counts too, so unrelated invoices stay apart. The descriptions count documents the same way. **Only exchanges** remembers your choice.
 
 - **Timeline and Conversations tell each document in words.** The thumbnails are gone, and so is the table of fields in the Timeline. Two or three sentences use the seven fields and place the document among those on the same matter: what came before it, how long before, and how many there are. Several times more documents fit on the screen. Both views now also work on a repository marked remote, since they no longer open any file.
@@ -74,9 +78,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **A right click acts on the document under the pointer.** In Details, Grid and Filenames the menu acted on whatever was selected before.
 
-- **The selected documents can be seen in every view.** Timeline and Conversations marked nothing while the bar offered **Move to Trash**. Timeline now selects like the other views and has the right-click menu, Conversations outlines the document, and Calendar, which shows no documents, hides those actions.
+- **The selected documents can be seen in every view.** Timeline and Conversations marked nothing while the bar offered **Move to Trash**. Timeline now selects like the other views and has the right-click menu, Conversations outlines the document, and Calendar and Contacts, which show no documents, hide those actions.
 
 - **A conversation is shown whole.** The date filter left out its older documents, which its text still counted. They are now shown dimmed, with a button to list them all in Details.
+
+- **Calendar says that the date filter does not apply to it.** The date tag stayed above a calendar that ignores it.
 
 - **Calendar and Filenames fit a phone.** Their headers pushed the right side of the window out of view.
 

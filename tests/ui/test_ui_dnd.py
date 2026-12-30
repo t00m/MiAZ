@@ -192,11 +192,12 @@ def _select(driver, ids):
     driver.pump(0.3)
 
 
-DRAG_SOURCES = ('workspace-view-drag-source', 'workspace-grid-drag-source')
+DRAG_SOURCES = ('workspace-view-drag-source', 'workspace-grid-drag-source',
+                'workspace-filenames-drag-source')
 
 
-def test_both_views_offer_a_drag_source(miaz):
-    """The document list and the grid. The timeline is a reading view and is
+def test_the_list_views_offer_a_drag_source(miaz):
+    """The document list, the grid and the file names. The timeline is a reading view and is
     left out on purpose."""
     for key in DRAG_SOURCES:
         assert _drag_source(miaz, key) is not None
@@ -212,7 +213,7 @@ def test_a_drag_copies_and_never_moves(miaz):
 
 
 def test_dragging_carries_the_selected_documents(miaz, clean_view):
-    """One selected document, dragged from either view."""
+    """One selected document, dragged from any of the views."""
     wanted = '20260612-ES-FIN-BANKX-INV-mortgage-JOHNDOE.pdf'
     _select(clean_view, {wanted})
     for key in DRAG_SOURCES:

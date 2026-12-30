@@ -14,6 +14,12 @@ The buttons at the left of the **Show** bar switch the view. All views show the
 same filtered documents and share one selection. A right click selects the
 document under the pointer, unless it is already among the selected ones.
 
+MiAZ remembers the view you chose last and opens on it, in every repository. In
+Details, Grid, Timeline and Filenames, <kbd>F2</kbd> renames the selected
+document and <kbd>Delete</kbd> deletes the selected ones. From Details, Grid
+and Filenames you can drag the selected documents into another application,
+such as a mail program; it gets a copy.
+
 | View | Shortcut | Shows |
 |---|---|---|
 | Details | <kbd>Ctrl</kbd>+<kbd>1</kbd> | a table with one column per field |
@@ -59,7 +65,7 @@ appears along the bottom of the window instead.
 ## Grid {#grid}
 
 The page size controls at the right of the **Show** bar set how many thumbnails a
-page holds.
+page holds. MiAZ remembers the size.
 
 A document MiAZ cannot preview (a spreadsheet, an office document, an
 archive) shows its file type icon and its extension in place of the page. **Card icons** in
@@ -141,7 +147,8 @@ selected documents are hidden here; your selection is kept.
 
 The sidebar filters apply to the documents, so choosing a sender counts only that sender's
 documents. The date range does not: the calendar chooses its own month or
-year, and a range would only leave the others empty. The calendar first opens on the month of the newest document shown,
+year, and a range would only leave the others empty. A line under the calendar
+says so while a date range is chosen. The calendar first opens on the month of the newest document shown,
 and remembers whether you last used Month or Year. Documents without a date
 have no day, so a line under the calendar says how many are left out.
 Weeks start on Monday.

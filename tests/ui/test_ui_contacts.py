@@ -598,3 +598,18 @@ def test_the_details_fit_a_phone(cards, contacts, clean_view):
     clean_view.pump(0.3)
     width = contacts._details.content.measure(Gtk.Orientation.HORIZONTAL, -1).minimum
     assert width <= 320
+
+
+def test_the_cards_offer_no_action_on_a_selection(contacts, clean_view):
+    """Nothing there says which document Move to Trash would take."""
+    delete = clean_view.widget('headerbar-button-delete')
+    clean_view.widget('workspace-view').get_selection().select_item(0, True)
+    clean_view.pump(0.2)
+    assert delete.get_visible()
+    clean_view.workspace.show_view('contacts')
+    clean_view.pump(0.3)
+    assert not delete.get_visible()
+    clean_view.workspace.show_view('details')
+    clean_view.pump(0.3)
+    assert delete.get_visible(), 'the selection is kept'
+    clean_view.workspace._on_select_none()

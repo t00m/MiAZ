@@ -46,6 +46,9 @@ class MiAZContactsView(Gtk.Box):
     read every contact file for nothing.
     """
     __gtype_name__ = 'MiAZContactsView'
+    # Cards of people, not documents: the main window hides what acts on a
+    # selection nobody can see here.
+    shows_documents = False
 
     def __init__(self, app, plugin, model=None):
         super().__init__(orientation=Gtk.Orientation.VERTICAL)

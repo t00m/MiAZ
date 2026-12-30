@@ -309,7 +309,7 @@ class MiAZActions(GObject.GObject):
         marked remote, where there is no grid."""
         workspace = self.app.get_widget('workspace')
         if workspace is not None:
-            workspace.show_view(name)
+            workspace.choose_view(name)
 
     def toggle_fullscreen(self, *args):
         """Enter or leave fullscreen. Core since 0.6: it was MiAZFullscreen."""

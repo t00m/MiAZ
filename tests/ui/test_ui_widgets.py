@@ -1380,6 +1380,46 @@ def test_a_conversation_is_whole_whatever_the_filters_hide(clean_view, monkeypat
         clean_view.pump(0.3)
 
 
+def test_the_chosen_view_comes_back(clean_view):
+    """Only a view the user picked is remembered, not one MiAZ moved to."""
+    workspace = clean_view.workspace
+    config = clean_view.app.get_config('App')
+    before = config.get(workspace.VIEW_CONFIG_KEY)
+    try:
+        workspace._view_buttons['filenames'].emit('clicked')
+        assert config.get(workspace.VIEW_CONFIG_KEY) == 'filenames'
+        clean_view.service('actions').shortcut_show_view('timeline')
+        workspace.show_view('details')
+        assert config.get(workspace.VIEW_CONFIG_KEY) == 'timeline'
+        workspace._restore_view()
+        assert workspace.get_current_view() == 'timeline'
+        config.set(workspace.VIEW_CONFIG_KEY, 'a-plugin-turned-off')
+        workspace.show_view('details')
+        workspace._restore_view()
+        assert workspace.get_current_view() == 'details'
+    finally:
+        config.set(workspace.VIEW_CONFIG_KEY, before or 'details')
+        workspace.show_view('details')
+        clean_view.pump(0.3)
+
+
+def test_the_grid_keeps_its_page_size(clean_view):
+    from MiAZ.frontend.desktop.widgets.gridview import (
+        DEFAULT_SIZE, ICON_SIZES, SIZE_CONFIG_KEY)
+    grid = clean_view.widget('workspace-grid')
+    config = clean_view.app.get_config('App')
+    grid.set_icon_size(DEFAULT_SIZE)
+    grid.bigger()
+    try:
+        assert config.get(SIZE_CONFIG_KEY) == ICON_SIZES[DEFAULT_SIZE + 1]
+        assert grid._saved_size() == DEFAULT_SIZE + 1
+        config.set(SIZE_CONFIG_KEY, 'nonsense')
+        assert grid._saved_size() == DEFAULT_SIZE
+    finally:
+        grid.smaller()
+    assert grid.get_icon_size() == ICON_SIZES[DEFAULT_SIZE]
+
+
 def test_the_calendar_offers_no_action_on_a_selection(clean_view):
     """Nothing there says which document Move to Trash would take."""
     workspace = clean_view.workspace

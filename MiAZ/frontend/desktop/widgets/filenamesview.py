@@ -13,6 +13,7 @@ from gettext import gettext as _
 from MiAZ.backend.log import MiAZLog
 from MiAZ.frontend.desktop.widgets import palette
 from MiAZ.frontend.desktop.widgets.contextclick import select_under_pointer
+from MiAZ.frontend.desktop.widgets.dragout import install_for_workspace_selection
 from MiAZ.frontend.desktop.widgets.pills import FIELDS
 
 # Which column of the document list sorts each field of the filename. The
@@ -125,6 +126,9 @@ class MiAZFilenamesView(Gtk.Box):
         gesture.set_button(3)
         gesture.connect('pressed', self._on_right_click)
         self.listview.add_controller(gesture)
+        # The same drag as Details and Grid: whatever is selected.
+        install_for_workspace_selection(self.listview, self.app,
+                                        'workspace-filenames-drag-source')
         scrwin = Gtk.ScrolledWindow()
         scrwin.set_policy(Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.AUTOMATIC)
         scrwin.set_hexpand(True)

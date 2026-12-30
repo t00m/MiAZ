@@ -121,6 +121,12 @@ class MiAZCalendarView(Gtk.Box):
         self.undated_label.set_margin_bottom(6)
         self.undated_label.set_visible(False)
         self.append(self.undated_label)
+        # The date tag stays above the calendar, which does not follow it.
+        self.date_label = Gtk.Label(
+            xalign=0, wrap=True, margin_start=12, margin_bottom=6, visible=False,
+            label=_('The date filter does not apply to the calendar'))
+        self.date_label.add_css_class('dim-label')
+        self.append(self.date_label)
 
         self.connect('map', lambda *_a: self.set_active(True))
         self.connect('unmap', lambda *_a: self.set_active(False))
@@ -263,7 +269,13 @@ class MiAZCalendarView(Gtk.Box):
         self._filter_dirty = True
         if self._showing:
             self._refilter()
+            self._update_date_label()
         self._stale = True
+
+    def _update_date_label(self):
+        query = self._workspace.get_query() if self._workspace is not None else None
+        self.date_label.set_visible(query is not None and not (
+            query.date_since is None and query.date_until is None))
 
     def _refilter(self):
         if self._filter is not None and self._filter_dirty:
@@ -337,6 +349,7 @@ class MiAZCalendarView(Gtk.Box):
                 '{n} documents without a date are not shown',
                 self._undated).format(n=self._undated))
         self.undated_label.set_visible(self._undated > 0)
+        self._update_date_label()
 
     def _read_due(self):
         """The dates of the projects, and a button for each in this period."""

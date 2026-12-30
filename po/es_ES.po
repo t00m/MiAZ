@@ -10076,3 +10076,7 @@ msgstr[0] ""
 msgstr[1] ""
 "{count} documentos quedan fuera de los filtros actuales. Se pueden abrir, "
 "pero no seleccionar."
+
+#: MiAZ/frontend/desktop/widgets/calendarview.py:131
+msgid "The date filter does not apply to the calendar"
+msgstr "El filtro de fecha no se aplica al calendario"

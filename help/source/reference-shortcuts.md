@@ -11,14 +11,14 @@ Summary: Every keyboard shortcut in MiAZ.
 # Keyboard shortcuts
 
 Press <kbd>Ctrl</kbd>+<kbd>?</kbd> in MiAZ to see this list in the
-application. Shortcuts marked *list* work only while the document list has
-focus, so they never fire while you type in a search box.
+application. Shortcuts marked *list* work only while the documents have focus,
+in Details, Grid, Timeline or Filenames, so they never fire while you type in a search box.
 
 The buttons above and under the document list show their shortcut on the
 second line of their tooltip.
 
 <kbd>F9</kbd> shows or hides the sidebar from anywhere in the window.
-<kbd>Esc</kbd> does the same while the document list has focus; elsewhere it
+<kbd>Esc</kbd> does the same while the documents have focus; elsewhere it
 keeps its usual job: it closes dialogs and menus and empties a
 search box.
 

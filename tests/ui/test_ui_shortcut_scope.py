@@ -39,6 +39,18 @@ def test_the_controller_is_on_the_column_view(miaz):
     assert controller(miaz).get_widget() is miaz.widget('workspace-view').cv
 
 
+def test_the_other_lists_have_the_same_keys(miaz):
+    """F2 and Delete did nothing outside Details, where the selection is the
+    same. LOCAL there too, for the same reason."""
+    wanted = {s.get_trigger().to_string() for s in controller(miaz)}
+    for name, listing in (('grid', 'gridview'), ('timeline', 'listview'),
+                          ('filenames', 'listview')):
+        other = miaz.widget(f'workspace-shortcut-controller-{name}')
+        assert other.get_scope() == Gtk.ShortcutScope.LOCAL
+        assert other.get_widget() is getattr(miaz.widget(f'workspace-{name}'), listing)
+        assert {s.get_trigger().to_string() for s in other} == wanted
+
+
 def test_the_controller_carries_every_list_scoped_binding(miaz):
     registry = miaz.service('shortcuts')
     wanted = {b.accelerator for b in registry.bindings(scope=sct.LIST)}

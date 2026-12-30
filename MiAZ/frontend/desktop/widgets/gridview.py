@@ -26,6 +26,8 @@ ICON_SIZES = (128, 192, 256, 384, 512)
 
 # 256px. Small enough that a screen still holds a useful number of documents.
 DEFAULT_SIZE = 2
+# App config key: the page size chosen last, in pixels.
+SIZE_CONFIG_KEY = 'grid-page-size'
 
 # A page is taller than it is wide, and roughly A4.
 ASPECT = 1.414
@@ -207,7 +209,7 @@ class MiAZGridView(Gtk.Box):
         self.app = app
         self.log = MiAZLog('MiAZGridView')
         self._install_css()
-        self._size = DEFAULT_SIZE
+        self._size = self._saved_size()
         self.button_smaller = None
         self.button_bigger = None
         self._showing = False
@@ -290,9 +292,21 @@ class MiAZGridView(Gtk.Box):
 
     def bigger(self):
         self.set_icon_size(self._size + 1)
+        self._save_size()
 
     def smaller(self):
         self.set_icon_size(self._size - 1)
+        self._save_size()
+
+    def _saved_size(self):
+        appconf = self.app.get_config('App')
+        pixels = appconf.get(SIZE_CONFIG_KEY) if appconf is not None else None
+        return ICON_SIZES.index(pixels) if pixels in ICON_SIZES else DEFAULT_SIZE
+
+    def _save_size(self):
+        appconf = self.app.get_config('App')
+        if appconf is not None:
+            appconf.set(SIZE_CONFIG_KEY, self.get_icon_size())
 
     def set_icon_size(self, level):
         level = max(0, min(level, len(ICON_SIZES) - 1))

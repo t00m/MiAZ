@@ -229,3 +229,14 @@ def test_an_empty_period_cannot_be_shown(clean_view):
     view.set_period(2025, 2)
     clean_view.pump(0.2)
     assert view.button_show.get_sensitive() is False
+
+
+def test_the_calendar_says_that_the_date_filter_does_not_apply(clean_view):
+    view = _open(clean_view)
+    assert not view.date_label.get_visible(), 'All documents is no filter'
+    clean_view.select_dropdown_value('Date', 'this-month')
+    clean_view.pump(0.4)
+    assert view.date_label.get_visible()
+    clean_view.select_dropdown_value('Date', 'all-documents')
+    clean_view.pump(0.4)
+    assert not view.date_label.get_visible()

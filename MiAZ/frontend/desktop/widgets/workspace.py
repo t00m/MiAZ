@@ -336,6 +336,8 @@ class MiAZWorkspace(Gtk.Box):
         # 'repository-switch-started' instead would run this before the swap.
         self._on_repo_switch()
         self.emit('workspace-loaded')
+        # Last, so the views of the plugins are there too.
+        self._restore_view()
 
     def _on_repo_switch(self, *args):
         self.selected_items = []
@@ -688,7 +690,7 @@ class MiAZWorkspace(Gtk.Box):
         frame = Gtk.Frame()
         self.view = MiAZColumnViewWorkspace(self.app)
         self.app.add_widget('workspace-view', self.view)
-        self._install_list_shortcuts()
+        self._install_list_shortcuts(self.view.cv, 'workspace-shortcut-controller')
         # Documents can be dragged out of the list into another application.
         # On the column view itself, so a drag started anywhere in a row works
         # rather than only over one column.
@@ -720,8 +722,8 @@ class MiAZWorkspace(Gtk.Box):
         self.app.add_widget('workspace-column-fit', fit)
         return fit
 
-    def _install_list_shortcuts(self):
-        """The bare keys, on the list rather than on the window.
+    def _install_list_shortcuts(self, widget, widget_key):
+        """The bare keys, on a list of documents rather than on the window.
 
         Return, F2, Delete and Ctrl+A are what a file manager uses, and they
         are also what a text entry uses. LOCAL scope means they fire only
@@ -746,8 +748,8 @@ class MiAZWorkspace(Gtk.Box):
                 continue
             action = Gtk.NamedAction.new(f'app.{binding.action}')
             controller.add_shortcut(Gtk.Shortcut.new(trigger, action))
-        self.view.cv.add_controller(controller)
-        self.app.add_widget('workspace-shortcut-controller', controller)
+        widget.add_controller(controller)
+        self.app.add_widget(widget_key, controller)
 
     def register_filter_view(self, name: str, callback):
         registered = False
@@ -809,6 +811,12 @@ class MiAZWorkspace(Gtk.Box):
         calendar_view = MiAZCalendarView(self.app, workspace=self)
         self._view_stack.add_named(calendar_view, 'calendar')
         self.app.add_widget('workspace-calendar', calendar_view)
+
+        # The keys of the document list, on the other views that select.
+        for name, listing in (('grid', grid.gridview),
+                              ('timeline', timeline.listview),
+                              ('filenames', filenames.listview)):
+            self._install_list_shortcuts(listing, f'workspace-shortcut-controller-{name}')
 
         # What each view name shows. Details is a plain column view with no
         # set_active, so nothing is driven for it.
@@ -1120,6 +1128,7 @@ class MiAZWorkspace(Gtk.Box):
     # App config key holding {column name: visible}. App scope, not per
     # repository: the same person wants the same columns everywhere.
     COLUMNS_CONFIG_KEY = 'workspace-columns'
+    VIEW_CONFIG_KEY = 'workspace-view'
 
     def _saved_columns(self):
         appconf = self.app.get_config('App')
@@ -1194,6 +1203,35 @@ class MiAZWorkspace(Gtk.Box):
         if button.get_active():
             self._view_stack.set_visible_child_name(name)
 
+    def _on_view_button_clicked(self, _button, name):
+        self._remember_view(name)
+
+    def choose_view(self, name):
+        """Show a view because the user asked for it, and open on it next time.
+
+        show_view() alone remembers nothing: a click on a calendar day shows
+        Details, which does not make Details the view the user prefers.
+        """
+        self._remember_view(name)
+        self.show_view(name)
+
+    def _remember_view(self, name):
+        appconf = self.app.get_config('App')
+        if appconf is not None and appconf.get(self.VIEW_CONFIG_KEY) != name:
+            appconf.set(self.VIEW_CONFIG_KEY, name)
+
+    def _restore_view(self):
+        """Show the view the user chose last, when it exists here.
+
+        A view of a plugin this repository does not use is skipped, and
+        show_view() turns one a remote repository cannot have into Details.
+        Neither forgets the choice.
+        """
+        appconf = self.app.get_config('App')
+        name = appconf.get(self.VIEW_CONFIG_KEY) if appconf is not None else None
+        if name in self._views:
+            self.show_view(name)
+
     def get_view_stack(self):
         return self._view_stack
 
@@ -1236,6 +1274,7 @@ class MiAZWorkspace(Gtk.Box):
             else:
                 button.set_group(first)
             button.connect('toggled', self._on_view_button_toggled, name)
+            button.connect('clicked', self._on_view_button_clicked, name)
             self._view_buttons[name] = button
             self._view_button_box.append(button)
         self._view_button_group = first
@@ -1294,6 +1333,7 @@ class MiAZWorkspace(Gtk.Box):
         button = self._make_view_button(icon_name, label, name)
         button.set_group(self._view_button_group)
         button.connect('toggled', self._on_view_button_toggled, name)
+        button.connect('clicked', self._on_view_button_clicked, name)
         self._view_buttons[name] = button
         self._view_button_box.append(button)
         self._view_stack.add_named(widget, name)
