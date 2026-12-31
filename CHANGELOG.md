@@ -82,6 +82,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **The OCR plugin gives Arch users a command that works.** Without `ocrmypdf`, its dialog suggested `sudo pacman -S ocrmypdf poppler`, which fails because `ocrmypdf` is only in the AUR. It now suggests `yay -S ocrmypdf poppler`.
+
 - **The window fits a laptop screen again with every view on.** With the sidebar open and the Contacts and Income and expenses views enabled, the text of the view buttons kept the window from getting narrower than 1507 to 1691 pixels, so its right edge could fall off the screen. With **Send by email** on, selecting a document did the same through the Actions bar. The buttons of both bars now show only their icon when the text does not fit, and the text again when it does (`MiAZFitBin`); **Move to Trash** always keeps its text. Covered by `tests/ui/test_ui_window_width.py`.
 
 - **A right click acts on the document under the pointer.** In Details, Grid and Filenames the menu acted on whatever was selected before.

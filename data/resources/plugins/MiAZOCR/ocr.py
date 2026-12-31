@@ -203,7 +203,7 @@ class MiAZOCRPlugin(MiAZExtension):
             'again:\n\n'
             '• Fedora: <tt>sudo dnf install ocrmypdf poppler-utils</tt>\n'
             '• Debian/Ubuntu: <tt>sudo apt install ocrmypdf poppler-utils</tt>\n'
-            '• Arch: <tt>sudo pacman -S ocrmypdf poppler</tt>'
+            '• Arch (AUR): <tt>yay -S ocrmypdf poppler</tt>'
         ).format(tools=', '.join(missing))
         # do_activate() raises right after this call, so the loader unloads this
         # plugin within the same synchronous stack. Present the dialog on the

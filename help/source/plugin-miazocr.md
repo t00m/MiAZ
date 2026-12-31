@@ -13,8 +13,12 @@ Summary: Read the text of scanned PDFs and keep it as a note, so scans become se
 
 MiAZOCR reads the text of PDF documents and saves it as a note on each one.
 It needs `ocrmypdf`; if it is missing, the plugin refuses to start and says how
-to install it (for example `sudo dnf install ocrmypdf poppler-utils` or `sudo
-apt install ocrmypdf poppler-utils`).
+to install it:
+
+- Fedora: `sudo dnf install ocrmypdf poppler-utils`
+- Debian and Ubuntu: `sudo apt install ocrmypdf poppler-utils`
+- Arch: `yay -S ocrmypdf poppler`. `ocrmypdf` is only in the AUR, so `pacman`
+  does not find it. Any other AUR helper works too.
 
 ## Extract the text {#run}
 

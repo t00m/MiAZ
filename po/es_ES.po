@@ -7038,7 +7038,7 @@ msgid ""
 "\n"
 "• Fedora: <tt>sudo dnf install ocrmypdf poppler-utils</tt>\n"
 "• Debian/Ubuntu: <tt>sudo apt install ocrmypdf poppler-utils</tt>\n"
-"• Arch: <tt>sudo pacman -S ocrmypdf poppler</tt>"
+"• Arch (AUR): <tt>yay -S ocrmypdf poppler</tt>"
 msgstr ""
 "MiAZOCR necesita las siguientes herramientas de línea de comandos, que no "
 "están instaladas:\n"
@@ -7049,7 +7049,7 @@ msgstr ""
 "\n"
 "• Fedora: <tt>sudo dnf install ocrmypdf poppler-utils</tt>\n"
 "• Debian/Ubuntu: <tt>sudo apt install ocrmypdf poppler-utils</tt>\n"
-"• Arch: <tt>sudo pacman -S ocrmypdf poppler</tt>"
+"• Arch (AUR): <tt>yay -S ocrmypdf poppler</tt>"
 
 #: data/resources/plugins/MiAZOCR/ocr.py:245
 #: data/resources/plugins/MiAZOCR/ocr.py:401
