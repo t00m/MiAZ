@@ -83,10 +83,20 @@ gtk-update-icon-cache %{_datadir}/icons/hicolor &> /dev/null || :
 %changelog
 * Wed Nov 25 2026 Tomás Vírseda <tomasvirseda@gmail.com> - 0.6.0-1
 - New Calendar view (Ctrl+6) counts the shown documents per day, by month or year; a day or a month opens its documents in Details
+- A repository opens on the documents of the last year; Repository settings lets each one open on another period
 - New MiAZSendMail plugin: send the selected documents with your mail client, to the addresses MiAZContacts knows
-- MiAZContacts keeps several people for one sender or recipient
+- MiAZContacts keeps several people for one sender or recipient, and a contact opens to read, copy and write to, with every action in one menu
+- Projects have a page of their own: a deadline, a list of tasks to tick, categories to group them, a copy for next year, templates, and an export to hand over
+- A task can be linked to the document that completes it, and project deadlines show on the Projects button and in the calendar
+- A project has notes, and shows those of its documents beside them
+- With MiAZContacts on, a project lists who sent and received its documents, ready to write to
+- The Notes page shows the note beside the list, changes several at once, goes to the document, and repairs notes that lost theirs
+- Timeline and Conversations tell each document in two or three sentences instead of a thumbnail, so many more fit on the screen
 - Every document action sits in one bar above the list, and active filters are coloured in the sidebar
 - Repository settings is one list, and plugins are a list that says what each one does, with a switch each
+- MiAZ opens on all your documents, and documents you add stay on screen, ready to rename
+- Rename applies at once and can be undone; Fill from document reads the fields for you
+- A header bar button switches repository, and the right-click menu is one level flatter
 - Dark mode has its own colours, icons follow the theme, and a narrow window or a phone keeps everything within reach
 - Deleted documents go to the Trash, and long work such as OCR or a batch import can be stopped
 - Dialogs open over the window you are working in, never hidden behind another one
